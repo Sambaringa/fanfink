@@ -1,23 +1,23 @@
 {
-  "commit": "00ad85b4ff665b9c3f804d431eeb603372b70209",
+  "commit": "80edd6c807183c2094da337fc710f1e04514fff1",
   "sources": {
-    "config/config.yml": "4cbdc38edfe4c47e31e502d026d2f5826aceb7ef",
+    "config/config.yml": "4d72204cb5326cff163819ebb63cdeb242293512",
     "config/initializers/gem-plugin_config/sanitizer_config.rb": "65e8be78caa09267a55ed2ea1956fdb7e2803038",
     "lib/html_cleaner.rb": "249a0775dc29f5ccc46ad33c86f4cf966d69e9b1",
     "lib/paragraph_maker.rb": "cc131533aa13c2775a748ca5bf7ee4cf0715b04e",
-    "lib/css_cleaner.rb": "6bbaf3b6822e9b0e61ce272951746108bc69a1c1",
-    "lib/otw_sanitize/embed_sanitizer.rb": "98e36aeea94ae77a2e60fbfd940ecd6297c9d9af",
+    "lib/css_cleaner.rb": "fee3e64f9cdcae4401b2b740f7020e3df008cce8",
+    "lib/otw_sanitize/embed_sanitizer.rb": "4286bdbfcaf9271c1bd2ba2521c5ae5a658f1cbc",
     "lib/otw_sanitize/media_sanitizer.rb": "e5cab04e29609e63b2236f07bb77cf91b4ccf8dc",
     "lib/otw_sanitize/user_class_sanitizer.rb": "e32651cd116280a55f75ddbda6f242e41cec9e55",
-    "app/models/work_skin.rb": "b44208e13ff54cc3082e41467a6e8efb4a7b21f8"
+    "app/models/work_skin.rb": "2ad0fd72dc49febf31da1d041b1edf968b6b34a7"
   },
   "gems": {
     "sanitize": "6.1.0",
-    "nokogiri": "1.19.4",
-    "css_parser": "1.22.0",
-    "activesupport": "8.1.3.1",
-    "addressable": "2.9.0",
-    "crass": "1.0.7"
+    "nokogiri": "1.19.7",
+    "css_parser": "3.4.0",
+    "activesupport": "8.1.4.1",
+    "addressable": "2.10.0",
+    "crass": "1.0.8"
   },
   "html": {
     "plain-text": "<p>Hello world</p>",
@@ -211,82 +211,122 @@
   "css": {
     "empty": {
       "css": "",
-      "errors": []
+      "errors": [
+
+      ]
     },
     "whitespace": {
       "css": "  \n  ",
-      "errors": []
+      "errors": [
+
+      ]
     },
     "simple": {
       "css": "#workskin .note {\n  color: red;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .note {\n  color: red;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "multiple-rules": {
       "css": "#workskin p {\n  margin: 0 auto;\n}\n\n#workskin .big {\n  font-size: 2em;\n  font-weight: bold;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin p {\n  margin: 0 auto;\n}\n\n#workskin .big {\n  font-size: 2em;\n  font-weight: bold;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "multi-selector": {
       "css": "#workskin h1,\n#workskin h2,\n#workskin .x > .y {\n  color: #333;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin h1,\n#workskin h2,\n#workskin .x > .y {\n  color: #333;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "already-prefixed": {
       "css": "#workskin .a {\n  color: blue;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  color: blue;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "prefixed-lookalike": {
       "css": "#workskin-note {\n  color: blue;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin-note {\n  color: blue;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "child-combinator": {
       "css": "#workskin .a > .b {\n  padding: 1px 2px 3px 4px;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a > .b {\n  padding: 1px 2px 3px 4px;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "comment": {
       "css": "#workskin .a {\n  color: red;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  color: red;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "uppercase-property": {
       "css": "#workskin .a {\n  color: Red;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  color: Red;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "important": {
       "css": "#workskin .a {\n  color: red !important;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  color: red !important;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "important-space": {
@@ -298,26 +338,38 @@
     },
     "duplicate-property": {
       "css": "#workskin .a {\n  color: blue;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  color: blue;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "hex-colors": {
       "css": "#workskin .a {\n  color: #abc;\n  background-color: #aabbcc;\n  border-color: #abcd;\n  outline-color: #aabbccdd;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  color: #abc;\n  background-color: #aabbcc;\n  border-color: #abcd;\n  outline-color: #aabbccdd;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "rgb-hsl": {
       "css": "#workskin .a {\n  color: rgb(1, 2, 3);\n  background-color: rgba(1,2,3,0.5);\n  border-color: hsl(10, 20%, 30%);\n  outline-color: hsla(10,20%,30%,.5);\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  color: rgb(1, 2, 3);\n  background-color: rgba(1,2,3,0.5);\n  border-color: hsl(10, 20%, 30%);\n  outline-color: hsla(10,20%,30%,.5);\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "modern-rgb": {
@@ -336,10 +388,14 @@
     },
     "named-color": {
       "css": "#workskin .a {\n  color: rebeccapurple;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  color: rebeccapurple;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "calc": {
@@ -377,15 +433,21 @@
       ],
       "reclean": {
         "css": "#workskin .a {\n  top: 0;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "position-absolute": {
       "css": "#workskin .a {\n  position: absolute;\n  top: 0;\n  left: 10px;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  position: absolute;\n  top: 0;\n  left: 10px;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "gap": {
@@ -395,7 +457,9 @@
       ],
       "reclean": {
         "css": "#workskin .a {\n  display: flex;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "inset": {
@@ -427,18 +491,26 @@
     },
     "media": {
       "css": "#workskin .a {\n  color: red;\n}\n\n#workskin .b {\n  color: blue;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  color: red;\n}\n\n#workskin .b {\n  color: blue;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "media-screen": {
       "css": "#workskin .a {\n  font-size: 1.2em;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  font-size: 1.2em;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "supports": {
@@ -449,18 +521,26 @@
     },
     "import": {
       "css": "#workskin .a {\n  color: red;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  color: red;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "charset": {
       "css": "#workskin .a {\n  color: red;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  color: red;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "font-face": {
@@ -478,10 +558,14 @@
     },
     "font-shorthand": {
       "css": "#workskin .a {\n  font: bold 12px Georgia, serif;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  font: bold 12px Georgia, serif;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "font-shorthand-slash": {
@@ -493,26 +577,38 @@
     },
     "font-family-quoted": {
       "css": "#workskin .a {\n  font-family: 'Times New Roman', \"Georgia\", serif;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  font-family: 'Times New Roman', \"Georgia\", serif;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "background-url-png": {
       "css": "#workskin .a {\n  background: url(https://example.com/bg.png) no-repeat;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  background: url(https://example.com/bg.png) no-repeat;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "background-url-quoted": {
       "css": "#workskin .a {\n  background-image: url('https://i.imgur.com/abc.jpg');\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  background-image: url('https://i.imgur.com/abc.jpg');\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "background-url-svg": {
@@ -538,10 +634,14 @@
     },
     "background-url-relative": {
       "css": "#workskin .a {\n  background-image: url(/images/x.png);\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  background-image: url(/images/x.png);\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "url-on-color": {
@@ -560,34 +660,50 @@
     },
     "gradient": {
       "css": "#workskin .a {\n  background-image: linear-gradient(to right, #fff 0%, rgba(0,0,0,0.5) 100%);\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  background-image: linear-gradient(to right, #fff 0%, rgba(0,0,0,0.5) 100%);\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "radial-gradient": {
       "css": "#workskin .a {\n  background: radial-gradient(circle, red, blue);\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  background: radial-gradient(circle, red, blue);\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "webkit-gradient": {
       "css": "#workskin .a {\n  background: -webkit-linear-gradient(top, #fff, #000);\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  background: -webkit-linear-gradient(top, #fff, #000);\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "transform": {
       "css": "#workskin .a {\n  transform: rotate(45deg) scale(1.5) translateX(10px);\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  transform: rotate(45deg) scale(1.5) translateX(10px);\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "transform-3d": {
@@ -599,26 +715,38 @@
     },
     "filter": {
       "css": "#workskin .a {\n  filter: blur(2px) grayscale(50%);\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  filter: blur(2px) grayscale(50%);\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "filter-drop-shadow": {
       "css": "#workskin .a {\n  filter: drop-shadow(2px 2px 2px black);\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  filter: drop-shadow(2px 2px 2px black);\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "vendor-prefixed": {
       "css": "#workskin .a {\n  -webkit-border-radius: 5px;\n  -moz-box-shadow: 1px 1px 1px #000;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  -webkit-border-radius: 5px;\n  -moz-box-shadow: 1px 1px 1px #000;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "unknown-vendor-prefixed": {
@@ -630,18 +758,26 @@
     },
     "shorthands": {
       "css": "#workskin .a {\n  margin: 1em 2em;\n  padding: 0;\n  border: 1px solid #ccc;\n  border-radius: 5px 10px;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  margin: 1em 2em;\n  padding: 0;\n  border: 1px solid #ccc;\n  border-radius: 5px 10px;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "content-string": {
       "css": "#workskin .a:before {\n  content: \"» \";\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a:before {\n  content: \"» \";\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "content-attr": {
@@ -660,122 +796,182 @@
     },
     "pseudo-classes": {
       "css": "#workskin .a:hover,\n#workskin .a:first-child,\n#workskin p:nth-child(2n+1) {\n  color: red;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a:hover,\n#workskin .a:first-child,\n#workskin p:nth-child(2n+1) {\n  color: red;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "attribute-selector": {
       "css": "#workskin a[href^=\"http\"] {\n  color: red;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin a[href^=\"http\"] {\n  color: red;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "units": {
       "css": "#workskin .a {\n  width: 10px;\n  height: 2.5em;\n  margin: 3ex 1in 2cm 4mm;\n  padding: 1pt 1pc;\n  line-height: 1.5;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  width: 10px;\n  height: 2.5em;\n  margin: 3ex 1in 2cm 4mm;\n  padding: 1pt 1pc;\n  line-height: 1.5;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "percent": {
       "css": "#workskin .a {\n  width: 50%;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  width: 50%;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "rem-vw": {
       "css": "#workskin .a {\n  width: 10rem;\n  height: 50vh;\n  font-size: 3vw;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  width: 10rem;\n  height: 50vh;\n  font-size: 3vw;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "negative": {
       "css": "#workskin .a {\n  margin-left: -1.5em;\n  z-index: -1;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  margin-left: -1.5em;\n  z-index: -1;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "long-number": {
       "css": "#workskin .a {\n  width: 123456789012345678901234px;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  width: 123456789012345678901234px;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "decimal-precision": {
       "css": "#workskin .a {\n  opacity: 0.12345;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  opacity: 0.12345;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "text-shadow": {
       "css": "#workskin .a {\n  text-shadow: 1px 1px 2px #000, 0 0 1em red;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  text-shadow: 1px 1px 2px #000, 0 0 1em red;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "box-shadow-inset": {
       "css": "#workskin .a {\n  box-shadow: inset 0 0 5px rgba(0,0,0,.5);\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  box-shadow: inset 0 0 5px rgba(0,0,0,.5);\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "display-values": {
       "css": "#workskin .a {\n  display: inline-block;\n}\n\n#workskin .b {\n  display: flex;\n}\n\n#workskin .c {\n  display: grid;\n}\n\n#workskin .d {\n  display: none;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  display: inline-block;\n}\n\n#workskin .b {\n  display: flex;\n}\n\n#workskin .c {\n  display: grid;\n}\n\n#workskin .d {\n  display: none;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "flex-props": {
       "css": "#workskin .a {\n  flex-direction: column;\n  justify-content: center;\n  align-items: stretch;\n  flex: 1 1 auto;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  flex-direction: column;\n  justify-content: center;\n  align-items: stretch;\n  flex: 1 1 auto;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "grid-props": {
       "css": "#workskin .a {\n  grid-template-columns: 1fr 1fr;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  grid-template-columns: 1fr 1fr;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "transition": {
       "css": "#workskin .a {\n  transition: color 0.3s ease-in;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  transition: color 0.3s ease-in;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "cursor": {
       "css": "#workskin .a {\n  cursor: pointer;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  cursor: pointer;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "empty-rule": {
@@ -805,34 +1001,50 @@
     },
     "unclosed-brace": {
       "css": "#workskin .a {\n  color: red;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  color: red;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "stray-brace": {
       "css": "#workskin .a {\n  color: red;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  color: red;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "html-in-css": {
       "css": "#workskin <style>.a {\n  color: red;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin <style>.a {\n  color: red;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "gt-entity": {
       "css": "#workskin .a > .b {\n  color: red;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a > .b {\n  color: red;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "all-banned": {
@@ -850,7 +1062,9 @@
       ],
       "reclean": {
         "css": "#workskin .a {\n  color: red;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "expression": {
@@ -876,74 +1090,110 @@
     },
     "workskin-classes": {
       "css": "#workskin .chapter p {\n  text-indent: 2em;\n}\n\n#workskin .userstuff {\n  font-family: Georgia;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .chapter p {\n  text-indent: 2em;\n}\n\n#workskin .userstuff {\n  font-family: Georgia;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "lifted-style-rules": {
       "css": "#workskin .eo3-abc123 {\n  color: red;\n  font-size: 2em;\n}\n\n#workskin .eo3-def456 {\n  display: inline-flex;\n  vertical-align: middle;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .eo3-abc123 {\n  color: red;\n  font-size: 2em;\n}\n\n#workskin .eo3-def456 {\n  display: inline-flex;\n  vertical-align: middle;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "multiline-selectors": {
       "css": "#workskin .a,\n#workskin .b,\n#workskin .c {\n  color: red;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a,\n#workskin .b,\n#workskin .c {\n  color: red;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "column-props": {
       "css": "#workskin .a {\n  column-count: 2;\n  column-gap: 1em;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  column-count: 2;\n  column-gap: 1em;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "writing-mode": {
       "css": "#workskin .a {\n  writing-mode: vertical-rl;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  writing-mode: vertical-rl;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "list-style-image": {
       "css": "#workskin .a {\n  list-style-image: url(https://example.com/b.gif);\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  list-style-image: url(https://example.com/b.gif);\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "border-image": {
       "css": "#workskin .a {\n  border-image: url(https://example.com/b.png) 30 round;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  border-image: url(https://example.com/b.png) 30 round;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "clip": {
       "css": "#workskin .a {\n  clip: rect(0px, 10px, 10px, 0px);\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  clip: rect(0px, 10px, 10px, 0px);\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "text-decoration": {
       "css": "#workskin .a {\n  text-decoration: underline dotted red;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  text-decoration: underline dotted red;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "important-banned": {
@@ -982,10 +1232,14 @@
     },
     "backtracking-drop-shadow": {
       "css": "#workskin .a {\n  filter: drop-shadow(1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red x);\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  filter: drop-shadow(1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red 1px red x);\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "unclosed-matrix": {
@@ -996,10 +1250,14 @@
     },
     "multiline-value": {
       "css": "#workskin .a {\n  font-family: garbage!!\nserif;\n}\n\n",
-      "errors": [],
+      "errors": [
+
+      ],
       "reclean": {
         "css": "#workskin .a {\n  font-family: garbage!!\nserif;\n}\n\n",
-        "errors": []
+        "errors": [
+
+        ]
       }
     },
     "double-comma": {
