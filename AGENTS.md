@@ -15,7 +15,7 @@ or change which files a feature uses.
 npm run typecheck        # tsc --noEmit — the only type check; the build strips types unchecked
 npm test                 # Vitest (jsdom): parity, document, target and UI logic tests
 npm run build            # production build (Vite 8 / rolldown)
-npm run test:ao3-update  # regenerate AO3 parity expectations (needs Ruby ≥ 3.2 + network)
+npm run test:ao3-update  # regenerate AO3 parity expectations (needs Ruby ≥ 3.3 + network)
 npm run test:wafrn-update  # re-extract wafrn's sanitizer settings (needs network)
 ```
 

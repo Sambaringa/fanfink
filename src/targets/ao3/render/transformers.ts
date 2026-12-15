@@ -76,9 +76,25 @@ const EMBED_IFRAME_CONFIG = makeSanitizeConfig({
     elements: new Set(words('embed iframe')),
     attributesByTag: {
         embed: words('allowfullscreen height src type width'),
-        iframe: words('allowfullscreen frameborder height src title class type width'),
+        iframe: words('allow allowfullscreen frameborder height src title class type width'),
     },
 });
+
+/**
+ * `OtwSanitize::EmbedSanitizer#restrict_iframe_allow_attribute`: restricts an iframe's `allow`
+ * attribute to `"fullscreen"`, or removes it when `"fullscreen"` is absent (leaving blank values
+ * untouched, matching ActiveSupport's `blank?` guard).
+ */
+function restrictIframeAllowAttribute(node: Element, onDiagnostic?: Ao3DiagnosticSink): void {
+    const allow = node.getAttribute('allow');
+    if (!allow || /^\s*$/.test(allow)) return;
+    if (allow.split(/[\s;,]+/).includes('fullscreen')) {
+        node.setAttribute('allow', 'fullscreen');
+    } else {
+        onDiagnostic?.({ kind: 'strip-attribute', node, attr: 'allow', reason: 'disallowed' });
+        node.removeAttribute('allow');
+    }
+}
 
 /** Keeps <iframe>s from allowlisted media hosts, forced to https where supported, with a fixed attribute set. */
 function embedTransformer(onDiagnostic?: Ao3DiagnosticSink): Transformer {
@@ -94,6 +110,7 @@ function embedTransformer(onDiagnostic?: Ao3DiagnosticSink): Transformer {
         if (EMBED_SUPPORTS_HTTPS.has(source))
             node.setAttribute('src', src.replace(/http:/g, 'https:'));
         cleanNode(node, EMBED_IFRAME_CONFIG, onDiagnostic);
+        restrictIframeAllowAttribute(node, onDiagnostic);
         return { allowlist: [node] };
     };
 }

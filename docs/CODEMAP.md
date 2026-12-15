@@ -412,7 +412,7 @@ matters: use `partCss()` to get one part's CSS in graph order.
 ### Change the AO3 sanitizer port
 
 Edit `src/targets/ao3/render/`, add inputs to `test/ao3-parity/cases.json`, run
-`npm run test:ao3-update -- --force` (Ruby ≥ 3.2) and `npm test`. Keep Ruby regex semantics.
+`npm run test:ao3-update -- --force` (Ruby ≥ 3.3) and `npm test`. Keep Ruby regex semantics.
 
 ### Add a dialog, menu or confirmation
 
