@@ -57,10 +57,14 @@ interface ListItemState {
     offsetHeight: number;
 }
 
-type ModuleMoveState = {
-    focused: boolean;
-    dragging: ModDraggingState | null;
-};
+const EMPTY_NAMED_KEYS = new Set<string>();
+const EMPTY_USER_DATA: UserData = {};
+
+function setsEqual(a: Set<string>, b: Set<string>): boolean {
+    if (a.size !== b.size) return false;
+    for (const item of a) if (!b.has(item)) return false;
+    return true;
+}
 
 export class ModuleList extends PureComponent<ModuleList.Props, ModuleListState> {
     state = {
@@ -70,6 +74,8 @@ export class ModuleList extends PureComponent<ModuleList.Props, ModuleListState>
     };
     list = createRef<HTMLDivElement>();
     listItems = new Map<ModuleId, ListItemState>();
+    observedNodes = new WeakSet<Element>();
+    namedInputKeyCache = new Map<ModuleId, Set<string>>();
     listHeight = 0;
     animCtrl = new AnimationController();
     listItemResizeObserver = new ResizeObserver(() => this.layoutItems(true));
@@ -156,8 +162,19 @@ export class ModuleList extends PureComponent<ModuleList.Props, ModuleListState>
     }
 
     onDocumentChange = () => {
-        this.layoutItems();
         this.forceUpdate();
+    };
+
+    handleSelect = (id: ModuleId) => {
+        this.props.onSelect(id);
+    };
+
+    handleChange = (m: AnyModule) => {
+        this.props.document.insertModule(m);
+    };
+
+    handleRemove = (id: ModuleId) => {
+        this.props.document.removeModule(id);
     };
 
     layoutItems(didResize = false) {
@@ -172,7 +189,10 @@ export class ModuleList extends PureComponent<ModuleList.Props, ModuleListState>
             const item = this.listItems.get(module.id);
             if (!item) continue;
             const node = item.ref.current?.node?.current;
-            if (node) this.listItemResizeObserver.observe(node);
+            if (node && !this.observedNodes.has(node)) {
+                this.observedNodes.add(node);
+                this.listItemResizeObserver.observe(node);
+            }
             item.offsetTop = y;
 
             if (!item.offsetHeight || didResize) {
@@ -203,7 +223,7 @@ export class ModuleList extends PureComponent<ModuleList.Props, ModuleListState>
         return isDone;
     }
 
-    onModuleMove = (module: AnyModule, i: number) => (action: string, data: any) => {
+    onModuleMove = (module: AnyModule, i: number, action: string, data: any) => {
         const { document } = this.props;
 
         if (action === 'focus') {
@@ -357,35 +377,87 @@ export class ModuleList extends PureComponent<ModuleList.Props, ModuleListState>
             }
         }
         for (const k of [...this.listItems.keys()]) {
-            if (!knownModules.has(k)) this.listItems.delete(k);
+            if (!knownModules.has(k)) {
+                this.listItems.delete(k);
+                this.namedInputKeyCache.delete(k);
+            }
         }
+
+        // Precompute named input keys for every module in one O(M) pass and preserve Set
+        // identity when unchanged so untouched ModuleItems skip re-rendering.
+        const namedKeysByTarget = new Map<ModuleId, Set<string>>();
+        for (const mod of document.modules) {
+            for (const [targetId, names] of mod.namedSends) {
+                let set = namedKeysByTarget.get(targetId);
+                if (!set) {
+                    set = new Set();
+                    namedKeysByTarget.set(targetId, set);
+                }
+                for (const name of names) set.add(name);
+            }
+        }
+        const getNamedInputKeys = (id: ModuleId): Set<string> => {
+            const next = namedKeysByTarget.get(id);
+            if (!next || !next.size) {
+                this.namedInputKeyCache.delete(id);
+                return EMPTY_NAMED_KEYS;
+            }
+            const prev = this.namedInputKeyCache.get(id);
+            if (prev && setsEqual(prev, next)) return prev;
+            this.namedInputKeyCache.set(id, next);
+            return next;
+        };
+
+        // Changes only when module/part labels, order, or topology change — not on text edits.
+        const targetsKey =
+            document.modules
+                .map((m) => `${m.id}\0${m.title}\0${m.plugin.id}\0${m.plugin.description(m.data)}`)
+                .join('\x01') +
+            '\x02' +
+            document.parts.map((p) => `${p.id}\0${p.title}`).join('\x01') +
+            '\x02' +
+            document.sharedStylesReach().length;
+
+        const { selection, focusedMove, moveDragging } = this.state;
+        const draggingModule = (moveDragging as ModDraggingState | null)?.module ?? null;
+        const isDraggingAny = !!moveDragging;
+        const moduleCount = document.modules.length;
 
         return (
             <div className="module-list-container" aria-label="Modules">
                 <div className="module-list" ref={this.list} role="list">
                     <div style={{ height: this.listHeight }} className="module-list-height" />
-                    {document.modules.map((module, i) => (
-                        <ModuleItem
-                            key={module.id}
-                            ref={this.listItems.get(module.id)!.ref}
-                            index={i}
-                            selection={this.state.selection}
-                            document={document}
-                            module={module}
-                            onSelect={() => this.props.onSelect(module.id)}
-                            onChange={(m) => {
-                                document.insertModule(m);
-                            }}
-                            onMove={this.onModuleMove(module, i)}
-                            state={this.listItems.get(module.id)!}
-                            moveState={{
-                                focused: this.state.focusedMove === module.id,
-                                dragging: this.state.moveDragging,
-                            }}
-                            onRemove={() => document.removeModule(module.id)}
-                            userData={this.props.userData?.get(module.id)}
-                        />
-                    ))}
+                    {document.modules.map((module, i) => {
+                        const itemState = this.listItems.get(module.id)!;
+                        const offsetTop = itemState.offsetTop;
+                        const offsetLoc = itemState.position.value - offsetTop;
+                        const translateY = Math.abs(offsetLoc) > 0.5 ? offsetLoc : 0;
+                        return (
+                            <ModuleItem
+                                key={module.id}
+                                ref={itemState.ref}
+                                index={i}
+                                moduleCount={moduleCount}
+                                targetsKey={targetsKey}
+                                isSelected={selection.selected === module.id}
+                                isSendingToSelected={selection.inputs.includes(module.id)}
+                                isReceivingSelected={selection.sends.includes(module.id)}
+                                document={document}
+                                module={module}
+                                namedInputKeys={getNamedInputKeys(module.id)}
+                                onSelect={this.handleSelect}
+                                onChange={this.handleChange}
+                                onMove={this.onModuleMove}
+                                offsetTop={offsetTop}
+                                translateY={translateY}
+                                isFocusedMove={focusedMove === module.id}
+                                isBeingDragged={draggingModule === module.id}
+                                isDraggingAny={isDraggingAny}
+                                onRemove={this.handleRemove}
+                                userData={this.props.userData?.get(module.id)}
+                            />
+                        );
+                    })}
                     <AddModule
                         onAdd={(module) => {
                             document.insertModule(module);
@@ -457,7 +529,7 @@ class ModuleItem extends PureComponent<ModuleItem.Props> {
     labelNodeId = Math.random().toString(36);
 
     componentDidUpdate() {
-        if (this.props.moveState.focused) {
+        if (this.props.isFocusedMove) {
             this.moveButton.current?.focus();
             this.moveButton.current?.scrollIntoView({
                 behavior: 'smooth',
@@ -467,17 +539,59 @@ class ModuleItem extends PureComponent<ModuleItem.Props> {
         }
     }
 
+    onPointerDown = () => {
+        this.props.onSelect(this.props.module.id);
+    };
+
+    onRemoveClick = () => {
+        this.props.onRemove(this.props.module.id);
+    };
+
+    onMoveKeyDown = (e: React.KeyboardEvent) => {
+        const { module, index, onMove } = this.props;
+        if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+            e.preventDefault();
+            onMove(module, index, 'delta', -1);
+        } else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+            e.preventDefault();
+            onMove(module, index, 'delta', 1);
+        }
+    };
+
+    onEditorChange = (data: JsonValue) => {
+        const mod = this.props.module.shallowClone();
+        mod.data = data;
+        this.props.onChange(mod);
+    };
+
+    onSendsChange = (sends: ModuleId[]) => {
+        const newModule = this.props.module.shallowClone();
+        newModule.sends = sends;
+        this.props.onChange(newModule);
+    };
+
+    onNamedSendsChange = (namedSends: NamedSends) => {
+        const newModule = this.props.module.shallowClone();
+        newModule.namedSends = namedSends;
+        this.props.onChange(newModule);
+    };
+
     render() {
         const {
             document,
             index,
+            moduleCount,
             module,
-            onSelect,
+            namedInputKeys,
             onChange,
             onMove,
-            moveState,
-            onRemove,
-            selection,
+            offsetTop,
+            translateY,
+            isSelected,
+            isSendingToSelected,
+            isReceivingSelected,
+            isBeingDragged,
+            isDraggingAny,
             userData,
         } = this.props;
         const Editor = module.plugin.component as React.FunctionComponent<
@@ -485,28 +599,13 @@ class ModuleItem extends PureComponent<ModuleItem.Props> {
         >;
 
         let className = 'module-item';
-        if (selection.selected === module.id) className += ' is-selected';
-        if (selection.inputs.includes(module.id)) className += ' is-sending-to-selected';
-        if (selection.sends.includes(module.id)) className += ' is-receiving-selected';
-        if (moveState.dragging?.module === module.id) className += ' is-being-dragged';
-        if (this.state.collapsed || moveState.dragging) className += ' is-collapsed';
+        if (isSelected) className += ' is-selected';
+        if (isSendingToSelected) className += ' is-sending-to-selected';
+        if (isReceivingSelected) className += ' is-receiving-selected';
+        if (isBeingDragged) className += ' is-being-dragged';
+        if (this.state.collapsed || isDraggingAny) className += ' is-collapsed';
 
-        const onMoveKeyDown = (e: React.KeyboardEvent) => {
-            if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
-                e.preventDefault();
-                onMove('delta', -1);
-            } else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
-                e.preventDefault();
-                onMove('delta', 1);
-            }
-        };
-
-        const top = this.props.state.offsetTop;
-        let transform = '';
-        const offsetLoc = this.props.state.position.value - top;
-        if (Math.abs(offsetLoc) > 0.5) {
-            transform = `translateY(${offsetLoc}px)`;
-        }
+        const transform = translateY ? `translateY(${translateY}px)` : '';
 
         return (
             <div
@@ -514,16 +613,16 @@ class ModuleItem extends PureComponent<ModuleItem.Props> {
                 role="listitem"
                 aria-labelledby={this.labelNodeId}
                 className={className}
-                onPointerDown={onSelect}
+                onPointerDown={this.onPointerDown}
                 data-id={module.id}
-                style={{ top, transform }}
+                style={{ top: offsetTop, transform }}
                 ref={this.node}
             >
                 <div className="i-header" ref={this.header} role="group" aria-label="header">
                     <div className="i-title">
                         <button
                             className="i-remove"
-                            onClick={onRemove}
+                            onClick={this.onRemoveClick}
                             aria-label="remove this module"
                         />
                         <span className="i-label" id={this.labelNodeId}>
@@ -543,27 +642,27 @@ class ModuleItem extends PureComponent<ModuleItem.Props> {
                             role="slider"
                             aria-valuemin={1}
                             aria-valuenow={index + 1}
-                            aria-valuemax={document.modules.length}
+                            aria-valuemax={moduleCount}
                             aria-valuetext={`${index + 1}${
                                 [null, 'st', 'nd', 'rd'][(index + 1) % 10] || 'th'
                             }`}
-                            onFocus={() => onMove('focus', null)}
-                            onBlur={() => onMove('blur', null)}
-                            onKeyDown={onMoveKeyDown}
+                            onFocus={() => onMove(module, index, 'focus', null)}
+                            onBlur={() => onMove(module, index, 'blur', null)}
+                            onKeyDown={this.onMoveKeyDown}
                             onTouchStart={(e) => {
                                 e.preventDefault();
                             }}
                             onPointerDown={(e) => {
                                 e.preventDefault();
-                                onMove('dragStart', e);
+                                onMove(module, index, 'dragStart', e);
                             }}
                             onPointerMove={(e) => {
                                 e.preventDefault();
-                                onMove('maybeDragMove', e);
+                                onMove(module, index, 'maybeDragMove', e);
                             }}
                             onPointerUp={(e) => {
                                 e.preventDefault();
-                                onMove('dragEnd', e);
+                                onMove(module, index, 'dragEnd', e);
                             }}
                         >
                             <span className="i-drag-icon">
@@ -588,35 +687,21 @@ class ModuleItem extends PureComponent<ModuleItem.Props> {
                         document={document}
                         id={module.id}
                         data={module.data}
-                        namedInputKeys={
-                            new Set(document.findModuleInputIds(module.id).namedInputs.keys())
-                        }
-                        onChange={(data: JsonValue) => {
-                            const mod = module.shallowClone();
-                            mod.data = data;
-                            onChange(mod);
-                        }}
-                        userData={userData || {}}
+                        namedInputKeys={namedInputKeys}
+                        onChange={this.onEditorChange}
+                        userData={userData || EMPTY_USER_DATA}
                     />
                 </div>
                 <div className="i-footer" role="group" aria-label="Connections">
                     <ModuleSends
                         document={document}
                         sends={module.sends}
-                        onChange={(sends) => {
-                            const newModule = module.shallowClone();
-                            newModule.sends = sends;
-                            onChange(newModule);
-                        }}
+                        onChange={this.onSendsChange}
                     />
                     <ModuleNamedSends
                         document={document}
                         namedSends={module.namedSends}
-                        onChange={(namedSends) => {
-                            const newModule = module.shallowClone();
-                            newModule.namedSends = namedSends;
-                            onChange(newModule);
-                        }}
+                        onChange={this.onNamedSendsChange}
                     />
                 </div>
             </div>
@@ -628,14 +713,22 @@ namespace ModuleItem {
     export interface Props {
         document: Document;
         index: number;
+        moduleCount: number;
+        targetsKey: string;
         module: AnyModule;
-        onSelect: () => void;
+        namedInputKeys: Set<string>;
+        onSelect: (id: ModuleId) => void;
         onChange: (m: AnyModule) => void;
-        onMove: (action: string, data: any) => void;
-        state: ListItemState;
-        moveState: ModuleMoveState;
-        onRemove: () => void;
-        selection: ModuleSelection;
+        onMove: (module: AnyModule, index: number, action: string, data: any) => void;
+        offsetTop: number;
+        translateY: number;
+        isFocusedMove: boolean;
+        isBeingDragged: boolean;
+        isDraggingAny: boolean;
+        onRemove: (id: ModuleId) => void;
+        isSelected: boolean;
+        isSendingToSelected: boolean;
+        isReceivingSelected: boolean;
         userData?: UserData;
     }
 }

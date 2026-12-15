@@ -27,7 +27,7 @@ export class CodeEditor extends PureComponent<CodeEditor.Props> {
 
     render() {
         const { value, extensions, footer, readOnly } = this.props;
-        const light = window.matchMedia('(prefers-color-scheme: light)').matches;
+        const light = this.themeQuery.matches;
         const theme = light ? xcodeLight : xcodeDark;
 
         return (

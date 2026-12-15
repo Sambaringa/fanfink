@@ -1,7 +1,7 @@
 // from https://github.com/uiwjs/react-codemirror/blob/56fb55855a42888bf93d3d4dbe251cfc7c8e37ee/
 // core/src/useCodeMirror.ts
 
-import { forwardRef, useRef, useEffect, useState, useImperativeHandle } from 'react';
+import { forwardRef, useRef, useEffect, useState, useMemo, useImperativeHandle } from 'react';
 import { EditorSelection, EditorState, StateEffect } from '@codemirror/state';
 import { indentWithTab } from '@codemirror/commands';
 import { EditorView, keymap, ViewUpdate, placeholder } from '@codemirror/view';
@@ -38,49 +38,66 @@ export function useCodeMirror(props: UseCodeMirror) {
     const [container, setContainer] = useState<HTMLDivElement>();
     const [view, setView] = useState<EditorView>();
     const [state, setState] = useState<EditorState>();
-    const updateListener = EditorView.updateListener.of((vu: ViewUpdate) => {
-        if (vu.docChanged && typeof onChange === 'function') {
-            const doc = vu.state.doc;
-            const value = doc.toString();
-            onChange(value, vu);
+    const lastDocValue = useRef<string | undefined>(undefined);
+
+    const getExtensions = useMemo(() => {
+        const updateListener = EditorView.updateListener.of((vu: ViewUpdate) => {
+            if (vu.docChanged) {
+                const nextValue = vu.state.doc.toString();
+                lastDocValue.current = nextValue;
+                if (typeof onChange === 'function') {
+                    onChange(nextValue, vu);
+                }
+            }
+            // onStatistics && onStatistics(getStatistics(vu));
+        });
+
+        let exts = [updateListener];
+        if (defaultIndentWithTab) {
+            exts.unshift(keymap.of([indentWithTab]));
         }
-        // onStatistics && onStatistics(getStatistics(vu));
-    });
-
-    let getExtensions = [updateListener];
-    if (defaultIndentWithTab) {
-        getExtensions.unshift(keymap.of([indentWithTab]));
-    }
-    if (defaultBasicSetup) {
-        if (typeof defaultBasicSetup === 'boolean') {
-            getExtensions.unshift(basicSetup());
-        } else {
-            getExtensions.unshift(basicSetup(defaultBasicSetup));
+        if (defaultBasicSetup) {
+            if (typeof defaultBasicSetup === 'boolean') {
+                exts.unshift(basicSetup());
+            } else {
+                exts.unshift(basicSetup(defaultBasicSetup));
+            }
         }
-    }
 
-    if (placeholderStr) {
-        getExtensions.unshift(placeholder(placeholderStr));
-    }
+        if (placeholderStr) {
+            exts.unshift(placeholder(placeholderStr));
+        }
 
-    if (typeof theme !== 'string') {
-        getExtensions.push(theme);
-    }
+        if (typeof theme !== 'string') {
+            exts.push(theme);
+        }
 
-    if (editable === false) {
-        getExtensions.push(EditorView.editable.of(false));
-    }
-    if (readOnly) {
-        getExtensions.push(EditorState.readOnly.of(true));
-    }
+        if (editable === false) {
+            exts.push(EditorView.editable.of(false));
+        }
+        if (readOnly) {
+            exts.push(EditorState.readOnly.of(true));
+        }
 
-    if (onUpdate && typeof onUpdate === 'function') {
-        getExtensions.push(EditorView.updateListener.of(onUpdate));
-    }
-    getExtensions = getExtensions.concat(extensions);
+        if (onUpdate && typeof onUpdate === 'function') {
+            exts.push(EditorView.updateListener.of(onUpdate));
+        }
+        return exts.concat(extensions);
+    }, [
+        theme,
+        extensions,
+        placeholderStr,
+        editable,
+        readOnly,
+        defaultIndentWithTab,
+        defaultBasicSetup,
+        onChange,
+        onUpdate,
+    ]);
 
     useEffect(() => {
         if (container && !state) {
+            lastDocValue.current = value || '';
             const stateCurrent = EditorState.create({
                 doc: value,
                 selection,
@@ -128,33 +145,20 @@ export function useCodeMirror(props: UseCodeMirror) {
             view.dispatch({ effects: StateEffect.reconfigure.of(getExtensions) });
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [
-        theme,
-        extensions,
-        height,
-        minHeight,
-        maxHeight,
-        width,
-        minWidth,
-        maxWidth,
-        placeholderStr,
-        editable,
-        readOnly,
-        defaultIndentWithTab,
-        defaultBasicSetup,
-        onChange,
-        onUpdate,
-    ]);
+    }, [getExtensions, height, minHeight, maxHeight, width, minWidth, maxWidth]);
 
     // don't useEffect on this so we can avoid desync
-    {
-        const currentValue = view ? view.state.doc.toString() : '';
-        if (view && value !== currentValue) {
+    if (view && (value || '') !== lastDocValue.current) {
+        const currentValue = view.state.doc.toString();
+        lastDocValue.current = currentValue;
+        if (value !== currentValue) {
             // Keep the selection, clamped: an outside change (e.g. undo) can shorten the text.
-            const length = (value || '').length;
+            const nextValue = value || '';
+            const length = nextValue.length;
             const { ranges, mainIndex } = view.state.selection;
+            lastDocValue.current = nextValue;
             view.dispatch({
-                changes: { from: 0, to: currentValue.length, insert: value || '' },
+                changes: { from: 0, to: currentValue.length, insert: nextValue },
                 selection: EditorSelection.create(
                     ranges.map((r) =>
                         EditorSelection.range(Math.min(r.anchor, length), Math.min(r.head, length))
