@@ -13,7 +13,6 @@ import { CodeEditor } from '../../ui/components/code-editor';
 import { SvelteComponentData } from './svelte-component';
 import { EditorView } from '@codemirror/view';
 import { html } from '@codemirror/lang-html';
-import base64js from 'base64-js';
 import { SvelteBundler, SvelteModules, SvelteVersion } from './svelte-bundler';
 import { Select } from '../../uikit/select';
 export type { SvelteVersion } from './svelte-bundler';
@@ -114,7 +113,147 @@ class SvelteEditor extends PureComponent<ModulePluginProps<SveltePluginData>> {
     }
 }
 
-let execFrame: HTMLIFrameElement | null = null;
+const SANDBOX_SRCDOC = `<!doctype html>
+<html>
+    <head>
+        <meta charset="utf-8" />
+        <script>
+window.addEventListener('message', e => {
+    if (!e.data || e.data.type !== 'eval') return;
+    const { messageId, svelteScript, componentName, isV5 } = e.data;
+    window.process = { env: { NODE_ENV: "production" } };
+    window.addEventListener('error', err => {
+        const errorText = [
+            err.message,
+            '',
+            err.error?.stack?.toString() || err.error?.toString(),
+        ].filter(x => x).join('\\n');
+
+        window.parent.postMessage({
+            id: messageId,
+            error: errorText,
+        }, '*');
+    });
+    window.addEventListener('unhandledrejection', err => {
+        window.parent.postMessage({
+            id: messageId,
+            error: err.reason || 'Unhandled promise rejection',
+        }, '*');
+    });
+
+    const blobUrl = URL.createObjectURL(
+        new Blob([svelteScript], { type: 'application/javascript' })
+    );
+    const svelteScriptEl = document.createElement('script');
+    svelteScriptEl.onload = () => URL.revokeObjectURL(blobUrl);
+    svelteScriptEl.onerror = () => URL.revokeObjectURL(blobUrl);
+    svelteScriptEl.src = blobUrl;
+
+    window[componentName + '_init'] = function(component) {
+        if (isV5) {
+            component.mount(component.default, { target: document.body, props: {} });
+        } else {
+            new component.default({ target: document.body, props: {} });
+        }
+
+        // send rendered HTML back to parent
+        setTimeout(() => {
+            window.parent.postMessage({
+                id: messageId,
+                html: document.body.innerHTML,
+                styles: [...document.head.querySelectorAll('style')].map(s => s.innerHTML),
+            }, '*');
+        }, 16);
+    };
+
+    document.head.append(svelteScriptEl);
+});
+        </script>
+    </head>
+    <body></body>
+</html>`;
+
+/**
+ * Runs a bundled Svelte script inside its own short-lived sandboxed iframe so concurrent Svelte
+ * modules across multiple chapters execute in parallel without clobbering each other's frame.
+ */
+async function runSvelteInSandbox(
+    script: string,
+    componentName: string,
+    version: SvelteVersion
+): Promise<{ html: string; styles: string[] }> {
+    const iframe = document.createElement('iframe');
+    iframe.setAttribute('sandbox', 'allow-scripts allow-popups allow-modals');
+    iframe.className = 'svelte-execution-sandbox';
+    iframe.setAttribute('aria-hidden', 'true');
+    iframe.setAttribute('tabindex', '-1');
+    iframe.addEventListener('focus', () => {
+        document.body.focus();
+    });
+    Object.assign(iframe.style, {
+        position: 'fixed',
+        top: '0',
+        left: '-1000px',
+    });
+
+    try {
+        await new Promise<void>((resolve) => {
+            iframe.onload = () => resolve();
+            iframe.srcdoc = SANDBOX_SRCDOC;
+            document.body.append(iframe);
+        });
+
+        return await new Promise<{ html: string; styles: string[] }>((resolve, reject) => {
+            const messageId = Math.random().toString(36);
+            let settled = false;
+
+            const cleanup = () => {
+                settled = true;
+                clearTimeout(timeoutId);
+                window.removeEventListener('message', onMessage);
+            };
+
+            const onMessage = (e: MessageEvent) => {
+                if (e.source !== iframe.contentWindow || e.data?.id !== messageId) return;
+                cleanup();
+                if (e.data.error) {
+                    const error = new Error(e.data.error);
+                    (error as any).sourceJavascript = script;
+
+                    const lineMatch = e.data.error.match(/@blob:[0-9a-z\-\/]+:(\d+)/i);
+                    if (lineMatch) {
+                        (error as any).sourceJavascriptLine = +lineMatch[1];
+                    }
+
+                    reject(error);
+                } else {
+                    resolve({ html: e.data.html, styles: e.data.styles });
+                }
+            };
+            window.addEventListener('message', onMessage);
+
+            const timeoutId = setTimeout(() => {
+                if (!settled) {
+                    cleanup();
+                    reject(new Error('Svelte execution timed out'));
+                }
+            }, 5000);
+
+            iframe.contentWindow!.postMessage(
+                {
+                    type: 'eval',
+                    messageId,
+                    svelteScript: script,
+                    componentName,
+                    isV5: version === 'v5',
+                },
+                '*'
+            );
+        });
+    } finally {
+        iframe.remove();
+    }
+}
 
 export default {
     id: 'source.svelte',
@@ -134,11 +273,7 @@ export default {
         namedInputs: NamedInputData,
         { userData }: EvalOptions
     ) {
-        // don't collide with user variables for the entry point
-        const componentName = `Main${Math.random().toString(36).replace(/[^\w]/g, '')}`;
-
         const modules: SvelteModules = new Map();
-        modules.set(`${componentName}.svelte`, data);
 
         for (const value of inputs) {
             const component = value.into(SvelteComponentData);
@@ -168,8 +303,15 @@ export default {
         }
 
         const imports = new Set(modules.keys());
-        imports.delete(`${componentName}.svelte`);
         userData.imports = imports;
+
+        // Deterministic entry name that cannot collide with user components, so Rollup's
+        // module AST cache can reuse the entry component across edits to its data inputs.
+        let componentName = '__eo3_svelte_main__';
+        while (modules.has(`${componentName}.svelte`)) {
+            componentName += '_';
+        }
+        modules.set(`${componentName}.svelte`, data);
 
         const version = svelteVersionOf(data);
         let script = await bundler.bundle(
@@ -180,148 +322,15 @@ export default {
         );
         script += `window.${componentName}_init(${componentName});`;
 
-        const scriptBase64 = base64js.fromByteArray(new TextEncoder().encode(script));
-
-        // run the script inside of an invisible iframe
-        if (!execFrame) {
-            execFrame = document.createElement('iframe');
-            execFrame.setAttribute('sandbox', 'allow-scripts allow-popups allow-modals');
-            execFrame.className = 'svelte-execution-sandbox';
-            execFrame.setAttribute('aria-hidden', 'true');
-            execFrame.setAttribute('tabindex', '-1');
-            execFrame.addEventListener('focus', () => {
-                document.body.focus();
-            });
-            Object.assign(execFrame.style, {
-                position: 'fixed',
-                top: '0',
-                left: '-1000px',
-            });
-            document.body.append(execFrame);
-        }
-
-        const iframe = execFrame!;
-
-        await new Promise<void>((resolve) => {
-            iframe.onload = () => resolve();
-            iframe.srcdoc = `<!doctype html>
-<html>
-    <head>
-        <meta charset="utf-8" />
-        <script>
-window.addEventListener('message', e => {
-    if (e.data.type === 'eval') eval(e.data.script);
-});
-        </script>
-    </head>
-    <body></body>
-</html>`;
-        });
-
-        try {
-            const result = await new Promise<any>((resolve, reject) => {
-                const messageId = Math.random().toString(36);
-
-                let didReturn = false;
-                const onMessage = (e: MessageEvent) => {
-                    if (e.data.id === messageId) {
-                        if (e.data.error) {
-                            const error = new Error(e.data.error);
-                            (error as any).sourceJavascript = script;
-
-                            const lineMatch = e.data.error.match(/@blob:[0-9a-z\-\/]+:(\d+)/i);
-                            if (lineMatch) {
-                                (error as any).sourceJavascriptLine = +lineMatch[1];
-                            }
-
-                            reject(error);
-                        } else {
-                            resolve({ html: e.data.html, styles: e.data.styles });
-                        }
-                        didReturn = true;
-                        window.removeEventListener('message', onMessage);
-                    }
-                };
-                window.addEventListener('message', onMessage);
-
-                iframe.contentWindow!.postMessage(
-                    {
-                        type: 'eval',
-                        script: `
-window.process = { env: { NODE_ENV: "production" } };
-{
-    window.addEventListener('error', e => {
-        let errorText = [
-            e.message,
-            '',
-            e.error?.stack?.toString() || e.error?.toString(),
-        ].filter(x => x).join('\\n');
-
-        window.parent.postMessage({
-            id: messageId,
-            error: errorText,
-        }, '*');
-    });
-    window.addEventListener('unhandledrejection', e => {
-        window.parent.postMessage({
-            id: messageId,
-            error: e.reason || 'Unhandled promise rejection',
-        }, '*');
-    });
-
-    const messageId = "${messageId}";
-    const svelteScript = document.createElement('script');
-    const scriptSource = "data:application/javascript;base64,${scriptBase64}";
-    fetch(scriptSource)
-        .then(res => res.blob())
-        .then(res => svelteScript.src = URL.createObjectURL(res));
-
-    // called by the svelteScript (see above)
-    window.${componentName}_init = function(component) {
-        ${
-            version === 'v5'
-                ? `component.mount(component.default, { target: document.body, props: {} });`
-                : `new component.default({ target: document.body, props: {} });`
-        }
-
-        // send rendered HTML back to parent
-        setTimeout(() => {
-            window.parent.postMessage({
-                id: messageId,
-                html: document.body.innerHTML,
-                styles: [...document.head.querySelectorAll('style')].map(s => s.innerHTML),
-            }, '*');
-        }, 16);
-    };
-
-    document.head.append(svelteScript);
-}
-            `,
-                    },
-                    '*'
-                );
-
-                setTimeout(() => {
-                    if (!didReturn) {
-                        reject(new Error('Svelte execution timed out'));
-                        window.removeEventListener('message', onMessage);
-                    }
-                }, 5000);
-            });
-
-            iframe.srcdoc = '';
-            // The component's styles travel beside the HTML rather than as a <style> tag in it:
-            // sites like AO3 delete <style> from posts, so they have to reach the site the way
-            // CSS modules do (the Work Skin, inline styles, …).
-            // Components compile in dev mode, which appends a base64 source map to their CSS.
-            const css = (result.styles as string[])
-                .map((style) => style.replace(/\/\*# sourceMappingURL=[^*]*\*\//g, '').trim())
-                .filter(Boolean)
-                .join('\n');
-            return new HtmlData(result.html, css);
-        } catch (err) {
-            iframe.srcdoc = '';
-            throw err;
-        }
+        const result = await runSvelteInSandbox(script, componentName, version);
+        // The component's styles travel beside the HTML rather than as a <style> tag in it:
+        // sites like AO3 delete <style> from posts, so they have to reach the site the way
+        // CSS modules do (the Work Skin, inline styles, …).
+        // Components compile in dev mode, which appends a base64 source map to their CSS.
+        const css = result.styles
+            .map((style) => style.replace(/\/\*# sourceMappingURL=[^*]*\*\//g, '').trim())
+            .filter(Boolean)
+            .join('\n');
+        return new HtmlData(result.html, css);
     },
 } as ModulePlugin<SveltePluginData>;
