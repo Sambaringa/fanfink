@@ -31,6 +31,8 @@ export type { PreviewConfig } from '../../../targets/types';
 export { makeDefaultPreviewConfig } from '../../../targets/types';
 
 const RESET_ON_RENDER = true;
+const EMPTY_SKIN_RECORD: Record<string, string> = {};
+const EMPTY_PROTECTED_CLASSES: string[] = [];
 
 function FallbackRenderedProse({
     html,
@@ -167,14 +169,15 @@ function MarkdownRenderer<Config extends JsonValue>({
                     setError(<div className={`${pluginId}-message-box`}>{error.toString()}</div>);
                 })
                 .finally(() => {
-                    setTriggerOnRender(triggerOnRender + 1);
+                    setTriggerOnRender((n) => n + 1);
                 });
         } else {
-            setTriggerOnRender(triggerOnRender + 1);
+            onRender();
         }
     }, [liveRenderer, config, markdown]);
 
     useEffect(() => {
+        if (!triggerOnRender) return;
         // Serialize the accurate rendered HTML for export: the live renderer's full output
         // (initial + expanded, regardless of the read-more toggle) when it's active, else the
         // approximate fallback string.
@@ -243,8 +246,8 @@ export function PostPreview({
     );
     const part = work.parts[partIndex];
     // Posting state is per site, so a crossposted work tracks each site separately.
-    const skinRecord = work.skinRecords[plugin.id] ?? {};
-    const protectedClasses = work.protectedSkinClasses[plugin.id] ?? [];
+    const skinRecord = work.skinRecords[plugin.id] ?? EMPTY_SKIN_RECORD;
+    const protectedClasses = work.protectedSkinClasses[plugin.id] ?? EMPTY_PROTECTED_CLASSES;
     const skinBaseline = work.skinBaselines[plugin.id] ?? null;
     const markdown = part.content;
     const cssInput = [work.workCss, part.css].filter(Boolean).join('\n');
@@ -266,11 +269,14 @@ export function PostPreview({
     const renderErrors: ErrorMessage[] = [...fallbackResult.errs];
 
     const liveRenderer = useLiveRenderer(plugin);
+    const activeLiveRenderer = config.useLiveRenderer ? liveRenderer : null;
 
     // Accurate rendered HTML of the part on screen (see MarkdownRenderer.onExportSource), kept
     // with the content it came from so a stale render of another part is never exported.
     const [renderedHtml, setRenderedHtml] = useState({ markdown: '', html: '' });
-    const liveHtml = renderedHtml.markdown === markdown ? renderedHtml.html : null;
+    const liveHtml =
+        activeLiveRenderer && renderedHtml.markdown === markdown ? renderedHtml.html : null;
+    const liveHtmlPartId = liveHtml !== null ? part.id : null;
     const exportResult = useMemo(() => {
         const errs: ErrorMessage[] = [];
         try {
@@ -280,7 +286,7 @@ export function PostPreview({
                         id: p.id,
                         title: p.title,
                         source: p.content,
-                        html: p.id === part.id ? liveHtml : null,
+                        html: liveHtmlPartId === p.id ? liveHtml : null,
                         css: p.css,
                         posted: p.postedTo[plugin.id] ?? null,
                     })),
@@ -297,26 +303,32 @@ export function PostPreview({
             const output: WorkExportOutput = { parts: new Map(), work: new Map() };
             return { output, error: err as Error, errs };
         }
-    }, [plugin, work, part.id, liveHtml, config.targetConfig, skinRecord, protectedClasses]);
+    }, [plugin, work, liveHtmlPartId, liveHtml, config.targetConfig, skinRecord, protectedClasses]);
 
     // The part on screen's own artifacts plus the work-wide ones, which is what the chrome shows.
-    const exportOutput: SiteTargetExportOutput = new Map([
-        ...(exportResult.output.parts.get(part.id) ?? []),
-        ...exportResult.output.work,
-    ]);
+    const exportOutput: SiteTargetExportOutput = useMemo(
+        () =>
+            new Map([
+                ...(exportResult.output.parts.get(part.id) ?? []),
+                ...exportResult.output.work,
+            ]),
+        [exportResult, part.id]
+    );
     if (exportResult.error) error = exportResult.error;
     renderErrors.push(...exportResult.errs);
 
     // Inject the target's CSS outputs (AO3's workskin) or, if it has none (cohost inlines styles),
     // the authored CSS, scoped under previewCssScope.
-    const cssTypedOutputs = plugin.outputs
-        .filter((o) => o.typeId === 'text/css')
-        .map((o) => exportOutput.get(o.id))
-        .filter((s): s is string => !!s);
-    const styleSources = cssTypedOutputs.length ? cssTypedOutputs : cssInput ? [cssInput] : [];
-    const styleOutputs = styleSources.map((css) =>
-        plugin.previewCssScope ? scopeCss(css, plugin.previewCssScope) : css
-    );
+    const styleOutputs = useMemo(() => {
+        const cssTypedOutputs = plugin.outputs
+            .filter((o) => o.typeId === 'text/css')
+            .map((o) => exportOutput.get(o.id))
+            .filter((s): s is string => !!s);
+        const styleSources = cssTypedOutputs.length ? cssTypedOutputs : cssInput ? [cssInput] : [];
+        return styleSources.map((css) =>
+            plugin.previewCssScope ? scopeCss(css, plugin.previewCssScope) : css
+        );
+    }, [plugin, exportOutput, cssInput]);
     const needsPartScope =
         plugin.outputs.some((output) => output.scope === 'work' && output.typeId === 'text/css') &&
         work.cssSources.some(
@@ -359,35 +371,57 @@ export function PostPreview({
     const reducedMotion = supports('prefersReducedMotion') && config.prefersReducedMotion;
 
     const postedHtml = exportOutput.get(plugin.outputs[0].id) ?? '';
-    const postedHtmlHash = fnv1a36(postedHtml);
+    const postedHtmlHash = useMemo(() => fnv1a36(postedHtml), [postedHtml]);
     const skinOutput = plugin.outputs.find(
         (output) => output.scope === 'work' && output.typeId === 'text/css'
     );
     const skinCss = skinOutput ? exportOutput.get(skinOutput.id) ?? '' : null;
-    const unusedStyles = skinOutput
-        ? Object.entries(skinRecord)
-              .filter(
-                  ([name]) =>
-                      !protectedClasses.includes(name) &&
-                      !work.parts.some((p) => p.postedTo[plugin.id]?.classes.includes(name))
-              )
-              .map(([className, css]) => ({ className, css }))
-        : [];
-    const currentClasses = new Set(
-        [...exportResult.output.parts.values()].flatMap((outputs) =>
-            liftedClasses(outputs.get('html') ?? '')
-        )
+    const unusedStyles = useMemo(
+        () =>
+            skinOutput
+                ? Object.entries(skinRecord)
+                      .filter(
+                          ([name]) =>
+                              !protectedClasses.includes(name) &&
+                              !work.parts.some((p) => p.postedTo[plugin.id]?.classes.includes(name))
+                      )
+                      .map(([className, css]) => ({ className, css }))
+                : [],
+        [skinOutput, skinRecord, protectedClasses, work.parts, plugin.id]
     );
-    const protectedStyles = skinOutput
-        ? protectedClasses
-              .filter(
-                  (name) =>
-                      skinRecord[name] &&
-                      !currentClasses.has(name) &&
-                      !work.parts.some((p) => p.postedTo[plugin.id]?.classes.includes(name))
-              )
-              .map((className) => ({ className, css: skinRecord[className] }))
-        : [];
+    const currentClasses = useMemo(
+        () =>
+            skinOutput && protectedClasses.length
+                ? new Set(
+                      [...exportResult.output.parts.values()].flatMap((outputs) =>
+                          liftedClasses(outputs.get('html') ?? '')
+                      )
+                  )
+                : new Set<string>(),
+        [skinOutput, protectedClasses.length, exportResult]
+    );
+    const protectedStyles = useMemo(
+        () =>
+            skinOutput
+                ? protectedClasses
+                      .filter(
+                          (name) =>
+                              skinRecord[name] &&
+                              !currentClasses.has(name) &&
+                              !work.parts.some((p) => p.postedTo[plugin.id]?.classes.includes(name))
+                      )
+                      .map((className) => ({ className, css: skinRecord[className] }))
+                : [],
+        [skinOutput, protectedClasses, skinRecord, currentClasses, work.parts, plugin.id]
+    );
+    const skinDiffBase = posted?.skinCss ?? skinBaseline;
+    const skinDiff = useMemo(
+        () =>
+            skinDiffBase !== null && skinCss !== null
+                ? diffSkinRules(skinDiffBase, skinCss)
+                : undefined,
+        [skinDiffBase, skinCss]
+    );
     const maxChars = plugin.partMaxChars ?? null;
     const sizing: PartSizing = {
         size: postedHtml.length,
@@ -407,10 +441,7 @@ export function PostPreview({
         posted,
         copiedUnmarked: copied && !posted,
         changedSincePosted: !!posted && !exportResult.error && posted.htmlHash !== postedHtmlHash,
-        skinDiff:
-            (posted?.skinCss ?? skinBaseline) !== null && skinCss !== null
-                ? diffSkinRules((posted?.skinCss ?? skinBaseline)!, skinCss)
-                : undefined,
+        skinDiff,
         unusedStyles,
         protectedStyles,
         cleanupUnusedStyles: onCleanupUnusedStyles,
@@ -471,7 +502,7 @@ export function PostPreview({
         <MarkdownRenderer
             renderId={renderId}
             pluginId={plugin.id}
-            liveRenderer={config.useLiveRenderer ? liveRenderer : null}
+            liveRenderer={activeLiveRenderer}
             config={config.targetConfig}
             markdown={markdown}
             fallbackHtml={html}

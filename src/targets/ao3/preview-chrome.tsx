@@ -139,6 +139,7 @@ export function Ao3PreviewHeader({
     const errorCount = renderErrors.length + asyncErrors.length;
     const html = exportOutput.get('html') ?? '';
     const words = useMemo(() => countWords(html), [html]);
+    const parsedHtml = useMemo(() => parse(html), [html]);
     const wordsLabel = `${words.toLocaleString('en-US')} word${words === 1 ? '' : 's'}`;
 
     return (
@@ -334,7 +335,7 @@ export function Ao3PreviewHeader({
                                                     <h3 className="landmark heading" id="work">
                                                         Chapter Text
                                                     </h3>
-                                                    {chapterBody ?? parse(html)}
+                                                    {chapterBody ?? parsedHtml}
                                                 </div>
                                             </div>
                                         </div>
