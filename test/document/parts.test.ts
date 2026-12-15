@@ -17,13 +17,16 @@ vi.mock('../../src/plugins', () => ({
     },
 }));
 import {
+    BlobData,
     CssData,
+    Data,
     Document,
     HtmlData,
     MOD_OUTPUT,
     Module,
     ModulePlugin,
     AnyModule,
+    PlainTextData,
 } from '../../src/document';
 import { serializeV1, deserializeV1 } from '../../src/storage/versions/v1';
 
@@ -461,5 +464,138 @@ describe('crossposting', () => {
         expect(doc.skinRecordFor('ao3')).toEqual({ 'eo3-a': '.eo3-a {}' });
         expect(doc.skinBaselineFor('ao3')).toBe('.eo3-a {}');
         expect(doc.protectedClassesFor('ao3')).toEqual(['eo3-a']);
+    });
+});
+
+describe('cross-render evaluation caching', () => {
+    it('reuses unchanged chapters and invalidates downstream consumers when an input changes', async () => {
+        const calls = new Map<string, number>();
+        const count = (label: string) => calls.set(label, (calls.get(label) ?? 0) + 1);
+
+        const wrapPlugin: ModulePlugin<any> = {
+            id: 'test.wrap',
+            acceptsInputs: true,
+            acceptsNamedInputs: true,
+            component: () => null,
+            initialData: () => ({ label: '' }),
+            description: () => 'Wrap',
+            eval: async (data: { label: string }, inputs, namedInputs, { userData }) => {
+                count(data.label);
+                userData.tag = data.label;
+                const body = [
+                    ...inputs.map((i) => i.into(PlainTextData)?.contents ?? ''),
+                    ...[...namedInputs.entries()].map(
+                        ([k, v]) => `${k}=${v.into(PlainTextData)?.contents ?? ''}`
+                    ),
+                ].join('|');
+                return new HtmlData(`<p>${data.label}:${body}</p>`);
+            },
+        };
+
+        const doc = new Document();
+        const ch2 = doc.addPart('Chapter 2');
+
+        const ch1Draft = mod(html, 'one', []);
+        const ch1Wrap = new Module(wrapPlugin, { label: 'ch1' });
+        ch1Draft.namedSends.set(ch1Wrap.id, new Set(['draft']));
+        ch1Wrap.sends = [MOD_OUTPUT];
+
+        const ch2Draft = mod(html, 'two', []);
+        const ch2Wrap = new Module(wrapPlugin, { label: 'ch2' });
+        ch2Draft.namedSends.set(ch2Wrap.id, new Set(['draft']));
+        ch2Wrap.sends = [ch2.outputId];
+
+        doc.pushModulesState([ch1Draft, ch1Wrap, ch2Draft, ch2Wrap], { type: 'edit parts' as any });
+
+        const first = await doc.evalWork();
+        expect(first.work.parts.map((p) => p.content)).toEqual([
+            '<p>ch1:draft=one</p>',
+            '<p>ch2:draft=two</p>',
+        ]);
+        expect(first.userData.get(ch1Wrap.id)).toEqual({ tag: 'ch1' });
+        expect(calls.get('ch1')).toBe(1);
+        expect(calls.get('ch2')).toBe(1);
+
+        // Editing chapter 2's draft re-evaluates chapter 2 only; chapter 1 hits the cache.
+        const updatedCh2Draft = ch2Draft.shallowClone();
+        updatedCh2Draft.data = { text: 'two edited' };
+        doc.insertModule(updatedCh2Draft);
+
+        const second = await doc.evalWork();
+        expect(second.work.parts.map((p) => p.content)).toEqual([
+            '<p>ch1:draft=one</p>',
+            '<p>ch2:draft=two edited</p>',
+        ]);
+        expect(second.userData.get(ch1Wrap.id)).toEqual({ tag: 'ch1' });
+        expect(calls.get('ch1')).toBe(1);
+        expect(calls.get('ch2')).toBe(2);
+
+        // Pure metadata edits (title/graphPos) hit cache for every module.
+        doc.setTitle('Renamed');
+        const moved = ch2Wrap.shallowClone();
+        moved.graphPos = { x: 10, y: 20 };
+        doc.insertModule(moved);
+
+        await doc.evalWork();
+        expect(calls.get('ch1')).toBe(1);
+        expect(calls.get('ch2')).toBe(2);
+    });
+
+    it('never shares BlobData across renders so dropping a previous output cannot revoke a live URL', async () => {
+        let nextUrl = 0;
+        const createSpy = vi
+            .spyOn(URL, 'createObjectURL')
+            .mockImplementation(() => `blob:test-${++nextUrl}`);
+        const revokeSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+
+        try {
+            let consumerRuns = 0;
+            const blobPlugin: ModulePlugin<any> = {
+                id: 'test.blob',
+                acceptsInputs: false,
+                acceptsNamedInputs: false,
+                component: () => null,
+                initialData: () => ({ text: 'hi' }),
+                description: () => 'Blob',
+                eval: async (data: { text: string }) =>
+                    new BlobData(new TextEncoder().encode(data.text), 'text/plain'),
+            };
+            const useBlob: ModulePlugin<any> = {
+                id: 'test.use-blob',
+                acceptsInputs: true,
+                acceptsNamedInputs: false,
+                component: () => null,
+                initialData: () => ({}),
+                description: () => 'UseBlob',
+                eval: async (_data, inputs: Data[]) => {
+                    consumerRuns++;
+                    return new HtmlData(inputs[0].into(PlainTextData)!.contents);
+                },
+            };
+
+            const blobMod = new Module(blobPlugin, { text: 'payload' });
+            const consumer = new Module(useBlob, {});
+            blobMod.sends = [consumer.id];
+            consumer.sends = [MOD_OUTPUT];
+
+            const doc = docWith(() => [blobMod, consumer]);
+
+            const first = await doc.eval(null);
+            expect(first.type).toBe('output');
+            const second = await doc.eval(null);
+            expect(second.type).toBe('output');
+            if (first.type === 'output' && second.type === 'output') {
+                const firstUrl = first.work!.parts[0].content;
+                const secondUrl = second.work!.parts[0].content;
+                expect(firstUrl).not.toBe(secondUrl);
+                first.drop();
+                expect(revokeSpy).toHaveBeenCalledWith(firstUrl);
+                expect(revokeSpy).not.toHaveBeenCalledWith(secondUrl);
+                expect(consumerRuns).toBe(2);
+            }
+        } finally {
+            createSpy.mockRestore();
+            revokeSpy.mockRestore();
+        }
     });
 });

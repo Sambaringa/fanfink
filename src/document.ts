@@ -10,7 +10,33 @@ type DocEvalState = {
     asyncCache: Map<ModuleId, Promise<Data>>;
     cache: Map<ModuleId, Data>;
     userData: Map<ModuleId, UserData>;
+    modules: Readonly<AnyModule[]>;
 };
+
+type CachedModuleEval = {
+    plugin: ModulePlugin<any>;
+    data: JsonValue;
+    inputs: Data[];
+    namedInputs: Map<string, Data>;
+    output: Data;
+    userData: UserData;
+};
+
+function sameEvalInputs(
+    aInputs: Data[],
+    bInputs: Data[],
+    aNamed: Map<string, Data>,
+    bNamed: Map<string, Data>
+): boolean {
+    if (aInputs.length !== bInputs.length || aNamed.size !== bNamed.size) return false;
+    for (let i = 0; i < aInputs.length; i++) {
+        if (aInputs[i] !== bInputs[i]) return false;
+    }
+    for (const [k, v] of aNamed) {
+        if (bNamed.get(k) !== v) return false;
+    }
+    return true;
+}
 
 export type UserData = Record<string, unknown>;
 
@@ -306,6 +332,7 @@ export class Document extends EventTarget {
         },
     ];
     historyCursor = 0;
+    private evalCache = new Map<ModuleId, CachedModuleEval>();
 
     /** Sets the initial state; a state without parts (older files) gets one part on MOD_OUTPUT. */
     init(
@@ -1099,7 +1126,7 @@ export class Document extends EventTarget {
         );
     }
 
-    /** Lazily evaluates the output of the given module. */
+    /** Lazily evaluates the output of the given module, reusing cached outputs when inputs are unchanged. */
     cacheEvalModule<T extends JsonValue>(mod: Module<T>, state: DocEvalState) {
         if (!state.asyncCache.has(mod.id)) {
             if (++state.steps > MAX_EVAL_STEPS) throw new Error('exceeded max eval step limit');
@@ -1109,9 +1136,21 @@ export class Document extends EventTarget {
                 mod.id,
                 (async () => {
                     const resInputs = await Promise.all(inputs);
-                    const resNamedInputs = new Map();
+                    const resNamedInputs = new Map<string, Data>();
                     for (const [k, v] of namedInputs) {
                         resNamedInputs.set(k, await v);
+                    }
+
+                    const cached = this.evalCache.get(mod.id);
+                    if (
+                        cached &&
+                        cached.plugin === mod.plugin &&
+                        cached.data === mod.data &&
+                        sameEvalInputs(cached.inputs, resInputs, cached.namedInputs, resNamedInputs)
+                    ) {
+                        state.cache.set(mod.id, cached.output);
+                        state.userData.set(mod.id, cached.userData);
+                        return cached.output;
                     }
 
                     try {
@@ -1126,14 +1165,37 @@ export class Document extends EventTarget {
                         );
                         state.cache.set(mod.id, output);
                         state.userData.set(mod.id, options.userData);
+                        // BlobData owns an object URL revoked by RenderOutput.drop(), so never
+                        // share it across renders (and downstream modules see the fresh instance).
+                        if (!(output instanceof BlobData)) {
+                            this.evalCache.set(mod.id, {
+                                plugin: mod.plugin,
+                                data: mod.data,
+                                inputs: resInputs,
+                                namedInputs: resNamedInputs,
+                                output,
+                                userData: options.userData,
+                            });
+                        } else {
+                            this.evalCache.delete(mod.id);
+                        }
                         return output;
                     } catch (err) {
+                        this.evalCache.delete(mod.id);
                         throw new ModuleError(err, mod.id);
                     }
                 })()
             );
         }
         return state.asyncCache.get(mod.id)!;
+    }
+
+    private pruneEvalCache() {
+        if (!this.evalCache.size) return;
+        const liveIds = new Set(this.modules.map((mod) => mod.id));
+        for (const id of this.evalCache.keys()) {
+            if (!liveIds.has(id)) this.evalCache.delete(id);
+        }
     }
 
     findModule(id: ModuleId) {
@@ -1161,7 +1223,7 @@ export class Document extends EventTarget {
     evalModuleInputs(id: ModuleId, state: DocEvalState) {
         const inputs = [];
         const namedInputs = new Map();
-        for (const mod of this.modules) {
+        for (const mod of state.modules) {
             for (const item of mod.sends) {
                 if (item === id) {
                     inputs.push(this.cacheEvalModule(mod, state));
@@ -1201,6 +1263,7 @@ export class Document extends EventTarget {
             asyncCache: new Map(),
             cache: new Map(),
             userData: new Map(),
+            modules,
         };
         const pending = parts.map((part) =>
             modules.flatMap((mod) =>
@@ -1263,6 +1326,8 @@ export class Document extends EventTarget {
                 .map(([id]) => id)
         );
 
+        this.pruneEvalCache();
+
         return {
             work: {
                 workCss: inModuleOrder(workSources),
@@ -1304,14 +1369,17 @@ export class Document extends EventTarget {
                 nodes = output.nodes;
                 userData = output.userData;
             } else {
-                const module = this.findModule(target);
+                const snapshotModules = this.modules;
+                const module = snapshotModules.find((mod) => mod.id === target);
                 if (!module) throw new Error('Invalid render target: module not found');
                 await this.cacheEvalModule(module, {
                     steps: 0,
                     asyncCache: new Map(),
                     cache: nodes,
                     userData,
+                    modules: snapshotModules,
                 });
+                this.pruneEvalCache();
             }
 
             return {
