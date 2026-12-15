@@ -105,7 +105,8 @@ export class SaveController {
                 const generation = this.generation;
                 this.publish({ status: 'saving' });
                 try {
-                    const snapshot = deserialize(serialize(this.document));
+                    const snapshot = new Document();
+                    snapshot.init(this.document.state);
                     await this.storage.saveDocument(this.id, snapshot);
                     if (generation === this.generation) this.dirty = false;
                     this.publish({ status: this.dirty ? 'pending' : 'saved', error: null });
@@ -143,9 +144,13 @@ export class SaveController {
                 elapsed >=
                 CHECKPOINT_INTERVAL - (this.state.recovery.activeMs % CHECKPOINT_INTERVAL);
             try {
-                const source = serialize(this.document);
                 const recovery = due
-                    ? await recordCheckpoint(this.storage, this.id, source, elapsed)
+                    ? await recordCheckpoint(
+                          this.storage,
+                          this.id,
+                          serialize(this.document),
+                          elapsed
+                      )
                     : boundary
                     ? await this.storage.updateRecovery(this.id, (state) => ({
                           ...state,
