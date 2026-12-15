@@ -249,4 +249,14 @@ describe('AO3 export over a work', () => {
             expect(skin, groupFile.title).not.toMatch(/#workskin[^,{]*#workskin(?![\w-])/);
         }
     });
+
+    it('replays Work Skin diagnostics identically when exporting cached CSS', () => {
+        const input = [part('a', '<p>hello</p>')];
+        const css = '.a { position: fixed; color: red; }';
+        const first = run(input, css);
+        const second = run(input, css);
+        expect(first.out.work.get('css')).toBe(second.out.work.get('css'));
+        expect(second.errors).toEqual(first.errors);
+        expect(second.errors.map((e) => e.id)).toContain('css-work-skin-position-fixed');
+    });
 });

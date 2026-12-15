@@ -1,5 +1,8 @@
 import { parse, generate, walk, CssNode } from 'css-tree';
 
+const MAX_SCOPED_CSS_CACHE = 128;
+const scopedCssCache = new Map<string, string>();
+
 /**
  * Prefixes every style rule's selectors with `scope`. `@keyframes` and
  * `@font-face` blocks are skipped; `@media`/`@supports` are descended into.
@@ -10,7 +13,15 @@ import { parse, generate, walk, CssNode } from 'css-tree';
  * impossible `.eo3-part-a #workskin .x` selector.
  */
 export function scopeCss(css: string, scope: string, outerScope?: string): string {
-    if (!scope) return css;
+    if (!scope || !css) return css;
+
+    const key = `${scope}\0${outerScope ?? ''}\0${css}`;
+    const cached = scopedCssCache.get(key);
+    if (cached !== undefined) {
+        scopedCssCache.delete(key);
+        scopedCssCache.set(key, cached);
+        return cached;
+    }
 
     let ast;
     try {
@@ -56,5 +67,10 @@ export function scopeCss(css: string, scope: string, outerScope?: string): strin
         },
     });
 
-    return generate(ast);
+    const result = generate(ast);
+    if (scopedCssCache.size >= MAX_SCOPED_CSS_CACHE) {
+        scopedCssCache.delete(scopedCssCache.keys().next().value!);
+    }
+    scopedCssCache.set(key, result);
+    return result;
 }
