@@ -151,6 +151,10 @@ test('waits for foreground network, resumes a partial download and reopens draft
     await expect(status(page)).toContainText('Ready offline');
     expect(state.requests.some(({ path }) => partial.includes(path))).toBe(false);
     expect(await cacheUrls(page, first.version)).toHaveLength(first.files.length + 1);
+    if (process.env.FANF_OFFLINE_CAPTURE)
+        await page
+            .locator('.i-offline-download')
+            .screenshot({ path: process.env.FANF_OFFLINE_CAPTURE });
 
     state.cut = true;
     await context.setOffline(true);
@@ -173,6 +177,47 @@ test('waits for foreground network, resumes a partial download and reopens draft
     await expect(restored.locator('.tiptap.ProseMirror').first()).toContainText(
         'offline draft checkpoint'
     );
+    // Both tabs loaded the same revision before either made another edit.
+    await editor.press('End');
+    await editor.pressSequentially(' original tab continuation');
+    await expect
+        .poll(async () =>
+            writing.evaluate(async () => {
+                const db = await new Promise((resolve, reject) => {
+                    const open = indexedDB.open('eo3_data');
+                    open.onsuccess = () => resolve(open.result);
+                    open.onerror = () => reject(open.error);
+                });
+                try {
+                    const documents = await new Promise((resolve, reject) => {
+                        const getAll = db
+                            .transaction('documents')
+                            .objectStore('documents')
+                            .getAll();
+                        getAll.onsuccess = () => resolve(getAll.result);
+                        getAll.onerror = () => reject(getAll.error);
+                    });
+                    return documents.some(({ data }) => data.includes('original tab continuation'));
+                } finally {
+                    db.close();
+                }
+            })
+        )
+        .toBe(true);
+    const secondEditor = restored.locator('.tiptap.ProseMirror').first();
+    await secondEditor.click();
+    await secondEditor.press('End');
+    await secondEditor.pressSequentially(' second tab continuation');
+    await expect(
+        restored.getByRole('alert').filter({ hasText: 'Your edits are in a separate copy' })
+    ).toBeVisible();
+    await expect(restored.locator('.tiptap.ProseMirror').first()).toContainText(
+        'second tab continuation'
+    );
+    await expect(writing.locator('.tiptap.ProseMirror').first()).toContainText(
+        'original tab continuation'
+    );
+
     const unrelated = await context.newPage();
     await expect(unrelated.goto(origin + '/missing-page')).rejects.toThrow();
     await expect(unrelated.goto(origin + '/about/')).rejects.toThrow();

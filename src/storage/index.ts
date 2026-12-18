@@ -91,7 +91,12 @@ function createWorkRow(id: string, doc: Document, data: string, conflictCopy: bo
         data,
         title: conflictCopy ? (doc.title || 'Untitled') + ' (conflict copy)' : doc.title,
         dateModified: new Date().toISOString(),
-        revision: 'rev:' + crypto.randomUUID(),
+        revision:
+            'rev:' +
+            (crypto.randomUUID?.() ??
+                Array.from(crypto.getRandomValues(new Uint32Array(4)), (value) =>
+                    value.toString(16).padStart(8, '0')
+                ).join('')),
         ...(conflictCopy ? { conflictCopy } : {}),
     };
 }

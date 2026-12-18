@@ -26,8 +26,9 @@ export function OfflineDownload() {
             ? 'Ready offline. You can reopen the editor without internet.'
             : 'The editor downloads in the background. Drafts stay in this browser.';
     return (
-        <li>
-            <div role="status">{status}</div>
+        <li className="i-offline-download">
+            <strong>Offline editor</strong>
+            <p role="status">{status}</p>
             {phase === 'preparing' && total ? (
                 <progress
                     max={total}

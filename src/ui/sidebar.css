@@ -342,6 +342,21 @@
         }
     }
 
+    .i-offline-download {
+        display: grid;
+        justify-items: start;
+        gap: 0.45em;
+
+        p {
+            margin: 0;
+        }
+
+        progress {
+            width: 100%;
+            accent-color: rgb(var(--P-color-accent));
+        }
+    }
+
     .i-create-share-url {
         .i-dialog-contents {
             padding: 1em;
