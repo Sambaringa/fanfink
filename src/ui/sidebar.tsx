@@ -58,12 +58,54 @@ export function ApplicationSidebar({
                     isMemoryStorage={isMemoryStorage}
                 />
             </div>
+            <details className="i-section i-settings" open>
+                <summary className="i-settings-toggle">
+                    <svg
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.7"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                    >
+                        <path
+                            d="M10.25 3h3.5l.55 2.45a7.1 7.1 0 0 1 1.46.85l2.4-.76 1.75 3.03-1.86 1.7a7.5 7.5 0 0 1 0 1.68l1.86 1.7-1.75 3.03-2.4-.76a7.1 7.1 0 0 1-1.46.85L13.75 19h-3.5L9.7 16.77a7.1 7.1 0 0 1-1.46-.85l-2.4.76-1.75-3.03 1.86-1.7a7.5 7.5 0 0 1 0-1.68L4.09 8.57l1.75-3.03 2.4.76a7.1 7.1 0 0 1 1.46-.85L10.25 3Z"
+                            transform="translate(0 1)"
+                        />
+                        <circle cx="12" cy="12" r="2.6" />
+                    </svg>
+                    <span>Settings</span>
+                </summary>
+                <SettingsTools />
+                {!isMemoryStorage && <DriveSyncControls onImported={onImported} />}
+                <LibraryBackupControls liveWorks={liveWorks} onImported={onImported} />
+                <nav className="i-settings-legal" aria-label="Legal">
+                    <a
+                        href="/privacy/"
+                        rel="noopener noreferrer"
+                        target="_blank"
+                        aria-describedby="settings-legal-hint"
+                    >
+                        Privacy Policy
+                    </a>
+                    <a
+                        href="/terms/"
+                        rel="noopener noreferrer"
+                        target="_blank"
+                        aria-describedby="settings-legal-hint"
+                    >
+                        Terms of Service
+                    </a>
+                    <p id="settings-legal-hint">Opens in a new tab.</p>
+                </nav>
+            </details>
             <div className="i-section i-examples">
                 <ExamplesMenu onLoad={onLoad} />
             </div>
-            <Extras />
-            {!isMemoryStorage && <DriveSyncControls onImported={onImported} />}
-            <LibraryBackupControls liveWorks={liveWorks} onImported={onImported} />
         </div>
     );
 }
@@ -468,20 +510,17 @@ function formatRelativeDate(date: Date): string {
     return `${deltaMonths} month${deltaMonths === 1 ? '' : 's'} ago`;
 }
 
-function Extras() {
+function SettingsTools() {
     return (
-        <div className="i-section i-extras" role="group" aria-label="Extras">
-            <h2 className="i-title">Extras</h2>
-            <ul className="i-items">
-                <li>
-                    <Button run={() => openHelp()}>help & guides</Button>
-                </li>
-                <li>
-                    <CreateShareUrl />
-                </li>
-                <OfflineDownload />
-            </ul>
-        </div>
+        <ul className="i-items" aria-label="Editor tools">
+            <li>
+                <Button run={() => openHelp()}>help & guides</Button>
+            </li>
+            <li>
+                <CreateShareUrl />
+            </li>
+            <OfflineDownload />
+        </ul>
     );
 }
 

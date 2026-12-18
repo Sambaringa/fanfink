@@ -22,7 +22,7 @@ new files, update the matching section here in the same commit.
     APIs, remote assets, and drafts are not worker cache entries. Deploy verification checks the
     current worker, cache headers, manifest and actual bytes for every expected file.
 -   `src/offline/client.ts` stages verified files one at a time after page load and an app network
-    lull. Download now (sidebar Extras) overrides the quiet delay. An interrupted tab resumes
+    lull. Download now (sidebar Settings) overrides the quiet delay. An interrupted tab resumes
     missing files on the next visit. In data-saving mode it waits for Download now where the
     browser exposes that setting. `src/offline/network.ts` tracks foreground requests alongside
     resource timing; wrap future user-initiated network operations with it.
@@ -37,6 +37,10 @@ new files, update the matching section here in the same commit.
     Before rollout, verify reopening, clipboard and downloads manually on iPad Safari.
 
 ## Google Drive sync
+
+-   The Settings section in `src/ui/sidebar.tsx` links the static policies under `site/legal/`.
+    `scripts/build-about-page.mjs` copies them into `dist/privacy/` and `dist/terms/` without
+    adding them to the offline editor cache. `scripts/verify-deploy.mjs` checks the served copies.
 
 -   [Setup and manual test](GOOGLE-DRIVE-SYNC.md). The feature is absent unless the build has
     `VITE_GOOGLE_DRIVE_CLIENT_ID`. The sidebar is the only entry point and local saving does not
@@ -400,7 +404,7 @@ Each entry: the files that implement it (most important first), its tests, and w
 
 -   **Files:** `src/ui/help-content.ts` (`HELP_TOPICS`, Markdown rendering, link handling,
     `openHelp`), `src/ui/help.tsx` (`HelpHost`, mounted in `src/index.tsx`), `help.css`; entry
-    points in `src/ui/index.tsx` (toolbar "help") and `src/ui/sidebar.tsx` (Extras).
+    points in `src/ui/index.tsx` (toolbar "help") and `src/ui/sidebar.tsx` (Settings).
 -   **Tests:** `test/ui/help.test.ts` (every guide loads and renders).
 -   **Rule:** the guides are the files in `docs/`, written for authors. Links between them
     open in Help; other relative links open the file on GitHub. To add a guide, add the file

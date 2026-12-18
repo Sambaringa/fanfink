@@ -320,11 +320,49 @@
     }
 }
 
-.application-sidebar > .i-extras {
-    > .i-title {
+.application-sidebar > .i-settings {
+    > .i-settings-toggle {
+        display: flex;
+        align-items: center;
+        gap: 0.5em;
+        cursor: pointer;
+        list-style: none;
         font-size: 1.2em;
+        font-weight: bold;
+        min-height: 44px;
         padding: 0.75em;
-        margin: 0;
+        box-sizing: border-box;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+
+        > svg {
+            flex: none;
+        }
+
+        &::after {
+            content: '';
+            width: 0.45em;
+            height: 0.45em;
+            flex: none;
+            margin-inline-start: auto;
+            border-inline-end: 1.5px solid currentColor;
+            border-bottom: 1.5px solid currentColor;
+            transform: rotate(-45deg);
+        }
+
+        &:hover {
+            background: var(--P-sidebar-item-hover);
+        }
+
+        &:focus-visible {
+            outline-offset: -2px;
+        }
+    }
+
+    &[open] > .i-settings-toggle::after {
+        transform: rotate(45deg);
     }
     > .i-items {
         padding: 0;
@@ -372,9 +410,32 @@
             }
         }
     }
+
+    > .i-settings-legal {
+        display: flex;
+        flex-wrap: wrap;
+        column-gap: 1em;
+        margin: 1.25em 0.75em 0;
+        padding-block-start: 0.4em;
+        border-top: 1px solid var(--P-separator);
+
+        > a {
+            display: inline-flex;
+            align-items: center;
+            min-height: 32px;
+            color: inherit;
+            text-underline-offset: 0.18em;
+        }
+
+        > p {
+            margin: 0;
+            flex-basis: 100%;
+            font-size: 0.9em;
+        }
+    }
 }
 
-.application-sidebar > .i-backup {
+.application-sidebar > .i-settings > .i-backup {
     > .i-title {
         font-size: 1.2em;
         padding: 0.75em;
@@ -424,7 +485,7 @@
     }
 }
 
-.application-sidebar > .i-drive-sync {
+.application-sidebar > .i-settings > .i-drive-sync {
     .i-card > summary {
         cursor: pointer;
     }

@@ -13,6 +13,7 @@ const expectedHash = sha1(expected);
 const planBytes = await readFile('dist/offline-manifest.json');
 const workerBytes = await readFile('dist/sw.js');
 const plan = JSON.parse(planBytes);
+const legalRoutes = ['/privacy/', '/terms/', '/legal.css'];
 const networkOptions = () => ({
     headers: { 'Cache-Control': 'no-cache' },
     redirect: 'error',
@@ -54,6 +55,24 @@ async function verifyOffline() {
     }
 }
 
+async function verifyLegal() {
+    await Promise.all(
+        legalRoutes.map(async (route) => {
+            const file = 'dist' + route + (route.endsWith('/') ? 'index.html' : '');
+            const [response, local] = await Promise.all([
+                fetch(origin + route, networkOptions()),
+                readFile(file),
+            ]);
+            if (
+                response.status !== 200 ||
+                sha1(Buffer.from(await response.arrayBuffer())) !== sha1(local)
+            ) {
+                throw new Error(`Expected the current static policy file at ${route}.`);
+            }
+        })
+    );
+}
+
 for (let attempt = 0; attempt < 6; attempt++) {
     if (attempt) await delay(15_000);
     let response;
@@ -80,13 +99,13 @@ for (let attempt = 0; attempt < 6; attempt++) {
             throw new Error(`Expected ${origin}/about/ to return 200, got HTTP ${aboutRes.status}`);
         }
         try {
-            await verifyOffline();
+            await Promise.all([verifyOffline(), verifyLegal()]);
             console.log(
-                `Live editor, /about/, service worker and ${plan.files.length} offline files verified at ${origin}/`
+                `Live editor, /about/, policies, service worker and ${plan.files.length} offline files verified at ${origin}/`
             );
             process.exit(0);
         } catch (error) {
-            console.log(`Live fanf.ink offline release attempt ${attempt + 1}: ${error.message}`);
+            console.log(`Live fanf.ink release check attempt ${attempt + 1}: ${error.message}`);
             continue;
         }
     }

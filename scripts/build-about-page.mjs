@@ -1,5 +1,5 @@
 /**
- * Assembles the /about workskin gallery and static error page into dist/ so dist/
+ * Assembles the /about workskin gallery, legal pages and static error page into dist/ so dist/
  * is a complete deployable site for fanf.ink.
  */
 import fs from 'node:fs';
@@ -24,6 +24,11 @@ const aboutOut = path.join(dist, 'about');
 fs.rmSync(aboutOut, { recursive: true, force: true });
 fs.cpSync(path.join(siteDir, 'about'), aboutOut, { recursive: true });
 fs.cpSync(examplesDir, path.join(aboutOut, 'examples'), { recursive: true });
+
+for (const route of ['privacy', 'terms']) {
+    fs.cpSync(path.join(siteDir, 'legal', route), path.join(dist, route), { recursive: true });
+}
+fs.copyFileSync(path.join(siteDir, 'legal', 'legal.css'), path.join(dist, 'legal.css'));
 
 const notFoundSrc = path.join(siteDir, '404.html');
 if (fs.existsSync(notFoundSrc)) {

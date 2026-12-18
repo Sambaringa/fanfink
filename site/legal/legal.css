@@ -1,0 +1,118 @@
+@font-face {
+    font-family: 'Atkinson Hyperlegible';
+    src: url('/about/brand/AtkinsonHyperlegible-Regular.woff2') format('woff2');
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Atkinson Hyperlegible';
+    src: url('/about/brand/AtkinsonHyperlegible-Bold.woff2') format('woff2');
+    font-weight: 700;
+    font-display: swap;
+}
+
+html {
+    color-scheme: light dark;
+    --paper: #f9f7ff;
+    --text: #282139;
+    --muted: #534864;
+    --link: #5035a3;
+    --rule: #d3cbe1;
+    color: var(--text);
+    background: var(--paper);
+    font: 1rem / 1.65 'Atkinson Hyperlegible', system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+    html {
+        --paper: #201b2a;
+        --text: #f3eef9;
+        --muted: #d3c7e0;
+        --link: #cdbaff;
+        --rule: #4f425f;
+    }
+}
+
+body {
+    margin: 0;
+}
+
+a {
+    color: var(--link);
+    text-underline-offset: 0.18em;
+}
+
+a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+}
+
+.site-header,
+main {
+    max-inline-size: 68ch;
+    margin-inline: auto;
+    padding-inline: clamp(1rem, 4vw, 2rem);
+}
+
+.site-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 1.5rem;
+    padding-block: 0.65rem;
+    border-bottom: 1px solid var(--rule);
+}
+
+.site-header nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+}
+
+.site-header a {
+    display: inline-flex;
+    min-block-size: 36px;
+    align-items: center;
+}
+
+.site-header .brand {
+    color: inherit;
+    font-size: 1.2rem;
+    font-weight: 750;
+    text-decoration: none;
+}
+
+[aria-current='page'] {
+    font-weight: 650;
+}
+
+main {
+    padding-block: clamp(1.5rem, 5vw, 3rem) 3rem;
+    overflow-wrap: anywhere;
+}
+
+h1,
+h2 {
+    line-height: 1.2;
+}
+
+h1 {
+    margin: 0;
+    font-size: clamp(1.9rem, 5vw, 2.8rem);
+    letter-spacing: -0.025em;
+}
+
+h2 {
+    margin-block: 1.8rem 0.4rem;
+    font-size: 1.2rem;
+}
+
+p {
+    margin-block: 0 0.9rem;
+}
+
+.effective {
+    margin-block: 0.4rem 1.25rem;
+    color: var(--muted);
+}

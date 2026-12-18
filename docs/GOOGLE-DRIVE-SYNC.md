@@ -36,7 +36,9 @@ directly. There is no fanf.ink backend for sign-in or drafts. A build without
 6. For a future production build, set the same name as a GitHub repository **Actions variable**
    (Settings → Secrets and variables → Actions → Variables). Ensure the production origin is on the
    OAuth client, Google OAuth Branding/Audience are ready for the intended release, and your
-   privacy notice accurately describes the Drive flow. Deploy is not part of local setup.
+   privacy notice accurately describes the Drive flow. The static branding URLs are
+   `https://fanf.ink/privacy/` and `https://fanf.ink/terms/` after deployment. Deploy is not
+   part of local setup.
 
 If localhost is blocked, check that the browser uses the exact registered origin and permits the
 Google popup. Keep live OAuth as a pre-deploy test: the current site does not set an opener policy,
@@ -55,7 +57,7 @@ Drive **automatically** syncs the existing saved works and the custom styles/tem
 and custom sites in this browser. Don’t connect a real writing workspace merely to test a popup
 unless you want those already-saved drafts uploaded.
 
-1. Open **Google Drive sync → Sync works and settings → Connect Drive** and choose the intended
+1. Open **Settings → Google Drive sync → Sync works and settings → Connect Drive** and choose the intended
    account. A visible **fanf.ink** folder should appear in that Drive after the first upload.
 2. In a clean profile, open that same origin and connect the same account. The saved works appear
    in Local Documents and settings are restored without an import step. Edit a draft or a custom
