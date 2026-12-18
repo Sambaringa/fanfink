@@ -74,7 +74,11 @@ The browser data on this origin is pinned to the Google account first connected 
 sync. **Disconnect** clears the page’s token but does not erase local drafts, revoke your Google
 grant, or reset that account binding. To use a different account, use a separate browser profile
 so one account’s work can’t be uploaded to another. Refreshing or expiration also requires
-reconnecting to the same account.
+reconnecting to the same account. Open the Drive panel to prepare Google sign-in, then click
+**Reconnect Drive**. fanf.ink remembers the last verified Google email in this browser and uses
+it only to suggest the same account to Google. Google may still ask you to sign in or confirm
+access if your session or permission has expired; use **Choose account** to show the normal
+account picker. The reconnect hint is not a token and never bypasses the account check.
 
 Offline edits still save locally. Sync does not propagate deletions; removing a local work or
 setting keeps it hidden here, and does not delete its copies in Drive or on other devices. This

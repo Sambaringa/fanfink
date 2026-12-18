@@ -13,14 +13,21 @@ interface TokenResult {
     error?: string;
 }
 
+interface TokenRequest {
+    prompt: '' | 'select_account';
+    login_hint?: string;
+}
+
 interface GoogleOauth {
-    initTokenClient(config: {
-        client_id: string;
-        scope: string;
-        include_granted_scopes: boolean;
-        callback: (result: TokenResult) => void;
-        error_callback: (result: { type: string }) => void;
-    }): { requestAccessToken(config: { prompt: string }): void };
+    initTokenClient(
+        config: TokenRequest & {
+            client_id: string;
+            scope: string;
+            include_granted_scopes: boolean;
+            callback: (result: TokenResult) => void;
+            error_callback: (result: { type: string }) => void;
+        }
+    ): { requestAccessToken(config: TokenRequest): void };
 }
 
 function oauth() {
@@ -71,7 +78,7 @@ export interface DriveToken {
 }
 
 // Call synchronously from a user click, before any await, so GIS can open the popup.
-export function requestDriveToken(): Promise<DriveToken> {
+export function requestDriveToken(options: TokenRequest): Promise<DriveToken> {
     return new Promise((resolve, reject) => {
         const client = oauth();
         if (!client || !DRIVE_CLIENT_ID) {
@@ -85,11 +92,25 @@ export function requestDriveToken(): Promise<DriveToken> {
         try {
             client
                 .initTokenClient({
+                    ...options,
                     client_id: DRIVE_CLIENT_ID,
                     scope: DRIVE_SCOPE,
                     include_granted_scopes: false,
                     callback(result) {
                         clearTimeout(timer);
+                        if (
+                            result.error === 'login_required' ||
+                            result.error === 'interaction_required' ||
+                            result.error === 'account_selection_required' ||
+                            result.error === 'consent_required'
+                        ) {
+                            reject(
+                                new Error(
+                                    'Google needs you to sign in or confirm access. Choose your Google account to continue.'
+                                )
+                            );
+                            return;
+                        }
                         if (
                             result.error ||
                             !result.access_token ||
@@ -108,16 +129,20 @@ export function requestDriveToken(): Promise<DriveToken> {
                             expiresAt: Date.now() + Number(result.expires_in) * 1000,
                         });
                     },
-                    error_callback() {
+                    error_callback({ type }) {
                         clearTimeout(timer);
                         reject(
                             new Error(
-                                'Google sign-in was closed or blocked. Allow the popup and try again.'
+                                type === 'popup_failed_to_open'
+                                    ? 'Your browser blocked the Google sign-in popup. Allow popups for fanf.ink, then try again.'
+                                    : type === 'popup_closed'
+                                    ? 'The Google sign-in popup was closed. You can try again.'
+                                    : 'Google sign-in could not open. Try again or choose your Google account.'
                             )
                         );
                     },
                 })
-                .requestAccessToken({ prompt: 'select_account' });
+                .requestAccessToken(options);
         } catch (error) {
             clearTimeout(timer);
             reject(error);

@@ -3,7 +3,12 @@ import type { DocumentInfo } from '../../storage';
 import { StorageContext } from '../../storage-context';
 import { Button } from '../../uikit/button';
 import { DriveAccount, DriveApi, DriveSessionExpired } from '../../drive/api';
-import { bindWorkspace, startAutosync, withManualDriveWrite } from '../../drive/autosync';
+import {
+    bindWorkspace,
+    rememberedDriveWorkspace,
+    startAutosync,
+    withManualDriveWrite,
+} from '../../drive/autosync';
 import { DRIVE_CLIENT_ID, prepareDriveLogin, requestDriveToken } from '../../drive/oauth';
 import {
     currentVersions,
@@ -26,6 +31,7 @@ export function DriveSyncControls({ onImported }: { onImported(ids: string[]): v
 function ConfiguredDriveSync({ onImported }: { onImported(ids: string[]): void }) {
     const storage = useContext(StorageContext);
     const [ready, setReady] = useState(false);
+    const [remembered, setRemembered] = useState(rememberedDriveWorkspace);
     const [session, setSession] = useState<Session | null>(null);
     const activeSession = useRef<Session | null>(null);
     const autosync = useRef<ReturnType<typeof startAutosync> | null>(null);
@@ -40,6 +46,10 @@ function ConfiguredDriveSync({ onImported }: { onImported(ids: string[]): void }
     const [confirmed, setConfirmed] = useState(false);
     const [message, setMessage] = useState<{ title: string; error?: boolean } | null>(null);
     const chosen = versions.find(({ revision }) => revision === remoteId);
+    const loadSignIn = async () => {
+        await prepareDriveLogin();
+        setReady(true);
+    };
 
     const run = async (fn: () => Promise<void>) => {
         if (working.current) return;
@@ -82,14 +92,25 @@ function ConfiguredDriveSync({ onImported }: { onImported(ids: string[]): void }
         setRemoteId((id) => (heads.some(({ revision }) => revision === id) ? id : ''));
     };
 
-    const connect = () =>
+    const connect = (reconnect: boolean) =>
         run(async () => {
             disconnect();
-            const token = await requestDriveToken();
+            const prior = rememberedDriveWorkspace();
+            // Request synchronously in the button handler. Awaiting a script load here can
+            // consume popup activation; the panel prepares the library before enabling the button.
+            const token = await requestDriveToken(
+                reconnect && prior
+                    ? {
+                          prompt: '',
+                          ...(prior.emailAddress ? { login_hint: prior.emailAddress } : {}),
+                      }
+                    : { prompt: 'select_account' }
+            );
             const api = new DriveApi(token);
             try {
                 const account = await api.account();
                 await bindWorkspace(account);
+                setRemembered(rememberedDriveWorkspace());
                 const connection = { api, account };
                 activeSession.current = connection;
                 setSession(connection);
@@ -154,11 +175,9 @@ function ConfiguredDriveSync({ onImported }: { onImported(ids: string[]): void }
             <details
                 className="i-card"
                 onToggle={(event) => {
-                    if (event.currentTarget.open && !ready)
-                        void run(async () => {
-                            await prepareDriveLogin();
-                            setReady(true);
-                        });
+                    if (!event.currentTarget.open) return;
+                    setRemembered(rememberedDriveWorkspace());
+                    if (!ready) void run(loadSignIn);
                 }}
             >
                 <summary>Sync works and settings</summary>
@@ -169,20 +188,23 @@ function ConfiguredDriveSync({ onImported }: { onImported(ids: string[]): void }
                 </p>
                 {!session ? (
                     ready ? (
-                        <Button run={connect} disabled={busy}>
-                            Connect Drive
-                        </Button>
+                        remembered ? (
+                            <div className="i-buttons">
+                                <Button run={() => connect(true)} disabled={busy}>
+                                    Reconnect Drive
+                                </Button>
+                                <Button run={() => connect(false)} disabled={busy}>
+                                    Choose account
+                                </Button>
+                            </div>
+                        ) : (
+                            <Button run={() => connect(false)} disabled={busy}>
+                                Connect Drive
+                            </Button>
+                        )
                     ) : (
-                        <Button
-                            run={() =>
-                                run(async () => {
-                                    await prepareDriveLogin();
-                                    setReady(true);
-                                })
-                            }
-                            disabled={busy}
-                        >
-                            {busy ? 'Preparing Google sign-in' : 'Prepare Google sign-in'}
+                        <Button run={() => run(loadSignIn)} disabled={busy}>
+                            {busy ? 'Loading Google sign-in' : 'Prepare Google sign-in'}
                         </Button>
                     )
                 ) : (

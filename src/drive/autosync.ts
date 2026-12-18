@@ -11,6 +11,8 @@ import { WRITER_LOCK } from './clock';
 import { syncSettings, watchSettings } from './settings-sync';
 
 const OWNER_KEY = 'fanfink.drive.workspace-owner.v1';
+const hintKey = (permissionId: string) =>
+    'fanfink.drive.login-hint.' + encodeURIComponent(permissionId);
 const LEGACY_BASE = 'fanfink.drive.base.';
 const QUIET_MS = 1600;
 const MIN_BATCH_MS = 30000;
@@ -23,7 +25,7 @@ export interface DriveConnection {
 
 const foreignAccount = () =>
     new Error(
-        'This browser’s fanf.ink drafts are linked to another Google account. Use a separate browser profile for this account; nothing was transferred.'
+        'This browser’s fanf.ink drafts are linked to another Google account. Choose the original account here, or use a separate browser profile. Nothing was transferred.'
     );
 const batchKey = (account: DriveAccount) =>
     'fanfink.drive.batch.' + encodeURIComponent(account.permissionId);
@@ -31,6 +33,20 @@ const retryKey = (account: DriveAccount) =>
     'fanfink.drive.retry.' + encodeURIComponent(account.permissionId);
 const ownsWorkspace = (account: DriveAccount) =>
     localStorage.getItem(OWNER_KEY) === account.permissionId;
+const validEmailHint = (value: unknown): value is string =>
+    typeof value === 'string' && value.length <= 320 && /^[^\s@]+@[^\s@]+$/.test(value);
+
+/** A local convenience hint, never a credential or proof of the account Google returns. */
+export function rememberedDriveWorkspace(): { emailAddress?: string } | null {
+    try {
+        const owner = localStorage.getItem(OWNER_KEY);
+        if (!owner) return null;
+        const emailAddress = localStorage.getItem(hintKey(owner));
+        return validEmailHint(emailAddress) ? { emailAddress } : {};
+    } catch {
+        return null;
+    }
+}
 const whenAllowed = (account: DriveAccount, manual: boolean) =>
     Math.max(
         Number(localStorage.getItem(retryKey(account))) || 0,
@@ -54,6 +70,13 @@ export async function bindWorkspace(account: DriveAccount) {
             localStorage.setItem(OWNER_KEY, account.permissionId);
         }
         if (!ownsWorkspace(account)) throw foreignAccount();
+        if (validEmailHint(account.emailAddress)) {
+            try {
+                localStorage.setItem(hintKey(account.permissionId), account.emailAddress);
+            } catch {
+                // The account is still bound if the browser refuses the optional hint.
+            }
+        }
     };
     if (navigator.locks) await navigator.locks.request(OWNER_KEY, bind);
     else bind();

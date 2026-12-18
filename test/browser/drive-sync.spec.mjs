@@ -64,8 +64,10 @@ function fakeGoogle() {
                 await route.fulfill({
                     contentType: 'text/javascript',
                     body: `window.google = { accounts: { oauth2: { initTokenClient: (config) => ({
-                        requestAccessToken() {
+                        requestAccessToken(options) {
                             if (config.scope !== "${scope}" || config.client_id !== "${mockId}" || config.include_granted_scopes !== false) throw Error("Wrong OAuth config");
+                            (window.fanfMockLoginRequests ??= []).push({...options, activation: navigator.userActivation?.isActive ?? null});
+                            if (window.fanfMockPopupError) return config.error_callback({type: window.fanfMockPopupError});
                             config.callback({access_token: (window.fanfMockAccount || "${account}") + "-fake-token", expires_in: "3600", scope: "${scope}"});
                         }
                     }) } } };`,
@@ -175,7 +177,9 @@ async function openEditor(page, query = '') {
 
 async function connect(page) {
     await panel(page).locator('summary').click();
-    await panel(page).getByRole('button', { name: 'Connect Drive' }).click();
+    await panel(page)
+        .getByRole('button', { name: /^(Connect|Reconnect) Drive$/ })
+        .click();
     await expect(panel(page)).toContainText('writer@example.test');
 }
 
@@ -252,6 +256,66 @@ test('no Drive script/API runs just from opening the editor', async ({ browser }
     await expect(editor(page)).toBeVisible();
     expect(google.calls).toEqual([]);
     if (!anyClient) await expect(panel(page)).toHaveCount(0);
+    await context.close();
+});
+
+test('a reload offers one-click reconnect without persisting a token or pausing local saves', async ({
+    browser,
+}) => {
+    test.skip(!configured, 'Requires the mock Google build.');
+    const context = await browser.newContext({ serviceWorkers: 'block' });
+    const google = fakeGoogle();
+    await google.install(context);
+    const page = await context.newPage();
+    await openEditor(page, '?example=default.toml');
+    await typeAndSave(page, 'before reloading Drive');
+    expect(google.calls).toEqual([]);
+    await connect(page);
+    await expect(autoStatus(page)).toContainText('Drive checked');
+    const settings = () => page.evaluate(() => window.fanfMockLoginRequests ?? []);
+    expect(await settings()).toEqual([{ prompt: 'select_account', activation: true }]);
+
+    const beforeReload = google.calls.length;
+    await page.evaluate(() => history.replaceState(null, '', '/'));
+    await page.reload();
+    const resumePreview = page.getByRole('button', { name: 'Show preview' });
+    await expect(resumePreview.or(editor(page)).first()).toBeVisible();
+    if (await resumePreview.isVisible()) await resumePreview.click();
+    await expect(editor(page)).toContainText('before reloading Drive');
+    await context.setOffline(true);
+    await typeAndSave(page, 'saved offline without reconnecting');
+    expect(google.calls).toHaveLength(beforeReload);
+    expect(await settings()).toEqual([]);
+    await expect(panel(page)).not.toContainText('Connected as');
+    await context.setOffline(false);
+    await panel(page).locator('summary').click();
+    const reconnect = panel(page).getByRole('button', { name: 'Reconnect Drive' });
+    await expect(reconnect).toBeEnabled();
+    expect(google.calls.slice(beforeReload)).toEqual(['GIS']);
+    await reconnect.click();
+    await expect(panel(page)).toContainText('writer@example.test');
+    expect(await settings()).toEqual([
+        { prompt: '', login_hint: 'writer@example.test', activation: true },
+    ]);
+    await expect(editor(page)).toContainText('saved offline without reconnecting');
+    expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain(
+        'fake-token'
+    );
+
+    await panel(page).getByRole('button', { name: 'Disconnect' }).click();
+    await page.evaluate(() => {
+        window.fanfMockPopupError = 'popup_failed_to_open';
+    });
+    const callsBeforePopup = google.calls.length;
+    await reconnect.click();
+    await expect(panel(page).getByRole('status')).toContainText('blocked the Google sign-in popup');
+    expect(google.calls).toHaveLength(callsBeforePopup);
+    await page.evaluate(() => {
+        delete window.fanfMockPopupError;
+    });
+    await panel(page).getByRole('button', { name: 'Choose account' }).click();
+    await expect(panel(page)).toContainText('writer@example.test');
+    expect((await settings()).at(-1)).toEqual({ prompt: 'select_account', activation: true });
     await context.close();
 });
 
@@ -336,7 +400,7 @@ test('connecting automatically syncs saved work and settings across profiles; of
     // Disconnect, then try to send this workspace to a different Google account.
     await panel(pageB).getByRole('button', { name: 'Disconnect' }).click();
     await pageB.evaluate(() => (window.fanfMockAccount = 'other'));
-    await panel(pageB).getByRole('button', { name: 'Connect Drive' }).click();
+    await panel(pageB).getByRole('button', { name: 'Reconnect Drive' }).click();
     await expect(panel(pageB).getByRole('status')).toContainText('another Google account');
     expect(google.calls.filter((call) => call.endsWith(' other'))).toEqual([
         'GET /drive/v3/about other',
