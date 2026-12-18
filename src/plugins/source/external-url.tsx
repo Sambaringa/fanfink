@@ -10,6 +10,7 @@ import { SassModuleData } from './sass';
 import { TextField } from '../../uikit/text-field';
 import { Form, FormItem } from '../../uikit/form';
 import { Select } from '../../uikit/select';
+import { fetchRemoteText } from '../../offline/network';
 
 export type ExternalUrlPluginData = {
     url: string;
@@ -54,11 +55,7 @@ async function fetchCached(data: ExternalUrlPluginData): Promise<string> {
         return cache.get(data)!;
     }
 
-    const res = await fetch(data.url);
-    if (!res.ok) {
-        throw new Error(`Error loading ${data.url}: ${res.statusText}\n${await res.text()}`);
-    }
-    const result = await res.text();
+    const result = await fetchRemoteText(data.url, 'Loading this remote module');
     cache.set(data, result);
     return result;
 }

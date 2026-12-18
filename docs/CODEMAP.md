@@ -14,6 +14,28 @@ new files, update the matching section here in the same commit.
 -   [5. Invariants and traps](#5-invariants-and-traps)
 -   [6. Tests](#6-tests)
 
+## Offline editor
+
+-   `scripts/build-offline.mjs` runs last and hashes the final editor HTML, all Vite assets (not
+    maps), and the app icon. `scripts/offline-worker.js` serves only the editor navigation and
+    exact static asset allowlist from a complete release. About, unknown routes, Drive or other
+    APIs, remote assets, and drafts are not worker cache entries. Deploy verification checks the
+    current worker, cache headers, manifest and actual bytes for every expected file.
+-   `src/offline/client.ts` stages verified files one at a time after page load and an app network
+    lull. Download now (sidebar Extras) overrides the quiet delay. An interrupted tab resumes
+    missing files on the next visit. In data-saving mode it waits for Download now where the
+    browser exposes that setting. `src/offline/network.ts` tracks foreground requests alongside
+    resource timing; wrap future user-initiated network operations with it.
+-   Don't force worker activation or reload a live editor. The previous release still works if
+    a new download fails or waits. IndexedDB and its draft save status remain separate from
+    offline app readiness. Users still need internet for URL imports, remote modules/images/fonts,
+    live mirrors, and publishing.
+-   `npm run build` then `npm run test:offline` runs the production browser smoke tests with
+    Playwright Chromium and Firefox (install with `npx playwright install chromium firefox`).
+    For local manual testing, use `npm exec vite preview -- --host 127.0.0.1` and a separate
+    browser profile; Vite development mode intentionally never registers an offline worker.
+    Before rollout, verify reopening, clipboard and downloads manually on iPad Safari.
+
 ## 1. The big picture
 
 ```

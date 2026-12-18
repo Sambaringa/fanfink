@@ -13,6 +13,7 @@ import { DirPopover } from '../uikit/dir-popover';
 import { TextField } from '../uikit/text-field';
 import { LibraryBackupControls } from './components/library-backup';
 import { openHelp } from './help-content';
+import { OfflineDownload } from './components/offline-download';
 import { downloadFile, safeFileName } from '../util/download';
 
 export function ApplicationSidebar({
@@ -476,6 +477,7 @@ function Extras() {
                 <li>
                     <CreateShareUrl />
                 </li>
+                <OfflineDownload />
             </ul>
         </div>
     );

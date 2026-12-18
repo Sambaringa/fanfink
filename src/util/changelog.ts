@@ -3,6 +3,8 @@
  * conventional style (`feat(scope): subject`), so they sort into new things, fixes and the rest.
  */
 
+import { foregroundNetwork } from '../offline/network';
+
 export interface Change {
     subject: string;
     /** The commit message's body, without trailer lines such as Co-Authored-By. */
@@ -58,16 +60,21 @@ export function githubRepo(url: string): string | null {
 
 /** The commits between two revisions, from GitHub's public compare API. */
 export async function fetchChangelog(repo: string, from: string, to: string): Promise<Changelog> {
-    const response = await fetch(`https://api.github.com/repos/${repo}/compare/${from}...${to}`, {
-        headers: { Accept: 'application/vnd.github+json' },
-    });
-    if (!response.ok) {
-        throw new Error(
-            response.status === 404
-                ? 'GitHub doesn’t know one of these versions.'
-                : `GitHub answered ${response.status}.`
+    return foregroundNetwork(async () => {
+        const response = await fetch(
+            `https://api.github.com/repos/${repo}/compare/${from}...${to}`,
+            {
+                headers: { Accept: 'application/vnd.github+json' },
+            }
         );
-    }
-    const data = await response.json();
-    return parseChangelog(Array.isArray(data?.commits) ? data.commits : []);
+        if (!response.ok) {
+            throw new Error(
+                response.status === 404
+                    ? 'GitHub doesn’t know one of these versions.'
+                    : `GitHub answered ${response.status}.`
+            );
+        }
+        const data = await response.json();
+        return parseChangelog(Array.isArray(data?.commits) ? data.commits : []);
+    });
 }

@@ -5,6 +5,7 @@ import { trackViewport } from './ui/viewport';
 import { DialogHost } from './ui/dialogs';
 import { HelpHost } from './ui/help';
 import { UpdateNotice } from './ui/update-notice';
+import { startOffline } from './offline/client';
 
 let canInit = true;
 {
@@ -21,6 +22,7 @@ if (canInit) {
     trackViewport();
     const reactRoot = createRoot(container);
 
+    startOffline();
     initStorage()
         .then((storage) => {
             reactRoot.render(

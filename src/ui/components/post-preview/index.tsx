@@ -88,21 +88,35 @@ function LiveRenderedProse({
 }
 
 function useLiveRenderer<Config extends JsonValue>(
-    plugin: SiteTargetPlugin<Config>
+    plugin: SiteTargetPlugin<Config>,
+    enabled: boolean
 ): LiveRenderFn<Config> | null {
-    const rendererPromise = useMemo(() => plugin.loadLiveRenderer?.() ?? null, [plugin]);
-    const [renderer, setRenderer] = useState<{ current: LiveRenderFn<Config> | null }>({
-        current: null,
-    });
+    const [renderer, setRenderer] = useState<{
+        plugin: SiteTargetPlugin<Config>;
+        render: LiveRenderFn<Config>;
+    } | null>(null);
 
     useEffect(() => {
-        setRenderer({ current: null });
-        rendererPromise?.then((renderer) => {
-            setRenderer({ current: renderer });
-        });
-    }, [rendererPromise]);
+        if (!enabled || !plugin.loadLiveRenderer) return;
+        let cancelled = false;
+        const tryLoad = () => {
+            void plugin.loadLiveRenderer?.().then(
+                (render) => {
+                    if (!cancelled) setRenderer({ plugin, render });
+                },
+                // Keep the bundled preview while the optional mirror is unreachable.
+                () => {}
+            );
+        };
+        if (navigator.onLine !== false) tryLoad();
+        window.addEventListener('online', tryLoad);
+        return () => {
+            cancelled = true;
+            window.removeEventListener('online', tryLoad);
+        };
+    }, [enabled, plugin]);
 
-    return renderer.current;
+    return renderer?.plugin === plugin && enabled ? renderer.render : null;
 }
 
 function getLiveRendererErrorMessage(rendered: any): React.ReactNode | null {
@@ -268,7 +282,7 @@ export function PostPreview({
     if (fallbackResult.error) error = fallbackResult.error;
     const renderErrors: ErrorMessage[] = [...fallbackResult.errs];
 
-    const liveRenderer = useLiveRenderer(plugin);
+    const liveRenderer = useLiveRenderer(plugin, config.useLiveRenderer);
     const activeLiveRenderer = config.useLiveRenderer ? liveRenderer : null;
 
     // Accurate rendered HTML of the part on screen (see MarkdownRenderer.onExportSource), kept

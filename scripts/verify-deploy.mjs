@@ -10,6 +10,49 @@ const origin = (process.argv[2] || 'https://fanf.ink').replace(/\/$/, '');
 const expected = await readFile('dist/index.html');
 const sha1 = (body) => createHash('sha1').update(body).digest('hex');
 const expectedHash = sha1(expected);
+const planBytes = await readFile('dist/offline-manifest.json');
+const workerBytes = await readFile('dist/sw.js');
+const plan = JSON.parse(planBytes);
+const networkOptions = () => ({
+    headers: { 'Cache-Control': 'no-cache' },
+    redirect: 'error',
+    signal: AbortSignal.timeout(30_000),
+});
+
+async function verifyOffline() {
+    for (const [path, expectedBody] of [
+        ['/sw.js', workerBytes],
+        ['/offline-manifest.json', planBytes],
+    ]) {
+        const response = await fetch(origin + path, networkOptions());
+        if (
+            response.status !== 200 ||
+            !/\bno-cache\b/i.test(response.headers.get('cache-control') ?? '') ||
+            sha1(Buffer.from(await response.arrayBuffer())) !== sha1(expectedBody)
+        ) {
+            throw new Error(`Expected current, revalidated offline metadata at ${path}.`);
+        }
+    }
+    for (let index = 0; index < plan.files.length; index += 6) {
+        const checks = await Promise.allSettled(
+            plan.files.slice(index, index + 6).map(async ({ url, integrity }) => {
+                const response = await fetch(origin + url, networkOptions());
+                const actual =
+                    'sha256-' +
+                    createHash('sha256')
+                        .update(Buffer.from(await response.arrayBuffer()))
+                        .digest('base64');
+                if (response.status !== 200 || actual !== integrity) {
+                    throw new Error(
+                        `Wrong offline asset bytes at ${url} (HTTP ${response.status}).`
+                    );
+                }
+            })
+        );
+        const failed = checks.find((check) => check.status === 'rejected');
+        if (failed) throw failed.reason;
+    }
+}
 
 for (let attempt = 0; attempt < 6; attempt++) {
     if (attempt) await delay(15_000);
@@ -36,8 +79,16 @@ for (let attempt = 0; attempt < 6; attempt++) {
         if (!aboutRes.ok) {
             throw new Error(`Expected ${origin}/about/ to return 200, got HTTP ${aboutRes.status}`);
         }
-        console.log(`Live fanf.ink entry and /about/ verified at ${origin}/`);
-        process.exit(0);
+        try {
+            await verifyOffline();
+            console.log(
+                `Live editor, /about/, service worker and ${plan.files.length} offline files verified at ${origin}/`
+            );
+            process.exit(0);
+        } catch (error) {
+            console.log(`Live fanf.ink offline release attempt ${attempt + 1}: ${error.message}`);
+            continue;
+        }
     }
     console.log(
         `Live fanf.ink entry attempt ${attempt + 1}: HTTP ${
@@ -49,5 +100,5 @@ for (let attempt = 0; attempt < 6; attempt++) {
 }
 
 throw new Error(
-    'The uploaded fanf.ink entry is current, but the public entry page is still stale. Check the Cloudflare cache before treating this deployment as live.'
+    'The public fanf.ink release did not match the uploaded build. Check the entry page, offline assets and Cloudflare cache before treating the deployment as live.'
 );

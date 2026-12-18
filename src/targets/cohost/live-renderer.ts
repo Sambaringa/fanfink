@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { cohostStaticUrlPrefix as staticUrlPrefix } from 'eo3:config';
 import { LiveRenderFn, RenderResult } from '../types';
 import { RenderConfig } from './config';
+import { foregroundNetwork } from '../../offline/network';
 
 export const COHOST_RENDERER_VERSION = '2023-11-30';
 const CONFIG = {
@@ -219,7 +220,12 @@ function innerLoad(): Promise<LiveRenderFn<RenderConfig>> {
                 script.className = 'cohost-preview-chunk';
                 script.src = src;
                 script.addEventListener('load', resolve);
-                script.addEventListener('error', reject);
+                script.addEventListener('error', () => {
+                    script.remove();
+                    reject(
+                        new Error('The live Cohost preview requires a connection to the mirror.')
+                    );
+                });
                 document.body.append(script);
             })
         );
@@ -250,6 +256,11 @@ function innerLoad(): Promise<LiveRenderFn<RenderConfig>> {
 
 let rendererPromise: Promise<LiveRenderFn<RenderConfig>> | null = null;
 export function loadRenderer(): Promise<LiveRenderFn<RenderConfig>> {
-    if (!rendererPromise) rendererPromise = innerLoad();
+    if (!rendererPromise) {
+        rendererPromise = foregroundNetwork(innerLoad).catch((error) => {
+            rendererPromise = null;
+            throw error;
+        });
+    }
     return rendererPromise;
 }

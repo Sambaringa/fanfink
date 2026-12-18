@@ -28,6 +28,7 @@ import { SaveErrorBanner, SaveStatus, VersionHistory } from './components/save-r
 import { EditorView, EditorViewSwitch, EditorViewWelcome, useEditorView } from './editor-view';
 import { StartupError } from './startup-error';
 import { openHelp } from './help-content';
+import { fetchRemoteText } from '../offline/network';
 
 let lastEo3Init = 0;
 try {
@@ -487,15 +488,10 @@ function OpenFromUrl({
     }, [url]);
 
     const open = () => {
-        return fetch(url)
-            .then(async (result) => {
-                if (!result.ok) throw new Error(result.status + ' ' + result.statusText);
-                return await result.text();
-            })
-            .then((source) => {
-                onOpen(deserialize(source));
-                onComplete();
-            });
+        return fetchRemoteText(url, 'Opening this document').then((source) => {
+            onOpen(deserialize(source));
+            onComplete();
+        });
     };
 
     let contents;
