@@ -50,21 +50,43 @@ or use a clean browser profile to test the new build without touching any existi
 
 ## Test with disposable works
 
-Open the sidebar **Google Drive sync → Sync saved works**, connect a listed tester, choose a saved
-local work, select **Sync now**, confirm the account and upload. A visible folder named **fanf.ink**
-should appear in that account’s Drive. In a separate browser profile, connect the same Google account
-with the same app build and use **Refresh versions → Get from Drive**. The second browser now has a
-local editable draft and can upload its changes. If updating a clean existing local draft from Drive,
-close its editor tab first. A conflict prompts you to save a separate local copy rather than replace
-a draft. If both browsers edit the same base, both Drive versions are retained; there is no merge or
-deletion sync. Refresh can reveal edits uploaded concurrently by another device.
+Use a separate browser profile or test origin with disposable local works and settings. Connecting
+Drive **automatically** syncs the existing saved works and the custom styles/templates, My groups
+and custom sites in this browser. Don’t connect a real writing workspace merely to test a popup
+unless you want those already-saved drafts uploaded.
 
-The manual sync covers a work’s saved document only, not its local recovery history or library-wide
-styles, groups, and site profiles. Use the existing library backup for those. A Drive snapshot is
-limited to 5 MiB. Older Drive snapshots remain visible in the Drive folder, and this version does not
-remove them. Don’t rename/replace an OAuth project assuming it will retain app-owned file access.
-Disconnect clears the token from fanf.ink’s current page; it does not delete Drive files or revoke
-Google’s grant. Browser refresh or token expiry requires reconnecting. Nothing is auto-uploaded.
+1. Open **Google Drive sync → Sync works and settings → Connect Drive** and choose the intended
+   account. A visible **fanf.ink** folder should appear in that Drive after the first upload.
+2. In a clean profile, open that same origin and connect the same account. The saved works appear
+   in Local Documents and settings are restored without an import step. Edit a draft or a custom
+   site and wait for the sync status to finish; check the new version on the first device.
+3. Changes are batched after typing settles, at most once per 30 seconds automatically. The app
+   checks Drive on focus and periodically while visible, and tries again on reconnect. Use
+   **Sync now** to check sooner. If Drive throttles requests, sync waits and honors retry timing.
+   If Drive has a
+   newer version of an open draft, close the editor tab so it can safely update. Divergent edits
+   are retained as separate copies; work conflict copies aren’t auto-uploaded as new works.
+   **Manual versions and recovery** can recover a specific Drive version.
+
+The browser data on this origin is pinned to the Google account first connected for automatic
+sync. **Disconnect** clears the page’s token but does not erase local drafts, revoke your Google
+grant, or reset that account binding. To use a different account, use a separate browser profile
+so one account’s work can’t be uploaded to another. Refreshing or expiration also requires
+reconnecting to the same account.
+
+Offline edits still save locally. Sync does not propagate deletions; removing a local work or
+setting keeps it hidden here, and does not delete its copies in Drive or on other devices. This
+version does not sync the editor view choice, local recovery history, browser tokens or transient
+UI preferences. Use the existing file backup for recovery history.
+
+An ordinary save updates one rolling Drive file per work per browser profile that edited it,
+and one rolling settings file per writing profile. It does not create a new file for each save.
+Multiple profiles can keep independent copies to preserve conflicting offline edits. A file can
+track up to 16 contributing profiles (sync fails rather than discarding lineage if the limit
+is reached), and content is limited to 5 MiB per file. Browsers without Web Locks can pull but
+will not upload. Google may retain its own unpinned file revisions temporarily. Files created
+by the older manual sync build are not deleted. A new OAuth project may not be able to read files
+created by the old project.
 
 ## Automated browser tests
 

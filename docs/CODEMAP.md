@@ -44,10 +44,12 @@ new files, update the matching section here in the same commit.
 -   `src/drive/oauth.ts` loads Google Identity Services only after opening the sync panel and keeps
     the token in page memory. `src/drive/api.ts` uses `drive.file` and owns bounded, foreground
     network calls; Google routes and metadata never enter the offline app cache.
--   `src/drive/sync.ts` publishes immutable per-work versions into the user’s visible Drive folder.
-    Revision hashes and reserved IDs prevent destructive retries. Branches remain separate.
-    `src/storage/index.ts` guards fast-forward updates transactionally and rejects replacement of
-    open or changed local work. Nothing syncs deletions, library data, or local recovery history.
+-   `src/drive/autosync.ts` binds the browser workspace to the confirmed Google account and
+    batches saves and settings. Web Locks serialize writers, vector clocks detect independent edits,
+    and only each profile’s own rolling files are overwritten, never other profiles’ files.
+    `src/drive/auto-works.ts` and `src/drive/settings-sync.ts` pull and publish, preserving
+    independent changes and leaving local deletions local. `src/storage/index.ts` rejects
+    replacement of open or changed work. Local recovery and device preferences are not synced.
 -   `test/browser/drive-sync.spec.mjs` exercises the production UI with a mocked Google service.
 
 ## 1. The big picture

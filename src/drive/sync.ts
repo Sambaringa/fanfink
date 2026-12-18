@@ -2,6 +2,7 @@ import { deserialize, IStorage, revisionOfWork, StoredWork } from '../storage';
 import { emptyRecovery } from '../storage/checkpoints';
 import { safeFileName } from '../util/download';
 import { DriveAccount, DriveApi, DriveFile, MAX_SNAPSHOT_BYTES } from './api';
+import { Clock, clockProperties, deviceId, dominates, nextClock, readClock } from './clock';
 
 const HEX = /^[0-9a-f]{64}$/;
 const WORK_ID = /^[a-z0-9][a-z0-9:_-]{0,89}$/i;
@@ -13,6 +14,8 @@ export interface DriveVersion {
     digest: string;
     parent: string | null;
     file: DriveFile;
+    clock?: Clock;
+    legacy?: string;
 }
 
 interface DriveSnapshot {
@@ -45,42 +48,79 @@ function versions(files: DriveFile[]): DriveVersion[] {
             !work ||
             !WORK_ID.test(work) ||
             (parent && !HEX.test(parent)) ||
-            byRevision.has(revision)
+            byRevision.has(revision + ':' + file.id)
         )
             continue;
-        byRevision.set(revision, { revision, workId: work, digest, parent: parent || null, file });
+        const clock = readClock(file);
+        if (file.appProperties?.device && !clock)
+            throw new Error('Drive contains an invalid device revision; no work was overwritten.');
+        const legacy = file.appProperties?.legacy;
+        byRevision.set(revision + ':' + file.id, {
+            revision,
+            workId: work,
+            digest,
+            parent: parent || null,
+            file,
+            clock,
+            legacy: legacy && HEX.test(legacy) ? legacy : undefined,
+        });
     }
     return [...byRevision.values()];
 }
 
 export function currentVersions(all: DriveVersion[]) {
-    const superseded = new Set(all.map(({ workId, parent }) => workId + ':' + parent));
+    const superseded = new Set(
+        all.flatMap(({ workId, parent, legacy }) => [workId + ':' + parent, workId + ':' + legacy])
+    );
+    const byWork = new Map<string, DriveVersion[]>();
+    for (const version of all) {
+        const list = byWork.get(version.workId) ?? [];
+        list.push(version);
+        byWork.set(version.workId, list);
+    }
+    const seen = new Set<string>();
     return all
-        .filter(({ workId, revision }) => !superseded.has(workId + ':' + revision))
-        .sort((a, b) => (b.file.createdTime ?? '').localeCompare(a.file.createdTime ?? ''));
+        .filter(
+            ({ workId, revision, clock }) =>
+                !superseded.has(workId + ':' + revision) &&
+                !byWork.get(workId)?.some((other) => dominates(other.clock, clock))
+        )
+        .sort((a, b) =>
+            (b.file.modifiedTime ?? b.file.createdTime ?? '').localeCompare(
+                a.file.modifiedTime ?? a.file.createdTime ?? ''
+            )
+        )
+        .filter(({ revision }) => !seen.has(revision) && !!seen.add(revision));
 }
 
 interface Base {
     revision: string;
     digest: string;
+    clock?: Clock;
+    legacy?: string;
 }
 
 function baseKey(account: DriveAccount, id: string) {
     return 'fanfink.drive.base.' + encodeURIComponent(account.permissionId) + '.' + id;
 }
 
-function readBase(account: DriveAccount, id: string): Base | undefined {
+export function readBase(account: DriveAccount, id: string): Base | undefined {
     try {
         const result = JSON.parse(localStorage.getItem(baseKey(account, id)) ?? 'null');
         if (HEX.test(result?.revision) && HEX.test(result?.digest)) return result;
     } catch {}
 }
 
-function rememberBase(account: DriveAccount, id: string, base: Base) {
+export function rememberBase(account: DriveAccount, id: string, base: Base) {
     try {
         localStorage.setItem(
             baseKey(account, id),
-            JSON.stringify({ revision: base.revision, digest: base.digest })
+            JSON.stringify({
+                revision: base.revision,
+                digest: base.digest,
+                clock: base.clock,
+                legacy: base.legacy,
+            })
         );
     } catch {
         // A missing baseline is handled conservatively: never replace existing content.
@@ -100,10 +140,12 @@ export async function refreshLibrary(api: DriveApi): Promise<DriveLibrary> {
 export async function uploadWork(
     api: DriveApi,
     account: DriveAccount,
-    work: StoredWork
+    work: Omit<StoredWork, 'recovery'>,
+    existingLibrary?: DriveLibrary,
+    stillCurrent: () => Promise<boolean> = async () => true
 ): Promise<string> {
     if (!WORK_ID.test(work.id)) throw new Error('This work ID cannot be synced.');
-    const library = await refreshLibrary(api);
+    const library = existingLibrary ?? (await refreshLibrary(api));
     const active = currentVersions(library.versions).filter(
         (version) => version.workId === work.id
     );
@@ -136,9 +178,22 @@ export async function uploadWork(
         return 'This saved version is already on Drive. No other version was overwritten.';
     }
     const fork = active.length > 1 || active.some((head) => head.revision !== parent);
+    if (!(await stillCurrent())) return 'The work changed before upload; will retry.';
     const folder = await api.folder(account.permissionId, library.folders);
+    if (!library.folders.length) library.folders.push({ id: folder, name: 'fanf.ink' });
+    if (!(await stillCurrent())) return 'The work changed before upload; will retry.';
     const name = safeFileName((work.title || 'Untitled').slice(0, 150), 'fanfink.json');
-    await api.write(
+    const device = deviceId();
+    const own = library.versions.find(
+        (version) => version.workId === work.id && version.file.appProperties?.device === device
+    )?.file;
+    const prior = library.versions.find((version) => version.revision === base?.revision);
+    const clock = nextClock(device, own, [base?.clock ?? prior?.clock]);
+    const legacy =
+        base?.legacy ??
+        prior?.legacy ??
+        (base && !base.clock && !prior?.clock ? base.revision : undefined);
+    await api.writeSlot(
         folder,
         account.permissionId,
         name,
@@ -147,10 +202,14 @@ export async function uploadWork(
             work: work.id,
             digest,
             ...(parent ? { parent } : {}),
+            ...(legacy ? { legacy } : {}),
+            ...clockProperties(clock),
         },
-        source
+        source,
+        'works',
+        { device, logical: work.id, own }
     );
-    rememberBase(account, work.id, { revision, digest });
+    rememberBase(account, work.id, { revision, digest, clock, legacy });
     return fork
         ? 'Uploaded a separate version. Both edits are preserved in Drive.'
         : 'Saved work uploaded to Drive.';
@@ -183,7 +242,13 @@ export async function readSnapshot(api: DriveApi, chosen: DriveVersion) {
     return { data: value.data, dateModified: value.dateModified, title: doc.title };
 }
 
-function descendsFrom(chosen: DriveVersion, base: string, all: DriveVersion[]) {
+export function descendsFrom(
+    chosen: DriveVersion,
+    base: string,
+    all: DriveVersion[],
+    baseClock?: Clock
+) {
+    if (chosen.legacy === base || dominates(chosen.clock, baseClock)) return true;
     const byId = new Map(all.filter((v) => v.workId === chosen.workId).map((v) => [v.revision, v]));
     let current: DriveVersion | undefined = chosen;
     const seen = new Set<string>();
@@ -249,7 +314,7 @@ export async function downloadWork(
         digest !== base.digest ||
         heads.length !== 1 ||
         heads[0].revision !== chosen.revision ||
-        !descendsFrom(chosen, base.revision, library.versions)
+        !descendsFrom(chosen, base.revision, library.versions, base.clock)
     ) {
         throw new Error(
             'The local draft and this Drive version differ. Save as local copy to keep both.'

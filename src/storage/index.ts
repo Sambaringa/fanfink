@@ -129,7 +129,8 @@ export interface IStorage {
         expected?: DraftRevision | null
     ): Promise<RecoveryState>;
     listStoredWorks(): Promise<StoredWork[]>;
-    importStoredWorks(works: StoredWork[]): Promise<void>;
+    importStoredWorks(works: StoredWork[], open?: boolean): Promise<void>;
+    listDriveWorks(): Promise<Omit<StoredWork, 'recovery'>[]>;
     getStoredWork(id: string): Promise<{ work: StoredWork; revision: DraftRevision } | null>;
     replaceClosedWorkFromDrive(
         work: Omit<StoredWork, 'recovery'>,
@@ -378,14 +379,23 @@ export class Storage extends EventTarget implements IStorage {
         this.dispatchEvent(new CustomEvent('update-documents'));
     }
 
-    async importStoredWorks(works: StoredWork[]) {
+    async listDriveWorks() {
+        return (await this.db.getAll('documents')).map(({ id, title, data, dateModified }) => ({
+            id,
+            title,
+            data,
+            dateModified,
+        }));
+    }
+
+    async importStoredWorks(works: StoredWork[], open = true) {
         const tx = this.db.transaction(['documents', 'recovery', 'openDocuments'], 'readwrite');
         try {
             for (const { recovery, ...doc } of works) {
                 // add() prevents an accidental overwrite, even if another tab imports concurrently.
                 await tx.objectStore('documents').add(doc, doc.id);
                 await tx.objectStore('recovery').add(recovery, doc.id);
-                await tx.objectStore('openDocuments').put({ id: doc.id });
+                if (open) await tx.objectStore('openDocuments').put({ id: doc.id });
             }
             await tx.done;
         } catch (error) {
@@ -398,7 +408,7 @@ export class Storage extends EventTarget implements IStorage {
             throw error;
         }
         this.dispatchEvent(new CustomEvent('update-documents'));
-        this.dispatchEvent(new CustomEvent('update-open-documents'));
+        if (open) this.dispatchEvent(new CustomEvent('update-open-documents'));
     }
 }
 
@@ -539,7 +549,16 @@ export class MemoryStorage extends EventTarget implements IStorage {
         throw new Error('Drive sync needs persistent browser storage.');
     }
 
-    async importStoredWorks(works: StoredWork[]) {
+    async listDriveWorks() {
+        return [...this.documents.values()].map(({ id, title, data, dateModified }) => ({
+            id,
+            title,
+            data,
+            dateModified,
+        }));
+    }
+
+    async importStoredWorks(works: StoredWork[], open = true) {
         const prepared = works.map((work) => ({ work, doc: deserialize(work.data) }));
         if (prepared.some(({ work }) => this.documents.has(work.id))) {
             throw new Error('An imported work already exists.');
@@ -548,10 +567,10 @@ export class MemoryStorage extends EventTarget implements IStorage {
             const { recovery, ...row } = work;
             this.documents.set(work.id, row);
             this.recovery.set(work.id, structuredClone(recovery));
-            this.openDocuments.add(work.id);
+            if (open) this.openDocuments.add(work.id);
         }
         this.dispatchEvent(new CustomEvent('update-documents'));
-        this.dispatchEvent(new CustomEvent('update-open-documents'));
+        if (open) this.dispatchEvent(new CustomEvent('update-open-documents'));
     }
 }
 

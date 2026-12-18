@@ -6,7 +6,8 @@ const API = GOOGLE + '/drive/v3';
 const UPLOAD = GOOGLE + '/upload/drive/v3';
 const FOLDER_MIME = 'application/vnd.google-apps.folder';
 const TAG = 'fanfink-sync-v1';
-const FILE_FIELDS = 'id,name,size,createdTime,appProperties';
+const SETTINGS_TAG = 'fanfink-settings-v1';
+const FILE_FIELDS = 'id,name,size,createdTime,modifiedTime,appProperties';
 export const MAX_SNAPSHOT_BYTES = 5 * 1024 * 1024;
 const MAX_RECORDS = 5000;
 
@@ -15,6 +16,7 @@ export interface DriveFile {
     name: string;
     size?: string;
     createdTime?: string;
+    modifiedTime?: string;
     appProperties?: Record<string, string>;
 }
 
@@ -29,11 +31,16 @@ export class DriveSessionExpired extends Error {
     }
 }
 
-class DriveHttpError extends Error {
-    constructor(readonly status: number) {
+export class DriveHttpError extends Error {
+    constructor(readonly status: number, readonly retryAt?: number, readonly rateLimited = false) {
         super('Google Drive could not complete this request (HTTP ' + status + ').');
     }
 }
+export class DriveNetworkError extends Error {}
+export const isDriveTransient = (error: unknown): boolean =>
+    error instanceof DriveNetworkError ||
+    (error instanceof DriveHttpError &&
+        (error.rateLimited || error.status === 429 || error.status === 408 || error.status >= 500));
 
 function query(path: string, args: Record<string, string>) {
     return path + '?' + new URLSearchParams(args);
@@ -44,18 +51,29 @@ const property = (key: string, value: string) =>
     "appProperties has { key='" + escaped(key) + "' and value='" + escaped(value) + "' }";
 
 export class DriveApi {
+    private closed = false;
+    private readonly requests = new Set<AbortController>();
+
     constructor(private readonly token: DriveToken) {}
+
+    close() {
+        this.closed = true;
+        for (const request of this.requests) request.abort();
+        this.requests.clear();
+    }
 
     private async withResponse<T>(
         url: string,
         init: RequestInit,
         read: (res: Response) => Promise<T>
     ): Promise<T> {
-        if (this.token.expiresAt - Date.now() <= 5000) throw new DriveSessionExpired();
+        if (this.closed || this.token.expiresAt - Date.now() <= 5000)
+            throw new DriveSessionExpired();
         const headers = new Headers(init.headers);
         headers.set('Authorization', 'Bearer ' + this.token.value);
         return foregroundNetwork(async () => {
             const controller = new AbortController();
+            this.requests.add(controller);
             const timer = setTimeout(() => controller.abort(), 25000);
             try {
                 let response: Response;
@@ -69,15 +87,30 @@ export class DriveApi {
                         signal: controller.signal,
                     });
                 } catch {
-                    throw new Error(
+                    throw new DriveNetworkError(
                         'Could not reach Google Drive. Check your connection and try again.'
                     );
                 }
                 if (response.status === 401) throw new DriveSessionExpired();
-                if (!response.ok) throw new DriveHttpError(response.status);
+                if (!response.ok) {
+                    const requested = response.headers.get('Retry-After');
+                    const retryAt = requested
+                        ? /^\d+$/.test(requested)
+                            ? Date.now() + Number(requested) * 1000
+                            : Date.parse(requested)
+                        : undefined;
+                    const detail =
+                        response.status === 403 ? await response.json().catch(() => null) : null;
+                    const rateLimited = !!detail?.error?.errors?.some?.(
+                        ({ reason }: { reason?: string }) =>
+                            reason === 'rateLimitExceeded' || reason === 'userRateLimitExceeded'
+                    );
+                    throw new DriveHttpError(response.status, retryAt, rateLimited);
+                }
                 return await read(response);
             } finally {
                 clearTimeout(timer);
+                this.requests.delete(controller);
             }
         });
     }
@@ -132,12 +165,14 @@ export class DriveApi {
         );
     }
 
-    async listSnapshots() {
+    async listSnapshots(kind: 'works' | 'settings' = 'works') {
         const folders = await this.folders();
         if (folders.length > 25) throw new Error('Too many fanf.ink folders found in Drive.');
         if (!folders.length) return { folders, files: [] };
         const filter = folders.map(({ id }) => "'" + escaped(id) + "' in parents").join(' or ');
-        const files = await this.list('(' + filter + ') and ' + property('fanfink', TAG));
+        const files = await this.list(
+            '(' + filter + ') and ' + property('fanfink', kind === 'settings' ? SETTINGS_TAG : TAG)
+        );
         return { folders, files };
     }
 
@@ -157,12 +192,6 @@ export class DriveApi {
             localStorage.setItem(key, ids[0]);
         } catch {}
         return ids[0];
-    }
-
-    private finishReservation(storageKey: string) {
-        try {
-            localStorage.removeItem('fanfink.drive.pending.' + storageKey);
-        } catch {}
     }
 
     async folder(account: string, known: DriveFile[]) {
@@ -197,33 +226,66 @@ export class DriveApi {
             )
                 throw new Error('Drive cannot reuse the folder created for this upload.');
         }
-        this.finishReservation(key);
         return id;
     }
 
-    async write(
+    async writeSlot(
         folder: string,
         account: string,
         name: string,
         revision: string,
         properties: Record<string, string>,
-        source: string
+        source: string,
+        kind: 'works' | 'settings',
+        slot: { device: string; logical: string; own?: DriveFile }
     ) {
-        const key = account + '.' + revision;
-        const id = await this.reserveId(key);
+        const key = [account, kind, slot.device, slot.logical].join('.');
+        const id = slot.own?.id ?? (await this.reserveId(key));
         const boundary = 'fanfink_' + crypto.randomUUID().replaceAll('-', '');
-        const metadata = {
-            id,
-            name,
-            parents: [folder],
-            mimeType: 'application/json',
-            appProperties: { fanfink: TAG, revision, ...properties },
+        const tag = kind === 'settings' ? SETTINGS_TAG : TAG;
+        const isOwn = (file: DriveFile & { trashed?: boolean }) =>
+            !file.trashed &&
+            file.appProperties?.fanfink === tag &&
+            file.appProperties?.device === slot.device &&
+            file.appProperties?.logical === slot.logical;
+        const appProperties = {
+            fanfink: tag,
+            revision,
+            ...properties,
+            device: slot.device,
+            logical: slot.logical,
         };
-        try {
+        const upload = async (previous?: DriveFile) => {
+            if (previous && !isOwn(previous))
+                throw new Error('Drive did not confirm this file belongs to this browser.');
+            if (previous?.appProperties?.revision === revision) return;
+            // Drive maps merge when PATCHing. Null stale metadata, preserving app properties we don't manage.
+            const previousMeta = previous?.appProperties ?? {};
+            const stale = Object.fromEntries(
+                Object.keys(previousMeta)
+                    .filter(
+                        (field) =>
+                            !(field in appProperties) &&
+                            (field.startsWith('v_') ||
+                                /^p\d+$/.test(field) ||
+                                field === 'parent' ||
+                                field === 'legacy')
+                    )
+                    .map((field) => [field, null])
+            );
+            const metadata = {
+                name,
+                ...(!previous ? { id, parents: [folder], mimeType: 'application/json' } : {}),
+                appProperties: { ...stale, ...appProperties },
+            };
             const result = await this.json<DriveFile>(
-                query(UPLOAD + '/files', { uploadType: 'multipart', fields: FILE_FIELDS }),
+                query(UPLOAD + '/files' + (previous ? '/' + encodeURIComponent(id) : ''), {
+                    uploadType: 'multipart',
+                    fields: FILE_FIELDS,
+                    keepRevisionForever: 'false',
+                }),
                 {
-                    method: 'POST',
+                    method: previous ? 'PATCH' : 'POST',
                     headers: { 'Content-Type': 'multipart/related; boundary=' + boundary },
                     body: [
                         '--' + boundary,
@@ -240,21 +302,36 @@ export class DriveApi {
                 }
             );
             if (result.id !== id) throw new Error('Drive returned an unexpected file ID.');
+        };
+        try {
+            let previous = slot.own;
+            if (previous) {
+                const current = await this.json<DriveFile>(
+                    query(API + '/files/' + encodeURIComponent(id), {
+                        fields: 'id,trashed,appProperties',
+                    })
+                );
+                if (!isOwn(current))
+                    throw new Error('Drive did not confirm this file belongs to this browser.');
+                if (current.appProperties?.revision === revision) return;
+                if (current.appProperties?.revision !== previous.appProperties?.revision)
+                    throw new DriveNetworkError(
+                        'Drive is still refreshing this version. Sync will retry.'
+                    );
+                previous = current;
+            }
+            await upload(previous);
         } catch (error) {
-            if (!(error instanceof DriveHttpError && error.status === 409)) throw error;
+            if (slot.own || !(error instanceof DriveHttpError && error.status === 409)) throw error;
+            // A create whose response was lost may already exist. Do not overwrite an unseen revision.
             const existing = await this.json<DriveFile>(
                 query(API + '/files/' + encodeURIComponent(id), {
                     fields: 'id,trashed,appProperties',
                 })
             );
-            if (
-                (existing as DriveFile & { trashed?: boolean }).trashed ||
-                existing.appProperties?.revision !== revision ||
-                existing.appProperties?.fanfink !== TAG
-            )
+            if (!isOwn(existing) || existing.appProperties?.revision !== revision)
                 throw new Error('Drive cannot confirm the earlier upload.');
         }
-        this.finishReservation(key);
     }
 
     async read(file: DriveFile): Promise<string> {
