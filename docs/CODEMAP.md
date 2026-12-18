@@ -36,6 +36,20 @@ new files, update the matching section here in the same commit.
     browser profile; Vite development mode intentionally never registers an offline worker.
     Before rollout, verify reopening, clipboard and downloads manually on iPad Safari.
 
+## Google Drive sync
+
+-   [Setup and manual test](GOOGLE-DRIVE-SYNC.md). The feature is absent unless the build has
+    `VITE_GOOGLE_DRIVE_CLIENT_ID`. The sidebar is the only entry point and local saving does not
+    depend on it.
+-   `src/drive/oauth.ts` loads Google Identity Services only after opening the sync panel and keeps
+    the token in page memory. `src/drive/api.ts` uses `drive.file` and owns bounded, foreground
+    network calls; Google routes and metadata never enter the offline app cache.
+-   `src/drive/sync.ts` publishes immutable per-work versions into the user’s visible Drive folder.
+    Revision hashes and reserved IDs prevent destructive retries. Branches remain separate.
+    `src/storage/index.ts` guards fast-forward updates transactionally and rejects replacement of
+    open or changed local work. Nothing syncs deletions, library data, or local recovery history.
+-   `test/browser/drive-sync.spec.mjs` exercises the production UI with a mocked Google service.
+
 ## 1. The big picture
 
 ```

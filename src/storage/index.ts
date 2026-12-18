@@ -130,6 +130,11 @@ export interface IStorage {
     ): Promise<RecoveryState>;
     listStoredWorks(): Promise<StoredWork[]>;
     importStoredWorks(works: StoredWork[]): Promise<void>;
+    getStoredWork(id: string): Promise<{ work: StoredWork; revision: DraftRevision } | null>;
+    replaceClosedWorkFromDrive(
+        work: Omit<StoredWork, 'recovery'>,
+        expected: DraftRevision
+    ): Promise<void>;
     close(): void;
 
     addEventListener(event: string, handler: EventListener): void;
@@ -328,6 +333,51 @@ export class Storage extends EventTarget implements IStorage {
         return works;
     }
 
+    async getStoredWork(id: string) {
+        const tx = this.db.transaction(['documents', 'recovery']);
+        const row = await tx.objectStore('documents').get(id);
+        const recovery = (await tx.objectStore('recovery').get(id)) ?? emptyRecovery();
+        await tx.done;
+        return row
+            ? {
+                  work: {
+                      id,
+                      data: row.data,
+                      title: row.title,
+                      dateModified: row.dateModified,
+                      recovery,
+                  },
+                  revision: revisionOfRow(row)!,
+              }
+            : null;
+    }
+
+    async replaceClosedWorkFromDrive(work: Omit<StoredWork, 'recovery'>, expected: DraftRevision) {
+        const document = deserialize(work.data);
+        const tx = this.db.transaction(['documents', 'openDocuments'], 'readwrite');
+        try {
+            const docs = tx.objectStore('documents');
+            const row = await docs.get(work.id);
+            const open = await tx.objectStore('openDocuments').get(work.id);
+            if (!row || revisionOfRow(row) !== expected)
+                throw new Error('This local draft changed. Try again or save a separate copy.');
+            if (open)
+                throw new Error(
+                    'Close this draft in fanf.ink before updating it from Drive, or save a separate copy.'
+                );
+            const replacement = createWorkRow(work.id, document, work.data, !!row.conflictCopy);
+            await docs.put({ ...replacement, dateModified: work.dateModified }, work.id);
+            await tx.done;
+        } catch (error) {
+            try {
+                tx.abort();
+            } catch {}
+            await tx.done.catch(() => {});
+            throw error;
+        }
+        this.dispatchEvent(new CustomEvent('update-documents'));
+    }
+
     async importStoredWorks(works: StoredWork[]) {
         const tx = this.db.transaction(['documents', 'recovery', 'openDocuments'], 'readwrite');
         try {
@@ -468,6 +518,25 @@ export class MemoryStorage extends EventTarget implements IStorage {
             dateModified,
             recovery: structuredClone(this.recovery.get(id) ?? emptyRecovery()),
         }));
+    }
+
+    async getStoredWork(id: string) {
+        const row = this.documents.get(id);
+        if (!row) return null;
+        return {
+            work: {
+                id,
+                data: row.data,
+                title: row.title,
+                dateModified: row.dateModified,
+                recovery: await this.getRecovery(id),
+            },
+            revision: revisionOfRow(row)!,
+        };
+    }
+
+    async replaceClosedWorkFromDrive(): Promise<void> {
+        throw new Error('Drive sync needs persistent browser storage.');
     }
 
     async importStoredWorks(works: StoredWork[]) {

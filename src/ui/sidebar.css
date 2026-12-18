@@ -423,3 +423,26 @@
         }
     }
 }
+
+.application-sidebar > .i-drive-sync {
+    .i-card > summary {
+        cursor: pointer;
+    }
+
+    .i-card label {
+        display: grid;
+        gap: 0.3em;
+        margin-block: 0.7em;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .i-card select {
+        width: 100%;
+        color: CanvasText;
+        background: Canvas;
+    }
+
+    .i-card > summary + p {
+        margin-top: 0.65em;
+    }
+}

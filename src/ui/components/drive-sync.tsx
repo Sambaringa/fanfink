@@ -1,0 +1,308 @@
+import { useContext, useEffect, useRef, useState } from 'react';
+import type { DocumentInfo } from '../../storage';
+import { StorageContext } from '../../storage-context';
+import { Button } from '../../uikit/button';
+import { DriveAccount, DriveApi, DriveSessionExpired } from '../../drive/api';
+import { DRIVE_CLIENT_ID, prepareDriveLogin, requestDriveToken } from '../../drive/oauth';
+import {
+    currentVersions,
+    downloadWork,
+    DriveVersion,
+    refreshLibrary,
+    uploadWork,
+} from '../../drive/sync';
+
+interface Session {
+    api: DriveApi;
+    account: DriveAccount;
+}
+
+export function DriveSyncControls({ onImported }: { onImported(ids: string[]): void }) {
+    if (!DRIVE_CLIENT_ID) return null;
+    return <ConfiguredDriveSync onImported={onImported} />;
+}
+
+function ConfiguredDriveSync({ onImported }: { onImported(ids: string[]): void }) {
+    const storage = useContext(StorageContext);
+    const [ready, setReady] = useState(false);
+    const [session, setSession] = useState<Session | null>(null);
+    const [localWorks, setLocalWorks] = useState<DocumentInfo[]>([]);
+    const [versions, setVersions] = useState<DriveVersion[]>([]);
+    const [localId, setLocalId] = useState('');
+    const [remoteId, setRemoteId] = useState('');
+    const [busy, setBusy] = useState(false);
+    const working = useRef(false);
+    const [confirmed, setConfirmed] = useState(false);
+    const [message, setMessage] = useState<{ title: string; error?: boolean } | null>(null);
+    const chosen = versions.find(({ revision }) => revision === remoteId);
+
+    const run = async (fn: () => Promise<void>) => {
+        if (working.current) return;
+        working.current = true;
+        setBusy(true);
+        setMessage(null);
+        try {
+            await fn();
+        } catch (error) {
+            if (error instanceof DriveSessionExpired) {
+                disconnect();
+            }
+            setMessage({
+                title: error instanceof Error ? error.message : 'Drive sync failed. Try again.',
+                error: true,
+            });
+        } finally {
+            working.current = false;
+            setBusy(false);
+        }
+    };
+
+    const disconnect = () => {
+        setSession(null);
+        setVersions([]);
+        setLocalId('');
+        setRemoteId('');
+        setConfirmed(false);
+        setMessage(null);
+    };
+
+    const refreshSession = async (api: DriveApi) => {
+        const library = await refreshLibrary(api);
+        const heads = currentVersions(library.versions);
+        setVersions(heads);
+        setRemoteId((id) => (heads.some(({ revision }) => revision === id) ? id : ''));
+    };
+
+    const connect = () =>
+        run(async () => {
+            disconnect();
+            const token = await requestDriveToken();
+            const api = new DriveApi(token);
+            const account = await api.account();
+            await refreshSession(api);
+            setSession({ api, account });
+        });
+
+    useEffect(() => {
+        if (!session) return;
+        let active = true;
+        const load = () =>
+            void storage.listDocumentsByDate(null, 1000).then(
+                (works) => {
+                    if (active) setLocalWorks(works);
+                },
+                () => {
+                    if (active)
+                        setMessage({ title: 'Could not read the local draft list.', error: true });
+                }
+            );
+        load();
+        storage.addEventListener('update-documents', load);
+        return () => {
+            active = false;
+            storage.removeEventListener('update-documents', load);
+        };
+    }, [session, storage]);
+
+    return (
+        <div
+            className="i-section i-backup i-drive-sync"
+            role="group"
+            aria-label="Google Drive sync"
+        >
+            <h2 className="i-title">Google Drive sync</h2>
+            <details
+                className="i-card"
+                onToggle={(event) => {
+                    if (event.currentTarget.open && !ready)
+                        void run(async () => {
+                            await prepareDriveLogin();
+                            setReady(true);
+                        });
+                }}
+            >
+                <summary>Sync saved works</summary>
+                <p>
+                    Optional. Copies selected works to your Drive. Local saves do not need Google or
+                    internet.
+                </p>
+                {!session ? (
+                    ready ? (
+                        <Button run={connect} disabled={busy}>
+                            Connect Drive
+                        </Button>
+                    ) : (
+                        <Button
+                            run={() =>
+                                run(async () => {
+                                    await prepareDriveLogin();
+                                    setReady(true);
+                                })
+                            }
+                            disabled={busy}
+                        >
+                            {busy ? 'Preparing Google sign-in' : 'Prepare Google sign-in'}
+                        </Button>
+                    )
+                ) : (
+                    <>
+                        <p>
+                            Connected as <strong>{session.account.emailAddress}</strong>
+                        </p>
+                        <div className="i-buttons">
+                            <Button run={disconnect} disabled={busy}>
+                                Disconnect
+                            </Button>
+                            <Button
+                                run={() => run(() => refreshSession(session.api))}
+                                disabled={busy}
+                            >
+                                Refresh versions
+                            </Button>
+                        </div>
+                        <label>
+                            Saved work to upload
+                            <select
+                                value={localId}
+                                disabled={busy}
+                                onChange={(event) => {
+                                    setLocalId(event.target.value);
+                                    setConfirmed(false);
+                                }}
+                            >
+                                <option value="">Choose a local work</option>
+                                {localWorks.map((work) => (
+                                    <option value={work.id} key={work.id}>
+                                        {work.title || 'Untitled'}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                        {localId && !confirmed && (
+                            <Button
+                                disabled={busy}
+                                run={() => {
+                                    setConfirmed(true);
+                                    setMessage(null);
+                                }}
+                            >
+                                Sync now
+                            </Button>
+                        )}
+                        {localId && confirmed && (
+                            <div className="i-confirm">
+                                <p>
+                                    Upload the last locally saved version to the fanf.ink folder in{' '}
+                                    {session.account.emailAddress}?
+                                </p>
+                                <div className="i-buttons">
+                                    <Button
+                                        primary
+                                        disabled={busy}
+                                        run={() =>
+                                            run(async () => {
+                                                setConfirmed(false);
+                                                const entry = await storage.getStoredWork(localId);
+                                                if (!entry)
+                                                    throw new Error(
+                                                        'This work is not saved on this device.'
+                                                    );
+                                                const result = await uploadWork(
+                                                    session.api,
+                                                    session.account,
+                                                    entry.work
+                                                );
+                                                setMessage({ title: result });
+                                                // If the refresh fails after upload, report the confirmed write.
+                                                try {
+                                                    await refreshSession(session.api);
+                                                } catch {
+                                                    setMessage({
+                                                        title:
+                                                            result +
+                                                            ' Refresh versions to update this list.',
+                                                    });
+                                                }
+                                            })
+                                        }
+                                    >
+                                        Upload saved version
+                                    </Button>
+                                    <Button disabled={busy} run={() => setConfirmed(false)}>
+                                        Cancel
+                                    </Button>
+                                </div>
+                            </div>
+                        )}
+                        <label>
+                            Drive versions
+                            <select
+                                value={remoteId}
+                                disabled={busy}
+                                onChange={(event) => setRemoteId(event.target.value)}
+                            >
+                                <option value="">Choose a Drive version</option>
+                                {versions.map((version) => (
+                                    <option value={version.revision} key={version.revision}>
+                                        {version.file.name.replace(/\.fanfink\.json$/, '')}
+                                        {version.file.createdTime
+                                            ? ' · ' +
+                                              new Date(version.file.createdTime).toLocaleString()
+                                            : ''}
+                                        {' · ' + version.revision.slice(0, 7)}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                        {chosen && (
+                            <div className="i-buttons">
+                                <Button
+                                    disabled={busy}
+                                    run={() =>
+                                        run(async () => {
+                                            const result = await downloadWork(
+                                                session.api,
+                                                session.account,
+                                                storage,
+                                                chosen,
+                                                false
+                                            );
+                                            setMessage({ title: result.message });
+                                            if (result.id) onImported([result.id]);
+                                        })
+                                    }
+                                >
+                                    Get from Drive
+                                </Button>
+                                <Button
+                                    disabled={busy}
+                                    run={() =>
+                                        run(async () => {
+                                            const result = await downloadWork(
+                                                session.api,
+                                                session.account,
+                                                storage,
+                                                chosen,
+                                                true
+                                            );
+                                            setMessage({ title: result.message });
+                                            if (result.id) onImported([result.id]);
+                                        })
+                                    }
+                                >
+                                    Save as local copy
+                                </Button>
+                            </div>
+                        )}
+                        {!versions.length && <p>No synced works in this account yet.</p>}
+                    </>
+                )}
+                {message && (
+                    <p className={'i-message' + (message.error ? ' is-error' : '')} role="status">
+                        {message.title}
+                    </p>
+                )}
+            </details>
+        </div>
+    );
+}

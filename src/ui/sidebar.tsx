@@ -14,6 +14,7 @@ import { TextField } from '../uikit/text-field';
 import { LibraryBackupControls } from './components/library-backup';
 import { openHelp } from './help-content';
 import { OfflineDownload } from './components/offline-download';
+import { DriveSyncControls } from './components/drive-sync';
 import { downloadFile, safeFileName } from '../util/download';
 
 export function ApplicationSidebar({
@@ -61,6 +62,7 @@ export function ApplicationSidebar({
                 <ExamplesMenu onLoad={onLoad} />
             </div>
             <Extras />
+            {!isMemoryStorage && <DriveSyncControls onImported={onImported} />}
             <LibraryBackupControls liveWorks={liveWorks} onImported={onImported} />
         </div>
     );
