@@ -1,5 +1,14 @@
 import { Document } from '../document';
-import { deserialize, IStorage, recordCheckpoint, serialize } from './index';
+import {
+    deserialize,
+    DraftRevision,
+    IStorage,
+    recordCheckpoint,
+    rememberWorkRevision,
+    revisionOfWork,
+    SaveCommit,
+    serialize,
+} from './index';
 import {
     ActiveWorkClock,
     appendCheckpoint,
@@ -13,6 +22,7 @@ export interface SaveState {
     status: 'unsaved' | 'pending' | 'saving' | 'saved' | 'error';
     error: string | null;
     recoveryError: string | null;
+    conflict?: SaveCommit['conflict'];
     recovery: RecoveryState;
 }
 
@@ -29,6 +39,11 @@ export class SaveController {
     private checkpointPending = false;
     private clock = new ActiveWorkClock(Date.now());
     readonly ready: Promise<void>;
+    private revision: DraftRevision | null;
+
+    get workId(): string {
+        return this.id;
+    }
 
     constructor(
         private storage: IStorage,
@@ -39,6 +54,7 @@ export class SaveController {
             isActive(): boolean;
             onState(state: SaveState): void;
             onSaved?(): void;
+            onCopy?(previousId: string, copyId: string): void;
         }
     ) {
         this.state = {
@@ -47,6 +63,7 @@ export class SaveController {
             recoveryError: null,
             recovery: emptyRecovery(),
         };
+        this.revision = revisionOfWork(document, id);
         this.ready = storage
             .getRecovery(id)
             .then((recovery) => {
@@ -107,7 +124,25 @@ export class SaveController {
                 try {
                     const snapshot = new Document();
                     snapshot.init(this.document.state);
-                    await this.storage.saveDocument(this.id, snapshot);
+                    const result = await this.storage.saveDocument(
+                        this.id,
+                        snapshot,
+                        this.revision,
+                        this.state.recovery.enabled
+                    );
+                    this.revision = result.revision;
+                    rememberWorkRevision(this.document, result.id, result.revision);
+                    if (result.conflict) {
+                        const original = this.id;
+                        this.id = result.id;
+                        this.clock.reset(Date.now());
+                        this.publish({
+                            conflict: result.conflict,
+                            recovery: result.recovery ?? emptyRecovery(),
+                            recoveryError: null,
+                        });
+                        if (!this.disposed) this.options.onCopy?.(original, result.id);
+                    }
                     if (generation === this.generation) this.dirty = false;
                     this.publish({ status: this.dirty ? 'pending' : 'saved', error: null });
                     if (!this.disposed && !this.dirty) this.options.onSaved?.();
@@ -149,13 +184,19 @@ export class SaveController {
                           this.storage,
                           this.id,
                           serialize(this.document),
-                          elapsed
+                          elapsed,
+                          false,
+                          this.revision
                       )
                     : boundary
-                    ? await this.storage.updateRecovery(this.id, (state) => ({
-                          ...state,
-                          activeMs: state.activeMs + (state.enabled ? elapsed : 0),
-                      }))
+                    ? await this.storage.updateRecovery(
+                          this.id,
+                          (state) => ({
+                              ...state,
+                              activeMs: state.activeMs + (state.enabled ? elapsed : 0),
+                          }),
+                          this.revision
+                      )
                     : this.state.recovery;
                 if (due || boundary) this.clock.pendingMs -= elapsed;
                 this.publish({ recovery, recoveryError: null });
@@ -173,10 +214,14 @@ export class SaveController {
             await this.ready;
             if (this.cancelled) throw new Error('This work was deleted.');
             const source = serialize(this.document);
-            const recovery = await this.storage.updateRecovery(this.id, (state) => {
-                const updated = { ...state, enabled };
-                return enabled ? appendCheckpoint(updated, source, 0, true) : updated;
-            });
+            const recovery = await this.storage.updateRecovery(
+                this.id,
+                (state) => {
+                    const updated = { ...state, enabled };
+                    return enabled ? appendCheckpoint(updated, source, 0, true) : updated;
+                },
+                this.revision
+            );
             this.clock.reset(Date.now());
             if (enabled) {
                 this.dirty = true;
@@ -193,10 +238,14 @@ export class SaveController {
             const source = checkpointSource(recovery, checkpointId);
             const restored = deserialize(source);
             // Capture both sides before changing the live document; failed history writes leave it alone.
-            const saved = await this.storage.updateRecovery(this.id, (state) => {
-                const before = appendCheckpoint(state, serialize(this.document), 0, true);
-                return appendCheckpoint(before, source, 0, true);
-            });
+            const saved = await this.storage.updateRecovery(
+                this.id,
+                (state) => {
+                    const before = appendCheckpoint(state, serialize(this.document), 0, true);
+                    return appendCheckpoint(before, source, 0, true);
+                },
+                this.revision
+            );
             this.document.loadFrom(restored); // Undoable; the change listener schedules autosave.
             this.publish({ recovery: saved, recoveryError: null });
         });
@@ -210,10 +259,13 @@ export class SaveController {
         this.ordered(async () => {
             if (this.cancelled) throw new Error('This work was deleted.');
             const source = serialize(this.document);
-            const recovery = await this.storage.updateRecovery(this.id, (state) =>
-                state.enabled
-                    ? appendCheckpoint({ ...emptyRecovery(), enabled: true }, source, 0, true)
-                    : emptyRecovery()
+            const recovery = await this.storage.updateRecovery(
+                this.id,
+                (state) =>
+                    state.enabled
+                        ? appendCheckpoint({ ...emptyRecovery(), enabled: true }, source, 0, true)
+                        : emptyRecovery(),
+                this.revision
             );
             this.clock.reset(Date.now());
             this.publish({ recovery, recoveryError: null });

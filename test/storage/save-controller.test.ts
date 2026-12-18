@@ -69,9 +69,9 @@ describe('save lifecycle and checkpoint timing', () => {
             release = resolve;
         });
         const original = storage.saveDocument.bind(storage);
-        vi.spyOn(storage, 'saveDocument').mockImplementationOnce(async (id, snapshot) => {
+        vi.spyOn(storage, 'saveDocument').mockImplementationOnce(async (...args) => {
             await gate;
-            await original(id, snapshot);
+            return original(...args);
         });
         doc.setTitle('First');
         const first = writer.flush();
@@ -110,9 +110,9 @@ describe('save lifecycle and checkpoint timing', () => {
         });
         const original = storage.saveDocument.bind(storage);
         vi.spyOn(storage, 'saveDocument')
-            .mockImplementationOnce(async (id, snapshot) => {
+            .mockImplementationOnce(async (...args) => {
                 await gate;
-                await original(id, snapshot);
+                return original(...args);
             })
             .mockRejectedValueOnce(new Error('Full on newest draft'));
         doc.setTitle('Older version');

@@ -150,4 +150,35 @@ describe('application save lifecycle', () => {
         expect(works).toHaveLength(1);
         expect(works[0].title).toBe('Saved on close');
     });
+
+    it('keeps the live editor mounted and saves later edits to the conflict copy', async () => {
+        const storage = new MemoryStorage();
+        const original = new Document();
+        original.setTitle('Initial version');
+        await storage.saveDocument('work', original);
+        await storage.addOpenDocument('work');
+        await render(storage);
+        const editing = container.querySelector<HTMLInputElement>(
+            'input[aria-label="Work title"]'
+        )!;
+
+        const otherTab = new Document();
+        otherTab.setTitle('Other tab stayed intact');
+        await storage.saveDocument('work', otherTab);
+        await changeTitle('Local changes');
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(1000);
+        });
+
+        expect(container.querySelector('input[aria-label="Work title"]')).toBe(editing);
+        expect(container.textContent).toContain('Your edits are in a separate copy.');
+        const copyId = (await storage.listAllDocumentIds()).find((id) => id !== 'work')!;
+        expect((await storage.getDocument(copyId))?.title).toBe('Local changes');
+        await changeTitle('Keep typing in the copy');
+        await close();
+        expect(container.querySelector('input[aria-label="Work title"]')).toBeNull();
+        expect((await storage.getDocument(copyId))?.title).toBe('Keep typing in the copy');
+        expect((await storage.getDocument('work'))?.title).toBe('Other tab stayed intact');
+        expect(await storage.getOpenDocuments()).toEqual(['work']);
+    });
 });

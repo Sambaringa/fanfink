@@ -13,7 +13,7 @@ const STATUS_LABELS: Record<SaveState['status'], [short: string, long: string]> 
     unsaved: ['Not saved yet', 'Edit this work to keep it in this browser.'],
     pending: ['Edited', 'Your latest changes are about to be saved.'],
     saving: ['Saving…', 'Saving your latest changes.'],
-    saved: ['Saved', 'Everything is saved in this browser.'],
+    saved: ['Saved on this device', 'Everything is saved in this browser.'],
     // unlike "Not saved yet", this one is a failure, so it must not read like it
     error: ['Couldn’t save', 'Your latest changes couldn’t be saved.'],
 };
@@ -61,10 +61,16 @@ export function SaveErrorBanner({
     work: Document;
 }) {
     const [busy, setBusy] = useState(false);
-    if (!state.error && !state.recoveryError) return null;
+    if (!state.error && !state.recoveryError && !state.conflict) return null;
+    const conflictMessage =
+        state.conflict === 'deleted'
+            ? 'The original work was deleted in another tab. Your edits are in a separate copy.'
+            : 'The original work changed in another tab. Your edits are in a separate copy.';
     return (
         <div className="save-error-banner" role="alert">
-            <span className="i-message">{state.error ?? state.recoveryError}</span>
+            <span className="i-message">
+                {state.error ?? state.recoveryError ?? conflictMessage}
+            </span>
             {state.error && (
                 <>
                     <button

@@ -353,6 +353,12 @@ Each entry: the files that implement it (most important first), its tests, and w
     banner, version history dialog), `library-backup.tsx`, `src/ui/index.tsx`
     (toolbar "history" button; `ApplicationTab` creates the controller and flushes on
     hide/blur/close), `src/ui/startup-error.tsx`.
+-   A work's local revision comes from the same IndexedDB read as its contents.
+    Autosave checks that revision and writes in one transaction. If a different tab
+    changed or deleted the original, save a labeled conflict copy and keep editing
+    in place under its new ID. Older rows need no migration. Recovery writes check
+    their baseline too; database upgrades close old connections without reloading
+    an open editor.
 -   **Tests:** `test/storage/*`, `test/ui/save-recovery.test.ts`,
     `test/ui/save-lifecycle.test.ts`, `test/ui/library-errors.test.ts`,
     `test/ui/startup-error.test.ts`.

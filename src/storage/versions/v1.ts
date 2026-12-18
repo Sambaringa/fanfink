@@ -349,6 +349,9 @@ export interface SchemaV1 extends DBSchema {
             title: string;
             data: string;
             dateModified: string;
+            /** Local compare-and-save token. Older rows have no token. */
+            revision?: string;
+            conflictCopy?: boolean;
         };
         indexes: {
             byDateModified: string;

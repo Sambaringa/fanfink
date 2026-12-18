@@ -10,20 +10,36 @@ export interface StoredWork extends DocumentInfo {
 
 export async function initStorage(): Promise<Storage> {
     const newVersion = 2;
-    const db = await openDB<Schema>('eo3_data', newVersion, {
+    let rejectBlocked!: (error: Error) => void;
+    let abandoned = false;
+    const blocked = new Promise<never>((_, reject) => (rejectBlocked = reject));
+    const opening = openDB<Schema>('eo3_data', newVersion, {
         async upgrade(database: IDBPDatabase<any>, old, _, transaction) {
             console.log(`upgrade database ${old} → ${newVersion}`);
             await migrate(database, old, newVersion, transaction);
         },
-        blocking(currentVersion: number, blockedVersion: number | null) {
-            if (blockedVersion! > currentVersion) {
-                // whatever, just reload
-                window.location.reload();
-            }
+        blocked() {
+            abandoned = true;
+            rejectBlocked(
+                new Error('Another tab has browser storage open. Close it and reopen this page.')
+            );
+        },
+        blocking(_currentVersion, _blockedVersion, _event) {
+            // In-flight transactions may finish. Never reload an editor with pending changes.
+            void opening.then(
+                (db) => db.close(),
+                () => {}
+            );
         },
     });
 
-    return new Storage(db);
+    void opening.then(
+        (db) => {
+            if (abandoned) db.close();
+        },
+        () => {}
+    );
+    return new Storage(await Promise.race([opening, blocked]));
 }
 
 export { deserialize, serialize, nextDocumentId };
@@ -42,6 +58,49 @@ export interface DocumentInfo {
     dateModified: string;
 }
 
+type WorkRow = Schema['documents']['value'];
+export type DraftRevision = string;
+export interface SaveCommit {
+    id: string;
+    revision: DraftRevision;
+    conflict: 'changed' | 'deleted' | null;
+    recovery?: RecoveryState;
+}
+
+// Bind the token to the exact contents handed to the editor, not a later read.
+const loadedRevisions = new WeakMap<Document, { id: string; revision: DraftRevision }>();
+export function revisionOfWork(document: Document, id: string): DraftRevision | null {
+    const token = loadedRevisions.get(document);
+    return token?.id === id ? token.revision : null;
+}
+export function rememberWorkRevision(document: Document, id: string, revision: DraftRevision) {
+    loadedRevisions.set(document, { id, revision });
+}
+const revisionOfRow = (row: WorkRow | undefined): DraftRevision | null =>
+    row ? row.revision ?? 'legacy:' + row.dateModified + ':' + row.data : null;
+
+function readWork(row: WorkRow): Document {
+    const document = deserialize(row.data);
+    rememberWorkRevision(document, row.id, revisionOfRow(row)!);
+    return document;
+}
+
+function createWorkRow(id: string, doc: Document, data: string, conflictCopy: boolean): WorkRow {
+    return {
+        id,
+        data,
+        title: conflictCopy ? (doc.title || 'Untitled') + ' (conflict copy)' : doc.title,
+        dateModified: new Date().toISOString(),
+        revision: 'rev:' + crypto.randomUUID(),
+        ...(conflictCopy ? { conflictCopy } : {}),
+    };
+}
+
+function recoveryForCopy(data: string, enabled: boolean): RecoveryState {
+    const state = { ...emptyRecovery(), enabled };
+    return enabled ? appendCheckpoint(state, data, 0, true) : state;
+}
+
 export interface IStorage {
     getOpenDocuments(): Promise<string[]>;
     addOpenDocument(doc: string): Promise<void>;
@@ -51,12 +110,18 @@ export interface IStorage {
     listDocumentsByDate(fromDate: string | null, count: number): Promise<DocumentInfo[]>;
     listDocumentsByIdInclusive(fromId: string, count: number): Promise<DocumentInfo[]>;
     getDocument(id: string): Promise<Document | null>;
-    saveDocument(id: string, doc: Document): Promise<void>;
+    saveDocument(
+        id: string,
+        doc: Document,
+        expected?: DraftRevision | null,
+        keepVersions?: boolean
+    ): Promise<SaveCommit>;
     deleteDocument(id: string): Promise<void>;
     getRecovery(id: string): Promise<RecoveryState>;
     updateRecovery(
         id: string,
-        update: (state: RecoveryState) => RecoveryState
+        update: (state: RecoveryState) => RecoveryState,
+        expected?: DraftRevision | null
     ): Promise<RecoveryState>;
     listStoredWorks(): Promise<StoredWork[]>;
     importStoredWorks(works: StoredWork[]): Promise<void>;
@@ -143,21 +208,54 @@ export class Storage extends EventTarget implements IStorage {
     async getDocument(id: string): Promise<Document | null> {
         const docData = await this.db.get('documents', id);
         if (!docData) return null;
-        return deserialize(docData.data);
+        return readWork(docData);
     }
 
-    async saveDocument(id: string, doc: Document) {
-        await this.db.put(
-            'documents',
-            {
-                id,
-                title: doc.title,
-                data: serialize(doc),
-                dateModified: new Date().toISOString(),
-            },
-            id
-        );
+    async saveDocument(
+        id: string,
+        doc: Document,
+        expected?: DraftRevision | null,
+        keepVersions = false
+    ): Promise<SaveCommit> {
+        const data = serialize(doc);
+        const tx = this.db.transaction(['documents', 'openDocuments', 'recovery'], 'readwrite');
+        const documents = tx.objectStore('documents');
+        let result: SaveCommit;
+        try {
+            const current = await documents.get(id);
+            if (expected !== undefined && expected !== revisionOfRow(current)) {
+                const copyId = nextDocumentId();
+                const copy = createWorkRow(copyId, doc, data, true);
+                const recovery = recoveryForCopy(data, keepVersions);
+                // If any of the three writes fails, the original and its history are untouched.
+                await documents.add(copy, copyId);
+                await tx.objectStore('openDocuments').add({ id: copyId });
+                if (recovery.enabled) await tx.objectStore('recovery').add(recovery, copyId);
+                result = {
+                    id: copyId,
+                    revision: copy.revision!,
+                    conflict: current ? 'changed' : 'deleted',
+                    recovery,
+                };
+            } else {
+                const row = createWorkRow(id, doc, data, !!current?.conflictCopy);
+                await documents.put(row, id);
+                result = { id, revision: row.revision!, conflict: null };
+            }
+            await tx.done;
+        } catch (error) {
+            try {
+                tx.abort();
+            } catch {
+                /* Already aborted or completed. */
+            }
+            await tx.done.catch(() => {});
+            throw error;
+        }
+        rememberWorkRevision(doc, result.id, result.revision);
         this.dispatchEvent(new CustomEvent('update-documents'));
+        if (result.conflict) this.dispatchEvent(new CustomEvent('update-open-documents'));
+        return result;
     }
 
     async deleteDocument(id: string) {
@@ -179,10 +277,20 @@ export class Storage extends EventTarget implements IStorage {
         return (await this.db.get('recovery', id)) ?? emptyRecovery();
     }
 
-    async updateRecovery(id: string, update: (state: RecoveryState) => RecoveryState) {
-        const tx = this.db.transaction('recovery', 'readwrite');
+    async updateRecovery(
+        id: string,
+        update: (state: RecoveryState) => RecoveryState,
+        expected?: DraftRevision | null
+    ) {
+        const tx = this.db.transaction(['documents', 'recovery'], 'readwrite');
         const store = tx.objectStore('recovery');
         try {
+            if (
+                expected !== undefined &&
+                expected !== revisionOfRow(await tx.objectStore('documents').get(id))
+            ) {
+                throw new Error('This work was changed or deleted in another tab.');
+            }
             const state = update((await store.get(id)) ?? emptyRecovery());
             await store.put(state, id);
             await tx.done;
@@ -204,7 +312,10 @@ export class Storage extends EventTarget implements IStorage {
         const documents = await tx.objectStore('documents').getAll();
         const works = await Promise.all(
             documents.map(async (doc) => ({
-                ...doc,
+                id: doc.id,
+                data: doc.data,
+                title: doc.title,
+                dateModified: doc.dateModified,
                 recovery: (await tx.objectStore('recovery').get(doc.id)) ?? emptyRecovery(),
             }))
         );
@@ -237,7 +348,7 @@ export class Storage extends EventTarget implements IStorage {
 }
 
 export class MemoryStorage extends EventTarget implements IStorage {
-    documents = new Map<string, { doc: Document; dateModified: Date }>();
+    documents = new Map<string, WorkRow>();
     openDocuments = new Set<string>();
     recovery = new Map<string, RecoveryState>();
 
@@ -260,8 +371,8 @@ export class MemoryStorage extends EventTarget implements IStorage {
     }
 
     async getDocument(id: string): Promise<Document | null> {
-        const doc = this.documents.get(id)?.doc;
-        return doc ? deserialize(serialize(doc)) : null;
+        const row = this.documents.get(id);
+        return row ? readWork(row) : null;
     }
 
     async getOpenDocuments(): Promise<string[]> {
@@ -279,13 +390,9 @@ export class MemoryStorage extends EventTarget implements IStorage {
     async listDocumentsByDate(fromDate: string | null, count: number): Promise<DocumentInfo[]> {
         return [...this.documents]
             .filter(([, entry]) => (fromDate ? +entry.dateModified <= +new Date(fromDate) : true))
-            .sort(([, a], [, b]) => +b.dateModified - +a.dateModified)
+            .sort(([, a], [, b]) => b.dateModified.localeCompare(a.dateModified))
             .slice(0, count)
-            .map(([id, entry]) => ({
-                id,
-                title: entry.doc.title,
-                dateModified: entry.dateModified.toISOString(),
-            }));
+            .map(([id, entry]) => ({ id, title: entry.title, dateModified: entry.dateModified }));
     }
 
     async listDocumentsByIdInclusive(fromId: string, count: number): Promise<DocumentInfo[]> {
@@ -293,11 +400,7 @@ export class MemoryStorage extends EventTarget implements IStorage {
             .filter(([id]) => id.localeCompare(fromId) >= 0)
             .sort(([a], [b]) => a.localeCompare(b))
             .slice(0, count)
-            .map(([id, entry]) => ({
-                id,
-                title: entry.doc.title,
-                dateModified: entry.dateModified.toISOString(),
-            }));
+            .map(([id, entry]) => ({ id, title: entry.title, dateModified: entry.dateModified }));
     }
 
     async removeOpenDocument(doc: string): Promise<void> {
@@ -305,16 +408,47 @@ export class MemoryStorage extends EventTarget implements IStorage {
         this.dispatchEvent(new CustomEvent('update-open-documents'));
     }
 
-    async saveDocument(id: string, doc: Document): Promise<void> {
-        this.documents.set(id, { doc: deserialize(serialize(doc)), dateModified: new Date() });
+    async saveDocument(
+        id: string,
+        doc: Document,
+        expected?: DraftRevision | null,
+        keepVersions = false
+    ): Promise<SaveCommit> {
+        const current = this.documents.get(id);
+        const conflict =
+            expected !== undefined && expected !== revisionOfRow(current)
+                ? current
+                    ? 'changed'
+                    : 'deleted'
+                : null;
+        const data = serialize(doc);
+        const row = createWorkRow(
+            conflict ? nextDocumentId() : id,
+            doc,
+            data,
+            !!conflict || !!current?.conflictCopy
+        );
+        this.documents.set(row.id, row);
+        const recovery = conflict ? recoveryForCopy(data, keepVersions) : undefined;
+        if (recovery?.enabled) this.recovery.set(row.id, recovery);
+        rememberWorkRevision(doc, row.id, row.revision!);
         this.dispatchEvent(new CustomEvent('update-documents'));
+        if (conflict) await this.addOpenDocument(row.id);
+        return { id: row.id, revision: row.revision!, conflict, recovery };
     }
 
     async getRecovery(id: string): Promise<RecoveryState> {
         return structuredClone(this.recovery.get(id) ?? emptyRecovery());
     }
 
-    async updateRecovery(id: string, update: (state: RecoveryState) => RecoveryState) {
+    async updateRecovery(
+        id: string,
+        update: (state: RecoveryState) => RecoveryState,
+        expected?: DraftRevision | null
+    ) {
+        if (expected !== undefined && expected !== revisionOfRow(this.documents.get(id))) {
+            throw new Error('This work was changed or deleted in another tab.');
+        }
         const state = update(structuredClone(this.recovery.get(id) ?? emptyRecovery()));
         this.recovery.set(id, structuredClone(state));
         this.dispatchEvent(new CustomEvent('update-recovery', { detail: id }));
@@ -322,11 +456,11 @@ export class MemoryStorage extends EventTarget implements IStorage {
     }
 
     async listStoredWorks(): Promise<StoredWork[]> {
-        return [...this.documents].map(([id, { doc, dateModified }]) => ({
+        return [...this.documents].map(([id, { title, data, dateModified }]) => ({
             id,
-            title: doc.title,
-            data: serialize(doc),
-            dateModified: dateModified.toISOString(),
+            title,
+            data,
+            dateModified,
             recovery: structuredClone(this.recovery.get(id) ?? emptyRecovery()),
         }));
     }
@@ -336,9 +470,10 @@ export class MemoryStorage extends EventTarget implements IStorage {
         if (prepared.some(({ work }) => this.documents.has(work.id))) {
             throw new Error('An imported work already exists.');
         }
-        for (const { work, doc } of prepared) {
-            this.documents.set(work.id, { doc, dateModified: new Date(work.dateModified) });
-            this.recovery.set(work.id, structuredClone(work.recovery));
+        for (const { work } of prepared) {
+            const { recovery, ...row } = work;
+            this.documents.set(work.id, row);
+            this.recovery.set(work.id, structuredClone(recovery));
             this.openDocuments.add(work.id);
         }
         this.dispatchEvent(new CustomEvent('update-documents'));
@@ -351,9 +486,15 @@ export function recordCheckpoint(
     id: string,
     source: string,
     elapsedMs = 0,
-    forceFull = false
+    forceFull = false,
+    expected?: DraftRevision | null
 ) {
-    return storage.updateRecovery(id, (state) =>
-        state.enabled || forceFull ? appendCheckpoint(state, source, elapsedMs, forceFull) : state
+    return storage.updateRecovery(
+        id,
+        (state) =>
+            state.enabled || forceFull
+                ? appendCheckpoint(state, source, elapsedMs, forceFull)
+                : state,
+        expected
     );
 }

@@ -43,6 +43,7 @@ interface TabState {
     redo: () => void;
     save: () => Document;
     flush: () => Promise<void>;
+    workId: () => string;
     title: string;
     /** Autosave state; null until the work has loaded. */
     saveState: SaveState | null;
@@ -86,24 +87,25 @@ export default function ApplicationFrame({
 
     const openDocument = (id: string) => {
         if (openDocs.includes(id)) return;
-        setOpenDocs(openDocs.concat([id]));
+        setOpenDocs((current) => (current.includes(id) ? current : [...current, id]));
 
         // result doesn't matter that much
-        void storage.addOpenDocument(id);
+        void storage.addOpenDocument(id).catch(() => {});
     };
 
-    const closeDocument = (id: string) => {
-        if (!openDocs.includes(id)) return;
-        const newOpenDocs = openDocs.slice();
-        newOpenDocs.splice(newOpenDocs.indexOf(id), 1);
-        setOpenDocs(newOpenDocs);
-        if (currentTab === id) {
-            setCurrentTab(openDocs[openDocs.indexOf(id) - 1] ?? newOpenDocs[0] ?? null);
-        }
-
-        // result doesn't matter that much
-        void storage.removeOpenDocument(id);
-
+    const closeDocument = (id: string, originalId = id) => {
+        // A pending save can fork this tab just before close. Remove the replacement too.
+        const closes = (doc: string | null) => doc === id || doc === originalId;
+        const newOpenDocs = openDocs.filter((doc) => !closes(doc));
+        setOpenDocs((current) => current.filter((doc) => !closes(doc)));
+        setCurrentTab((current) =>
+            closes(current)
+                ? newOpenDocs[Math.max(0, openDocs.indexOf(originalId) - 1)] ??
+                  newOpenDocs[0] ??
+                  null
+                : current
+        );
+        void storage.removeOpenDocument(id).catch(() => {});
         if (!newOpenDocs.length && !virtualOpenDoc) setSidebarOpen(true);
     };
 
@@ -111,6 +113,7 @@ export default function ApplicationFrame({
         const id = virtualIds.get(doc);
         if (!id) throw new Error('could not realize virtual document because it has no id');
         // SaveController has committed the draft before calling this.
+        tabMountKeys.set(id, virtualMountKey.current ?? id);
         if (virtualOpenDoc === doc) setVirtualOpenDoc(null);
         openDocument(id);
         setCurrentTab(id);
@@ -221,16 +224,34 @@ export default function ApplicationFrame({
     // MARK - tab states
 
     const tabStates = useMemo(() => new Map<string, TabState>(), []);
+    const tabMountKeys = useMemo(() => new Map<string, string>(), []);
+    const virtualMountKey = useRef<string | null>(null);
+
+    const onFork = (oldId: string, newId: string) => {
+        if (!tabMountKeys.has(oldId)) {
+            // A virtual ID can collide too. Keep its mount key until it is realized.
+            if (virtualOpenDoc && virtualIds.get(virtualOpenDoc) === oldId) {
+                virtualIds.set(virtualOpenDoc, newId);
+            }
+            return;
+        }
+        tabMountKeys.set(newId, tabMountKeys.get(oldId)!);
+        tabMountKeys.delete(oldId);
+        setOpenDocs((current) => current.map((id) => (id === oldId ? newId : id)));
+        setCurrentTab((current) => (current === oldId ? newId : current));
+    };
     const [, setRenderTrigger] = useState(0);
 
     const tabRenderOrder = useMemo<string[]>(() => [], []);
     for (const doc of openDocs) {
         if (!tabRenderOrder.includes(doc)) tabRenderOrder.push(doc);
+        if (!tabMountKeys.has(doc)) tabMountKeys.set(doc, nextDocumentId());
     }
     for (const item of [...tabRenderOrder]) {
         if (!openDocs.includes(item)) {
             tabRenderOrder.splice(tabRenderOrder.indexOf(item), 1);
             tabStates.delete(item);
+            tabMountKeys.delete(item);
         }
     }
 
@@ -241,8 +262,9 @@ export default function ApplicationFrame({
 
     const requestClose = async (id: string) => {
         try {
-            await tabStates.get(id)?.flush();
-            closeDocument(id);
+            const state = tabStates.get(id);
+            await state?.flush();
+            closeDocument(state?.workId() ?? id, id);
         } catch (error) {
             await showAlert(
                 `The tab stays open because its latest edits could not be saved. Retry saving or download the work.\n${String(
@@ -254,7 +276,9 @@ export default function ApplicationFrame({
     };
 
     if (virtualOpenDoc && !virtualIds.has(virtualOpenDoc)) {
-        virtualIds.set(virtualOpenDoc, nextDocumentId());
+        const id = nextDocumentId();
+        virtualIds.set(virtualOpenDoc, id);
+        virtualMountKey.current = id;
     }
 
     // ------------------
@@ -376,8 +400,9 @@ export default function ApplicationFrame({
                                     const closing = virtualOpenDoc!;
                                     const id = virtualIds.get(closing)!;
                                     try {
-                                        await tabStates.get(id)?.flush();
-                                        await storage.removeOpenDocument(id);
+                                        const state = tabStates.get(id);
+                                        await state?.flush();
+                                        await storage.removeOpenDocument(state?.workId() ?? id);
                                     } catch (error) {
                                         await showAlert(
                                             `The tab stays open because its latest edits could not be saved. Download the work or retry saving.\n${String(
@@ -391,10 +416,14 @@ export default function ApplicationFrame({
                                         current === closing ? null : current
                                     );
                                     // A successful flush can realize a virtual work while this close awaits it.
-                                    setOpenDocs((current) => current.filter((doc) => doc !== id));
+                                    const savedId = virtualIds.get(closing) ?? id;
+                                    setOpenDocs((current) =>
+                                        current.filter((doc) => doc !== savedId)
+                                    );
                                     setCurrentTab((current) =>
-                                        current === null || current === id
-                                            ? openDocs.filter((doc) => doc !== id).at(-1) ?? null
+                                        current === null || current === savedId
+                                            ? openDocs.filter((doc) => doc !== savedId).at(-1) ??
+                                              null
                                             : current
                                     );
                                     if (!openDocs.length) setSidebarOpen(true);
@@ -437,19 +466,21 @@ export default function ApplicationFrame({
                                 .concat(virtualOpenDoc ? [null] : [])
                                 .map((tab) => (
                                     <ApplicationTab
-                                        key={tab || virtualIds.get(virtualOpenDoc!)!}
+                                        key={
+                                            tab
+                                                ? tabMountKeys.get(tab)
+                                                : virtualMountKey.current ?? undefined
+                                        }
                                         documentId={tab || undefined}
                                         virtual={tab ? undefined : virtualOpenDoc || undefined}
                                         realizeVirtual={tab ? undefined : realizeVirtual}
+                                        onFork={onFork}
                                         initWithoutRender={shouldStartWithoutRender}
                                         isForeground={currentTab === tab}
                                         view={view}
                                         isMemoryStorage={!!isMemoryStorage}
                                         onUpdate={(state) => {
-                                            tabStates.set(
-                                                tab || virtualIds.get(virtualOpenDoc!)!,
-                                                state
-                                            );
+                                            tabStates.set(state.workId(), state);
                                             setRenderTrigger(Math.random());
                                         }}
                                     />
@@ -826,37 +857,28 @@ function useDocument(documentId?: string, virtual?: Document): [boolean, any, Do
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<any>(null);
     const [document, setDocument] = useState<Document | null>(null);
-    const [loadedDocId, setLoadedDocId] = useState<string | null>(null);
-
     useEffect(() => {
+        // A tab's mount key changes when a different work opens, but not when its
+        // live work is first saved or forked to a conflict copy. Keep its editor.
+        if (document) return;
+        let cancelled = false;
         setLoading(true);
-        if (virtual) {
-            setLoadedDocId(virtualIds.get(virtual) ?? null);
-            virtual.ensureSharedStyles().finally(() => {
-                setDocument(virtual);
-                setLoading(false);
+        void (async () => {
+            const doc = virtual ?? (documentId ? await storage.getDocument(documentId) : null);
+            if (!doc) throw new Error('This work was not found in browser storage.');
+            await doc.ensureSharedStyles();
+            if (!cancelled) setDocument(doc);
+        })()
+            .catch((err) => {
+                if (!cancelled) setError(err);
+            })
+            .finally(() => {
+                if (!cancelled) setLoading(false);
             });
-        } else if (documentId) {
-            if (loadedDocId === documentId) {
-                setLoading(false);
-                return;
-            }
-
-            storage
-                .getDocument(documentId)
-                .then(async (doc) => {
-                    await doc?.ensureSharedStyles();
-                    setLoadedDocId(documentId);
-                    setDocument(doc);
-                    setLoading(false);
-                })
-                .catch((err) => {
-                    console.error('error loading document ' + documentId, err);
-                    setError(err);
-                    setLoading(false);
-                });
-        }
-    }, [documentId, virtual]);
+        return () => {
+            cancelled = true;
+        };
+    }, [documentId, virtual, storage]);
 
     return [loading, error, document];
 }
@@ -864,6 +886,7 @@ function useDocument(documentId?: string, virtual?: Document): [boolean, any, Do
 function ApplicationTab({
     documentId,
     realizeVirtual,
+    onFork,
     virtual,
     isForeground,
     initWithoutRender,
@@ -873,6 +896,7 @@ function ApplicationTab({
 }: {
     documentId?: string;
     realizeVirtual?: (doc: Document) => void;
+    onFork(previousId: string, copyId: string): void;
     virtual?: Document;
     isForeground: boolean;
     initWithoutRender: boolean;
@@ -893,6 +917,8 @@ function ApplicationTab({
     activeRef.current = isForeground;
     const realizeRef = useRef(realizeVirtual);
     realizeRef.current = realizeVirtual;
+    const onForkRef = useRef(onFork);
+    onForkRef.current = onFork;
     const [controller, setController] = useState<SaveController | null>(null);
     const controllerRef = useRef<SaveController | null>(null);
     const [saveState, setSaveState] = useState<SaveState | null>(null);
@@ -909,6 +935,7 @@ function ApplicationTab({
                 window.document.hasFocus(),
             onState: setSaveState,
             onSaved: () => realizeRef.current?.(document),
+            onCopy: (previousId, copyId) => onForkRef.current(previousId, copyId),
         });
         setController(writer);
         controllerRef.current = writer;
@@ -920,8 +947,12 @@ function ApplicationTab({
         };
         const beforeUnload = (event: BeforeUnloadEvent) => {
             boundary();
-            if (writer.state.status !== 'saved' && writer.state.status !== 'unsaved') {
+            if (
+                writer.state.status !== 'unsaved' &&
+                (isMemoryStorage || writer.state.status !== 'saved')
+            ) {
                 event.preventDefault();
+                event.returnValue = '';
             }
         };
         window.document.addEventListener('visibilitychange', boundary);
@@ -935,7 +966,7 @@ function ApplicationTab({
             window.removeEventListener('beforeunload', beforeUnload);
             writer.dispose();
         };
-    }, [document, documentId, storage]);
+    }, [document, storage, isMemoryStorage]);
     useEffect(() => {
         if (!isForeground && controller) {
             controller.tick();
@@ -953,6 +984,7 @@ function ApplicationTab({
             redo: () => document.redo(),
             save: () => document,
             flush: () => controllerRef.current?.flush() ?? Promise.resolve(),
+            workId: () => controllerRef.current?.workId ?? documentId ?? virtualIds.get(document)!,
             title: document.title,
             saveState,
             openHistory: () => setHistoryOpen(true),
@@ -992,7 +1024,9 @@ function ApplicationTab({
             <div
                 className={
                     'i-contents' +
-                    (saveState?.error || saveState?.recoveryError ? ' has-save-banner' : '')
+                    (saveState?.error || saveState?.recoveryError || saveState?.conflict
+                        ? ' has-save-banner'
+                        : '')
                 }
             >
                 {document && controller && saveState && (
