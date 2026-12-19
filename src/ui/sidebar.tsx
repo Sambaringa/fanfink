@@ -37,12 +37,7 @@ export function ApplicationSidebar({
         <div className="application-sidebar">
             <div className="i-header">
                 <div className="i-title-line">
-                    <h1 className="i-title">
-                        <span aria-hidden="true">
-                            <SidebarIcon />
-                        </span>
-                        Works and settings
-                    </h1>
+                    <h1 className="i-title">fanf.ink</h1>
                     <a
                         className="i-source"
                         href={sourceLink}
@@ -60,6 +55,12 @@ export function ApplicationSidebar({
                         rev. {gitCommitHash}
                     </span>
                 </p>
+                <h2 className="i-panel-title">
+                    <span aria-hidden="true">
+                        <SidebarIcon />
+                    </span>
+                    Works and settings
+                </h2>
             </div>
             <div className="i-section i-files">
                 <Files

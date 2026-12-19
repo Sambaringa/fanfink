@@ -40,25 +40,31 @@
         color: rgb(var(--P-color-fg));
 
         > .i-title {
-            display: flex;
-            align-items: center;
-            gap: 0.3em;
             margin: 0;
-            font-size: 1.25em;
-
-            > span {
-                flex: none;
-                display: inline-flex;
-            }
-
-            svg {
-                width: 1.3em;
-                height: 1.3em;
-            }
+            font-size: 1.4em;
         }
 
         & a {
             color: inherit;
+        }
+    }
+
+    > .i-panel-title {
+        display: flex;
+        align-items: center;
+        gap: 0.35em;
+        margin: 0.6em 0 0;
+        font-size: 1.05em;
+        color: rgb(var(--P-color-fg));
+
+        > span {
+            flex: none;
+            display: inline-flex;
+        }
+
+        svg {
+            width: 1.35em;
+            height: 1.35em;
         }
     }
 

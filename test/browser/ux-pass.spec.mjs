@@ -117,7 +117,12 @@ test.describe('phone', () => {
         await page.keyboard.press('Enter');
         await expect(sidebarToggle).toHaveAttribute('aria-expanded', 'true');
         await expect(sidebarToggle).toBeFocused();
-        await expect(sidebar.getByRole('heading', { name: 'Works and settings' })).toBeVisible();
+        await expect(
+            sidebar.getByRole('heading', { name: 'fanf.ink', exact: true, level: 1 })
+        ).toBeVisible();
+        await expect(
+            sidebar.getByRole('heading', { name: 'Works and settings', level: 2 })
+        ).toBeVisible();
         await expect(sidebar.getByText('Settings', { exact: true })).toBeVisible();
         expect((await sidebar.boundingBox()).width).toBe(320);
         await expect(editor(page)).toBeHidden();
@@ -426,7 +431,13 @@ test('desktop: editing, import and recovery controls remain in the toolbar', asy
     await expect(editorMode).toHaveAccessibleDescription('Nodes');
     await editorMode.click();
     await expect(editorMode).toHaveAccessibleDescription('Simple');
-    await expect(page.getByRole('heading', { name: 'Works and settings' })).toBeVisible();
+    const sidebar = page.getByRole('complementary', { name: 'Works and settings' });
+    await expect(
+        sidebar.getByRole('heading', { name: 'fanf.ink', exact: true, level: 1 })
+    ).toBeVisible();
+    await expect(
+        sidebar.getByRole('heading', { name: 'Works and settings', level: 2 })
+    ).toBeVisible();
     await expect(top.getByRole('button', { name: 'More work actions', exact: true })).toBeHidden();
     await expect(page.getByRole('button', { name: 'Export', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Panel', exact: true }).click();
