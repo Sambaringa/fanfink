@@ -25,6 +25,7 @@ export function CompactChapterPicker(props: PickerProps) {
         <CompactPopover
             label={label}
             value={partName(label, selected, document.parts.indexOf(selected))}
+            create={{ name: label.toLowerCase(), run: props.onNew }}
         >
             {(close) => <PickerContents {...props} close={close} />}
         </CompactPopover>
@@ -35,7 +36,6 @@ function PickerContents({
     document,
     label,
     selected,
-    onNew,
     onSelect,
     onPartChange,
     onOpenModule,
@@ -126,9 +126,6 @@ function PickerContents({
 
     return (
         <>
-            <CompactChoice className="compact-choice is-primary" onClick={() => close(onNew)}>
-                {'New ' + label.toLowerCase()}
-            </CompactChoice>
             {document.parts.map((part, index) => (
                 <div className="i-action-row" key={part.id}>
                     <CompactChoice

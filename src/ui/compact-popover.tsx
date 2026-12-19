@@ -12,6 +12,7 @@ export function CompactPopover({
     ellipsis,
     caption,
     notice,
+    create,
     children,
 }: {
     label: string;
@@ -20,6 +21,7 @@ export function CompactPopover({
     ellipsis?: boolean;
     caption?: ReactNode;
     notice?: string;
+    create?: { name: string; run(): void };
     children(close: Close): ReactNode;
 }) {
     const anchor = useRef<HTMLButtonElement>(null);
@@ -79,7 +81,20 @@ export function CompactPopover({
                 onClose={() => close()}
             >
                 <div className="compact-popup">
-                    <h2>{label}</h2>
+                    {create ? (
+                        <header className="i-popup-heading">
+                            <h2>{label}</h2>
+                            <CompactChoice
+                                className="compact-choice is-primary i-popup-new"
+                                aria-label={'+ New ' + create.name}
+                                onClick={() => close(create.run)}
+                            >
+                                + New
+                            </CompactChoice>
+                        </header>
+                    ) : (
+                        <h2>{label}</h2>
+                    )}
                     {children(close)}
                 </div>
             </DirPopover>

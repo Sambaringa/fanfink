@@ -708,6 +708,7 @@ function MobileDraftTools({
         <div className="compact-draft-tools">
             <CompactPopover
                 label="Draft tabs"
+                create={{ name: 'draft', run: onNew }}
                 value={tabs.find((entry) => entry.active)?.title ?? 'No draft open'}
                 caption={
                     tab?.saveState && <SaveCaption state={tab.saveState} memoryOnly={memoryOnly} />
@@ -715,12 +716,6 @@ function MobileDraftTools({
             >
                 {(close) => (
                     <>
-                        <CompactChoice
-                            className="compact-choice is-primary"
-                            onClick={() => close(onNew)}
-                        >
-                            New draft
-                        </CompactChoice>
                         {tabs.map((entry) => (
                             <div className="i-action-row" key={entry.id ?? 'virtual'}>
                                 <CompactChoice

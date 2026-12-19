@@ -43,6 +43,29 @@ const toolbar = (page) => page.locator('.application-frame > .i-toolbar');
 const active = (page) => page.locator('.application-tab.is-foreground');
 const editor = (page) => active(page).locator('.i-post-preview .tiptap.ProseMirror').first();
 
+async function creationInHeader(dialog, kind) {
+    const button = dialog.getByRole('button', { name: '+ New ' + kind, exact: true });
+    await expect(button).toHaveText('+ New');
+    await expect(dialog.getByText('+ New', { exact: true })).toHaveCount(1);
+    expect(
+        await button.evaluate((node) => {
+            const header = node.closest('.i-popup-heading');
+            const heading = header?.querySelector('h2');
+            if (!heading) return false;
+            return (
+                node.offsetLeft > heading.offsetLeft &&
+                Math.abs(
+                    node.offsetTop +
+                        node.offsetHeight / 2 -
+                        heading.offsetTop -
+                        heading.offsetHeight / 2
+                ) <= 1
+            );
+        })
+    ).toBe(true);
+    return button;
+}
+
 test.describe('phone', () => {
     test.use({ hasTouch: true });
 
@@ -51,7 +74,7 @@ test.describe('phone', () => {
         browserName,
     }) => {
         test.skip(browserName !== 'chromium', 'This test uses Android-style touch emulation.');
-        await page.setViewportSize({ width: 360, height: 800 });
+        await page.setViewportSize({ width: 320, height: 800 });
         await page.goto(origin);
         await page.getByRole('button', { name: /^Simple Each chapter/ }).tap();
 
@@ -70,13 +93,13 @@ test.describe('phone', () => {
         // Keyboard entry starts at New draft, Escape dismisses and returns focus.
         await tabs.focus();
         await page.keyboard.press('Enter');
-        await expect(tabsDialog.getByRole('button').first()).toHaveText('New draft');
-        await expect(tabsDialog.getByRole('button').first()).toBeFocused();
+        const newDraft = await creationInHeader(tabsDialog, 'draft');
+        await expect(newDraft).toBeFocused();
         await page.keyboard.press('Escape');
         await expect(tabsDialog).toBeHidden();
         await expect(tabs).toBeFocused();
         await tabs.tap();
-        await tabsDialog.getByRole('button', { name: 'New draft' }).tap();
+        await newDraft.tap();
 
         // Keep the first autosave from moving the cursor out of the inline editor.
         await editor(page).tap();
@@ -90,7 +113,7 @@ test.describe('phone', () => {
         await view.focus();
 
         await chapters.tap();
-        await chaptersDialog.getByRole('button', { name: 'New chapter' }).tap();
+        await (await creationInHeader(chaptersDialog, 'chapter')).tap();
         await expect(chapters).toHaveAccessibleName('Chapter: Chapter 2');
         await expect(active(page).locator('.chapter.preface .eo3-chrome-dead-link')).toHaveText(
             'Chapter 2'
@@ -244,7 +267,7 @@ test.describe('phone', () => {
         await checkRows();
 
         await chapter.tap();
-        await chapters.getByRole('button', { name: 'New chapter' }).tap();
+        await (await creationInHeader(chapters, 'chapter')).tap();
         await expect(chapter).toHaveAccessibleName('Chapter: Chapter 2');
         const repeatedTitle = 'A repeated chapter title that is deliberately long for this phone';
         const rename = (title) =>
@@ -259,6 +282,9 @@ test.describe('phone', () => {
         await page.setViewportSize({ width: 320, height: 760 });
         await chapter.tap();
         await action(2).tap();
+        await expect(
+            chapters.getByRole('button', { name: '+ New chapter', exact: true })
+        ).toBeHidden();
         await rename(repeatedTitle);
         await back.tap();
         await expect(action(2, repeatedTitle)).toBeFocused();
@@ -323,7 +349,7 @@ test.describe('phone', () => {
         await expect(work.locator('.parts-list .i-parts')).toHaveCount(0);
         await checkRows();
         await chapter.tap();
-        await chapters.getByRole('button', { name: 'New chapter' }).tap();
+        await (await creationInHeader(chapters, 'chapter')).tap();
         await expect(chapter).toHaveAccessibleName('Chapter: Chapter 3');
         await chapter.tap();
         await chapters
