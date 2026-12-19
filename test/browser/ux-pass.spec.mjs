@@ -39,9 +39,9 @@ test.afterAll(async () => {
     await new Promise((resolve) => server.close(resolve));
 });
 
-const toolbar = (page) => page.getByRole('toolbar');
+const toolbar = (page) => page.locator('.application-frame > .i-toolbar');
 const active = (page) => page.locator('.application-tab.is-foreground');
-const editor = (page) => active(page).locator('.tiptap.ProseMirror').first();
+const editor = (page) => active(page).locator('.i-post-preview .tiptap.ProseMirror').first();
 
 test.describe('phone', () => {
     test.use({ hasTouch: true });
@@ -111,14 +111,13 @@ test.describe('phone', () => {
         await top.getByRole('button', { name: 'More' }).tap();
         await tools.getByRole('radio', { name: 'simple' }).tap();
 
-        // Close the remaining example and the saved test draft, then reopen from the local library.
+        // Close the test draft, then reopen it from the local library.
         const openDrafts = top.getByRole('tablist', { name: 'Open drafts' });
-        await openDrafts.getByRole('button', { name: /^close tab "Welcome/ }).tap();
-        await openDrafts.getByRole('button', { name: 'close tab "Untitled"' }).tap();
+        await openDrafts.getByRole('button', { name: /^close tab / }).tap();
         await expect(page.getByRole('heading', { name: 'No draft open' })).toBeVisible();
         await page.getByRole('button', { name: 'Open saved drafts' }).tap();
         const library = page.getByRole('group', { name: 'Local Documents' });
-        await library.getByRole('button', { name: /Untitled/ }).tap();
+        await library.getByRole('button', { name: /untitled/i }).tap();
         await expect(editor(page)).toContainText('Touch draft proof still writing');
 
         const opening = page.waitForEvent('filechooser');
