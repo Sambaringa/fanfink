@@ -10,6 +10,7 @@ export function CompactPopover({
     value,
     buttonText,
     ellipsis,
+    actionList,
     caption,
     notice,
     create,
@@ -19,6 +20,7 @@ export function CompactPopover({
     value?: string;
     buttonText?: string;
     ellipsis?: boolean;
+    actionList?: boolean;
     caption?: ReactNode;
     notice?: string;
     create?: { name: string; run(): void };
@@ -80,7 +82,7 @@ export function CompactPopover({
                 label={label}
                 onClose={() => close()}
             >
-                <div className="compact-popup">
+                <div className={'compact-popup' + (actionList ? ' is-action-list' : '')}>
                     {create ? (
                         <header className="i-popup-heading">
                             <h2>{label}</h2>

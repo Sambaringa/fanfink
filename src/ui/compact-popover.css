@@ -215,3 +215,72 @@
         min-height: var(--P-compact-popup-row);
     }
 }
+
+/* The More menus are lists; the work, view and chapter pickers still use distinct controls. */
+.compact-popup:is(.is-action-list, :has(> .i-part-action-items)) {
+    --P-popup-list-inset: 0.8rem;
+    --P-popup-list-divider: color-mix(in srgb, var(--P-separator) 65%, transparent);
+    gap: 0;
+    padding: 0;
+
+    > h2,
+    > .i-popup-heading {
+        margin: 0;
+        padding: 0.55rem var(--P-popup-list-inset) 0.45rem;
+    }
+
+    :is(.compact-choice:not(.i-popup-new), .i-toolbar-button, .editor-view-switch, .uikit-select
+            > select) {
+        margin: 0;
+        padding-inline: var(--P-popup-list-inset);
+        border: 0;
+        border-block-start: 1px solid var(--P-popup-list-divider);
+        border-radius: 0;
+        background: none;
+
+        &:focus-visible {
+            outline: 2px solid rgb(var(--P-color-accent));
+            outline-offset: -2px;
+            box-shadow: none;
+        }
+
+        &:not(:disabled):active,
+        &[aria-current='true'] {
+            background: rgb(var(--P-color-accent) / 0.14);
+        }
+
+        @media (hover: hover) {
+            &:not(:disabled):hover {
+                background: rgb(var(--P-color-fg) / 0.07);
+            }
+        }
+    }
+
+    .compact-choice.is-primary:not(.i-popup-new) {
+        font-weight: 650;
+    }
+
+    .uikit-select > select {
+        padding-inline-end: 2rem;
+    }
+
+    > p {
+        margin: 0;
+        padding: 0.35rem var(--P-popup-list-inset);
+        border-block-start: 1px solid var(--P-popup-list-divider);
+        font-size: 0.85rem;
+    }
+
+    > .i-part-action-items {
+        gap: 0;
+
+        > h3 {
+            margin: 0;
+            padding: 0.35rem var(--P-popup-list-inset) 0;
+        }
+
+        > label {
+            padding: 0.25rem var(--P-popup-list-inset) 0.65rem;
+        }
+    }
+}

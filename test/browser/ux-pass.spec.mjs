@@ -67,6 +67,33 @@ async function creationInHeader(dialog, kind) {
     return button;
 }
 
+async function expectActionList(dialog, section) {
+    const rows = await dialog.locator('.compact-popup').evaluate((popup, selector) => {
+        const list = selector ? popup.querySelector(selector) : popup;
+        const outer = list.getBoundingClientRect();
+        return [...list.children]
+            .filter((row) => row.offsetHeight && !row.matches('header, h2'))
+            .map((row) => {
+                const rect = row.getBoundingClientRect();
+                const option = row.matches('button') ? row : row.querySelector('select');
+                return {
+                    top: rect.top,
+                    bottom: rect.bottom,
+                    leftInset: rect.left - outer.left,
+                    rightInset: outer.right - rect.right,
+                    radius: option ? getComputedStyle(option).borderRadius : null,
+                };
+            });
+    }, section ?? null);
+    expect(rows.length).toBeGreaterThanOrEqual(3);
+    rows.forEach((row, index) => {
+        expect(Math.abs(row.leftInset)).toBeLessThan(1);
+        expect(Math.abs(row.rightInset)).toBeLessThan(1);
+        if (index > 0) expect(Math.abs(row.top - rows[index - 1].bottom)).toBeLessThan(1);
+        if (row.radius !== null) expect(row.radius).toBe('0px');
+    });
+}
+
 test.describe('phone', () => {
     test.use({ hasTouch: true });
 
@@ -103,6 +130,11 @@ test.describe('phone', () => {
         await page.keyboard.press('Escape');
         await expect(tabsDialog).toBeHidden();
         await expect(tabs).toBeFocused();
+        await more.tap();
+        await expectActionList(moreDialog);
+        await expect(moreDialog.getByRole('button', { name: 'Undo' })).toBeDisabled();
+        await page.keyboard.press('Escape');
+        await expect(more).toBeFocused();
         await tabs.tap();
         await newDraft.tap();
 
@@ -185,7 +217,9 @@ test.describe('phone', () => {
         await expect(editor(page)).toContainText('Touch draft proof still writing');
 
         await view.tap();
-        await viewDialog.getByRole('button', { name: 'Sections', exact: true }).tap();
+        const sections = viewDialog.getByRole('button', { name: 'Sections', exact: true });
+        await expect(sections).not.toHaveCSS('border-radius', '0px');
+        await sections.tap();
         await expect(view).toHaveAccessibleName('View: Sections');
         await view.tap();
         await viewDialog.getByRole('button', { name: 'Preview', exact: true }).tap();
@@ -193,6 +227,7 @@ test.describe('phone', () => {
 
         // Preview controls are separate from draft controls, and Export hands off focus.
         await previewOptions.tap();
+        await expectActionList(previewDialog);
         await expect(
             previewDialog.getByRole('combobox', { name: 'Site to preview for' })
         ).toBeVisible();
@@ -214,6 +249,7 @@ test.describe('phone', () => {
             .toContain('Touch draft proof still writing');
 
         await more.tap();
+        await expectActionList(moreDialog);
         await expect(moreDialog.getByRole('button', { name: /Works and settings/ })).toHaveCount(0);
         expect(
             await moreDialog
@@ -337,6 +373,8 @@ test.describe('phone', () => {
         await expect(
             chapters.getByRole('button', { name: '+ New chapter', exact: true })
         ).toBeHidden();
+        await expectActionList(chapters, '.i-part-action-items');
+        await expect(chapters.getByRole('button', { name: 'Move down' })).toBeDisabled();
         await rename(repeatedTitle);
         await back.tap();
         await expect(action(2, repeatedTitle)).toBeFocused();

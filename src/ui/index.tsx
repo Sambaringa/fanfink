@@ -758,7 +758,7 @@ function MobileWorkTools({
                     </>
                 )}
             </CompactPopover>
-            <CompactPopover label="More work actions" buttonText="More">
+            <CompactPopover label="More work actions" buttonText="More" actionList>
                 {(close) => (
                     <>
                         <LoadButton

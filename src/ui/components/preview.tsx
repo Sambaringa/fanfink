@@ -385,6 +385,7 @@ export function Preview({
                       <CompactPopover
                           label="Preview options"
                           ellipsis
+                          actionList
                           notice={staleMessage ? 'out of date' : undefined}
                       >
                           {(close) => (
