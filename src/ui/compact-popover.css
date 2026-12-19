@@ -136,7 +136,8 @@
         border-color: rgb(var(--P-color-accent) / 0.55);
     }
 
-    .editor-view-switch button {
+    .editor-view-switch button,
+    .uikit-select > select {
         min-height: 44px;
     }
 }

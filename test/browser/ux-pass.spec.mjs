@@ -92,6 +92,9 @@ test.describe('phone', () => {
         await chapters.tap();
         await chaptersDialog.getByRole('button', { name: 'New chapter' }).tap();
         await expect(chapters).toHaveAccessibleName('Chapter: Chapter 2');
+        await expect(active(page).locator('.chapter.preface .eo3-chrome-dead-link')).toHaveText(
+            'Chapter 2'
+        );
         const chapterTitle = 'Another deliberately long chapter name to exercise truncation';
         await active(page).getByRole('textbox', { name: 'Chapter title' }).fill(chapterTitle);
         await view.focus();

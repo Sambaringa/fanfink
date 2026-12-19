@@ -6,7 +6,7 @@ sharedStyles = 1
 plugin = "source.text"
 title = "Chapter text"
 data.contents = '''
-<p>This page is a live Archive of Our Own preview — click anywhere to start typing, or press <strong>new</strong> in the toolbar for a blank chapter. Select any text to open the floating formatting bar, and click its chevron to expand all formatting controls.</p>
+<p>This page is a live Archive of Our Own preview. Tap the text to edit, or choose <strong>New draft</strong> from the draft menu on a phone (<strong>new</strong> in the desktop toolbar) for a blank chapter. Select any text to open the floating formatting bar, and tap its chevron to expand all formatting controls.</p>
 
 <h3>Try styles right on the page</h3>
 

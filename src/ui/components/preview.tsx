@@ -124,6 +124,19 @@ export function Preview({
                     <DataPreview data={data} />
                 </div>
             );
+        } else if (compact && work && !work.parts.some((part) => part.id === shownPart.id)) {
+            // An older render may not include the chapter just created from the toolbar.
+            // Do not expose the fallback chapter's editable title or export under the new selection.
+            contents = (
+                <div className="i-preview-click-to-render">
+                    <p className="i-description">
+                        {render.live
+                            ? 'Loading the selected chapter…'
+                            : 'Update the preview to see the selected chapter.'}
+                    </p>
+                    {!render.live && <button onClick={onRender}>Update preview</button>}
+                </div>
+            );
         } else if (
             work &&
             siteTargetPlugin &&
