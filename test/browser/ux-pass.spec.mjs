@@ -585,9 +585,9 @@ test('desktop: work-wide preview toolbar keeps its order and manual update slot'
                 controls,
             };
         });
-    const checkFit = async (oneRow) => {
+    const checkFit = async (oneRow, controlCount = 8) => {
         const result = await bounds();
-        expect(result.controls).toHaveLength(8);
+        expect(result.controls).toHaveLength(controlCount);
         expect(result.scroll).toBeLessThanOrEqual(result.width);
         for (const [index, rect] of result.controls.entries()) {
             expect(rect.x).toBeGreaterThanOrEqual(result.left - 1);
@@ -616,8 +616,8 @@ test('desktop: work-wide preview toolbar keeps its order and manual update slot'
     ).toEqual([
         'Edit sections',
         'Chapter to preview',
-        'Export',
         '+ Chapter',
+        'Export',
         'What to preview',
         'Site to preview for',
         'Live update',
@@ -644,6 +644,12 @@ test('desktop: work-wide preview toolbar keeps its order and manual update slot'
     await expect(secondChapter).toHaveText('Chapter 2');
     await expect(chapters).toHaveValue(await secondChapter.getAttribute('value'));
     await expect(chapters).toBeEnabled();
+    await expect(exportButton).toBeEnabled();
+    await sections.focus();
+    for (const control of [chapters, add, exportButton, output]) {
+        await page.keyboard.press('Tab');
+        await expect(control).toBeFocused();
+    }
     await expect(page.getByRole('textbox', { name: 'Chapter title', exact: true })).toBeVisible();
     const longTitle =
         'This is a deliberately long chapter title that should not widen the toolbar or move the right group';
@@ -693,11 +699,15 @@ test('desktop: work-wide preview toolbar keeps its order and manual update slot'
     await expect(sections).toBeEnabled();
 
     await toolbar(page).getByRole('switch', { name: 'Editor mode: Nodes' }).click();
-    await expect(sections).toBeVisible();
-    await expect(sections).toBeDisabled();
+    await expect(sections).toHaveCount(0);
+    await expect(bar.locator('.panel-toggle-button')).toHaveCount(0);
     await expect(chapters).toBeEnabled();
     await expect(add).toBeEnabled();
-    await checkFit(true);
+    await expect(bar.locator('.preview-actions > :first-child select')).toHaveAttribute(
+        'aria-label',
+        'Chapter to preview'
+    );
+    await checkFit(true, 7);
 });
 
 test('desktop: the label-free mode switch works with keyboard and keeps the mobile label', async ({
@@ -707,10 +717,12 @@ test('desktop: the label-free mode switch works with keyboard and keeps the mobi
     await page.getByRole('button', { name: /^Nodes Wire modules/ }).click();
     const top = toolbar(page);
     const desktopSwitch = top.getByRole('switch', { name: 'Editor mode: Nodes' });
+    const sections = page.getByRole('button', { name: 'Edit sections', exact: true });
     const previewMode = page
         .getByRole('combobox', { name: 'What to preview' })
         .locator('option:checked');
     await expect(previewMode).toHaveText('Site preview');
+    await expect(sections).toHaveCount(0);
     await expect(desktopSwitch).toHaveText('Nodes');
     await expect(desktopSwitch).toBeChecked();
     await desktopSwitch.focus();
@@ -720,10 +732,12 @@ test('desktop: the label-free mode switch works with keyboard and keeps the mobi
     await expect(desktopSwitch).toHaveAccessibleDescription('Simple');
     await expect(desktopSwitch).not.toBeChecked();
     await expect(previewMode).toHaveText('Preview');
+    await expect(sections).toBeEnabled();
     await page.keyboard.press('Enter');
     await expect(desktopSwitch).toBeFocused();
     await expect(desktopSwitch).toHaveText('Nodes');
     await expect(previewMode).toHaveText('Site preview');
+    await expect(sections).toHaveCount(0);
 
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(desktopSwitch).toHaveCount(0);

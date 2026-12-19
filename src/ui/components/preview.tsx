@@ -438,28 +438,28 @@ export function Preview({
                   <div className="preview-header" role="group" aria-label="Preview controls">
                       <div className="preview-config">
                           <div className="preview-actions">
-                              <button
-                                  type="button"
-                                  className={
-                                      'panel-toggle-button' +
-                                      (panelOpen && onTogglePanel ? ' is-open' : '')
-                                  }
-                                  aria-pressed={onTogglePanel ? panelOpen : undefined}
-                                  disabled={!canToggleSections}
-                                  title={
-                                      !onTogglePanel
-                                          ? 'The module editor is already available in Nodes mode'
-                                          : !canToggleSections
-                                          ? 'This site uses the Sections panel for editing'
-                                          : panelOpen
-                                          ? 'Hide editing sections'
-                                          : 'Show editing sections'
-                                  }
-                                  onClick={onTogglePanel}
-                              >
-                                  <EditIcon />
-                                  <span>Edit sections</span>
-                              </button>
+                              {isSimpleView && (
+                                  <button
+                                      type="button"
+                                      className={
+                                          'panel-toggle-button' +
+                                          (panelOpen && onTogglePanel ? ' is-open' : '')
+                                      }
+                                      aria-pressed={onTogglePanel ? panelOpen : undefined}
+                                      disabled={!canToggleSections}
+                                      title={
+                                          !canToggleSections
+                                              ? 'This site uses the Sections panel for editing'
+                                              : panelOpen
+                                              ? 'Hide editing sections'
+                                              : 'Show editing sections'
+                                      }
+                                      onClick={onTogglePanel}
+                                  >
+                                      <EditIcon />
+                                      <span>Edit sections</span>
+                                  </button>
+                              )}
                               <Select
                                   className="part-select"
                                   wrapperClassName="part-select-wrap"
@@ -481,14 +481,6 @@ export function Preview({
                               </Select>
                               <button
                                   type="button"
-                                  className="preview-export"
-                                  disabled={!exportAvailable || !!render.target}
-                                  onClick={jumpToExport}
-                              >
-                                  Export
-                              </button>
-                              <button
-                                  type="button"
                                   className="add-part-button"
                                   aria-label={`+ ${partLabel}`}
                                   title={`Add a new ${partLabel.toLowerCase()}`}
@@ -496,6 +488,14 @@ export function Preview({
                               >
                                   <PlusIcon />
                                   <span>{partLabel}</span>
+                              </button>
+                              <button
+                                  type="button"
+                                  className="preview-export"
+                                  disabled={!exportAvailable || !!render.target}
+                                  onClick={jumpToExport}
+                              >
+                                  Export
                               </button>
                           </div>
                           <div className="preview-controls">
