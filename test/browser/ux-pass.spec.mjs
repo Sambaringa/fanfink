@@ -78,6 +78,7 @@ async function expectActionList(dialog, section) {
                 const option = row.matches('button') ? row : row.querySelector('select');
                 return {
                     top: rect.top,
+                    topInset: rect.top - outer.top,
                     bottom: rect.bottom,
                     leftInset: rect.left - outer.left,
                     rightInset: outer.right - rect.right,
@@ -86,6 +87,8 @@ async function expectActionList(dialog, section) {
             });
     }, section ?? null);
     expect(rows.length).toBeGreaterThanOrEqual(3);
+    expect(Math.abs(rows[0].topInset)).toBeLessThan(1);
+    if (!section) await expect(dialog.getByRole('heading')).toHaveCount(0);
     rows.forEach((row, index) => {
         expect(Math.abs(row.leftInset)).toBeLessThan(1);
         expect(Math.abs(row.rightInset)).toBeLessThan(1);
@@ -130,8 +133,10 @@ test.describe('phone', () => {
         await page.keyboard.press('Escape');
         await expect(tabsDialog).toBeHidden();
         await expect(tabs).toBeFocused();
-        await more.tap();
+        await more.focus();
+        await page.keyboard.press('Enter');
         await expectActionList(moreDialog);
+        await expect(moreDialog.getByRole('button', { name: 'Import a file' })).toBeFocused();
         await expect(moreDialog.getByRole('button', { name: 'Undo' })).toBeDisabled();
         await page.keyboard.press('Escape');
         await expect(more).toBeFocused();
@@ -226,8 +231,16 @@ test.describe('phone', () => {
         await expect(editor(page)).toBeVisible();
 
         // Preview controls are separate from draft controls, and Export hands off focus.
-        await previewOptions.tap();
+        await previewOptions.focus();
+        await page.keyboard.press('Enter');
         await expectActionList(previewDialog);
+        await expect(
+            previewDialog.getByRole('button', { name: 'Export', exact: true })
+        ).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(previewDialog).toBeHidden();
+        await expect(previewOptions).toBeFocused();
+        await previewOptions.tap();
         await expect(
             previewDialog.getByRole('combobox', { name: 'Site to preview for' })
         ).toBeVisible();
@@ -374,6 +387,7 @@ test.describe('phone', () => {
             chapters.getByRole('button', { name: '+ New chapter', exact: true })
         ).toBeHidden();
         await expectActionList(chapters, '.i-part-action-items');
+        await expect(chapters.getByRole('heading', { name: 'Chapter', exact: true })).toBeVisible();
         await expect(chapters.getByRole('button', { name: 'Move down' })).toBeDisabled();
         await rename(repeatedTitle);
         await back.tap();

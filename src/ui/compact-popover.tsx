@@ -95,7 +95,7 @@ export function CompactPopover({
                             </CompactChoice>
                         </header>
                     ) : (
-                        <h2>{label}</h2>
+                        !actionList && <h2>{label}</h2>
                     )}
                     {children(close)}
                 </div>

@@ -256,6 +256,13 @@
         }
     }
 
+    &.is-action-list {
+        > :first-child,
+        > .uikit-select:first-child > select {
+            border-block-start: 0;
+        }
+    }
+
     .compact-choice.is-primary:not(.i-popup-new) {
         font-weight: 650;
     }
