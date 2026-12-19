@@ -100,6 +100,11 @@ test.describe('phone', () => {
         await view.focus();
         for (const width of [320, 360, 390]) {
             await page.setViewportSize({ width, height: 800 });
+            expect(
+                await view
+                    .locator('.i-value')
+                    .evaluate((label) => label.scrollWidth <= label.clientWidth)
+            ).toBe(true);
             for (const row of [
                 [tabs, more],
                 [view, chapters, previewOptions],
@@ -125,10 +130,10 @@ test.describe('phone', () => {
         await expect(editor(page)).toContainText('Touch draft proof still writing');
 
         await view.tap();
-        await viewDialog.getByRole('button', { name: 'Chapters' }).tap();
+        await viewDialog.getByRole('button', { name: 'Chapters', exact: true }).tap();
         await expect(view).toHaveAccessibleName('View: Chapters');
         await view.tap();
-        await viewDialog.getByRole('button', { name: 'Write & preview' }).tap();
+        await viewDialog.getByRole('button', { name: 'Write & preview', exact: true }).tap();
         await expect(editor(page)).toBeVisible();
 
         // Preview controls are separate from draft controls, and Export hands off focus.
@@ -156,7 +161,7 @@ test.describe('phone', () => {
         await expect(moreDialog.getByRole('button', { name: 'Version history' })).toBeEnabled();
         await moreDialog.getByRole('radio', { name: 'nodes' }).tap();
         await view.tap();
-        await viewDialog.getByRole('button', { name: 'Graph' }).tap();
+        await viewDialog.getByRole('button', { name: 'Graph', exact: true }).tap();
         await expect(view).toHaveAccessibleName('View: Graph');
         await more.tap();
         await moreDialog.getByRole('radio', { name: 'simple' }).tap();
@@ -173,12 +178,12 @@ test.describe('phone', () => {
         await expect(tabs).toHaveAccessibleName('Draft tabs: Welcome to fanf.ink');
         await tabs.tap();
         await expect(
-            tabsDialog.getByRole('button', { name: 'Welcome to fanf.ink' })
+            tabsDialog.getByRole('button', { name: 'Welcome to fanf.ink', exact: true })
         ).toHaveAttribute('aria-current', 'true');
         await tabsDialog.getByRole('button', { name: workTitle, exact: true }).tap();
         await expect(tabs).toHaveAccessibleName('Draft tabs: ' + workTitle);
         await view.tap();
-        await viewDialog.getByRole('button', { name: 'Write & preview' }).tap();
+        await viewDialog.getByRole('button', { name: 'Write & preview', exact: true }).tap();
         await expect(editor(page)).toContainText('Touch draft proof still writing');
 
         // Close both drafts without deleting the locally saved one, then open it from the library.

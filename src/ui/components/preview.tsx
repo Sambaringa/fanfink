@@ -337,7 +337,15 @@ export function Preview({
     const phoneToolbar = compact?.toolbar?.isConnected
         ? createPortal(
               <>
-                  <CompactPopover label="View" value={paneLabels[compact.pane]}>
+                  <CompactPopover
+                      label="View"
+                      value={paneLabels[compact.pane]}
+                      buttonText={
+                          compact.pane === 'preview' && paneLabels.preview === 'Write & preview'
+                              ? 'Write'
+                              : undefined
+                      }
+                  >
                       {(close) => (
                           <>
                               {(compact.graphOpen
