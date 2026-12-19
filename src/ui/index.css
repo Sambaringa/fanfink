@@ -452,10 +452,10 @@ html {
                     max-width: none;
                     border-right: 0;
                 }
+            }
 
-                & + .i-contents {
-                    display: none;
-                }
+            &.has-open-sidebar > .i-contents {
+                display: none;
             }
         }
     }

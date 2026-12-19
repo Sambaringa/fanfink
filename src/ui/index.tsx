@@ -657,7 +657,10 @@ class ContentSplit extends PureComponent<ContentSplit.Props> {
         if (this.props.sidebarOpen) this.sidebarWasEverOpen = true;
 
         return (
-            <div className="i-content-split" ref={this.node}>
+            <div
+                className={'i-content-split' + (this.props.sidebarOpen ? ' has-open-sidebar' : '')}
+                ref={this.node}
+            >
                 <aside
                     id={WORKS_SIDEBAR_ID}
                     aria-label="Works and settings"

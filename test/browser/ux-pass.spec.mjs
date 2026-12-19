@@ -119,6 +119,7 @@ test.describe('phone', () => {
         await expect(sidebarToggle).toBeFocused();
         await expect(sidebar.getByRole('heading', { name: 'Works and settings' })).toBeVisible();
         await expect(sidebar.getByText('Settings', { exact: true })).toBeVisible();
+        expect((await sidebar.boundingBox()).width).toBe(320);
         await expect(editor(page)).toBeHidden();
         await page.keyboard.press('Enter');
         await expect(sidebarToggle).toHaveAttribute('aria-expanded', 'false');
