@@ -382,7 +382,7 @@ export function VersionHistory({
                                                 await controller.restore(selected);
                                                 await controller.flush();
                                                 setMessage(
-                                                    'Restored. Your previous draft was saved as a version too, and Undo brings it back.'
+                                                    'Restored. Your previous version was saved too, and Undo brings it back.'
                                                 );
                                             })
                                         }
@@ -424,7 +424,7 @@ export function VersionHistory({
                         onClick={() =>
                             void run(async () => {
                                 const yes = await showConfirm(
-                                    'Delete every saved version of this work? Your current draft stays saved.',
+                                    'Delete every saved version of this work? Your current work stays saved.',
                                     { confirmLabel: 'Delete versions', danger: true }
                                 );
                                 if (!yes) return;

@@ -58,6 +58,10 @@ interface TabState {
 
 // we assign IDs to virtual documents ahead of time so that we can turn them into real documents later
 const virtualIds = new WeakMap<Document, string>();
+const WORKS_SIDEBAR_ID = 'works-and-settings';
+const worksSidebarLabel = (open: boolean) =>
+    open ? 'Close Works and settings' : 'Open Works and settings';
+const isCompactSidebar = () => window.matchMedia('(max-width: 700px)').matches;
 
 export default function ApplicationFrame({
     storage,
@@ -78,10 +82,9 @@ export default function ApplicationFrame({
 
     const [sidebarOpen, setSidebarOpen] = useState(window.innerWidth > 1400);
     const view = useEditorView();
-    // on phones the sidebar covers the document (see index.css), so get it out of the way
-    const overlaySidebar = () => window.matchMedia('(max-width: 700px)').matches;
-    const closeSidebarIfOverlay = () => {
-        if (overlaySidebar()) setSidebarOpen(false);
+    // On phones the sidebar and editor take turns in the content pane.
+    const closeSidebarIfCompact = () => {
+        if (isCompactSidebar()) setSidebarOpen(false);
     };
 
     // don't render if the page was loaded twice in quick succession; possibly due to a bad render
@@ -113,7 +116,7 @@ export default function ApplicationFrame({
                 : current
         );
         void storage.removeOpenDocument(id).catch(() => {});
-        if (!newOpenDocs.length && !virtualOpenDoc) setSidebarOpen(!overlaySidebar());
+        if (!newOpenDocs.length && !virtualOpenDoc) setSidebarOpen(!isCompactSidebar());
     };
 
     const realizeVirtual = (doc: Document) => {
@@ -170,7 +173,7 @@ export default function ApplicationFrame({
                 } else if (!docs.length) {
                     if (await storage.hasAnySavedDocuments()) {
                         // user has documents already
-                        setSidebarOpen(!overlaySidebar());
+                        setSidebarOpen(!isCompactSidebar());
                         setLoading(false);
                     } else {
                         // open default example
@@ -207,7 +210,7 @@ export default function ApplicationFrame({
                     setVirtualOpenDoc(null);
                     setCurrentTab(ids[ids.length - 1]);
                 }
-                closeSidebarIfOverlay();
+                closeSidebarIfCompact();
             },
             confirm: (message, title, confirmLabel) =>
                 showConfirm(message, { title, confirmLabel }),
@@ -296,7 +299,7 @@ export default function ApplicationFrame({
     const load = (doc: Document) => {
         setVirtualOpenDoc(doc);
         setCurrentTab(null);
-        closeSidebarIfOverlay();
+        closeSidebarIfCompact();
     };
     const save = (format?: string) => {
         if (!tabState) return;
@@ -329,7 +332,7 @@ export default function ApplicationFrame({
                 ? openDocs.filter((doc) => doc !== savedId).at(-1) ?? null
                 : current
         );
-        if (!openDocs.length) setSidebarOpen(!overlaySidebar());
+        if (!openDocs.length) setSidebarOpen(!isCompactSidebar());
     };
 
     const newFile = () => {
@@ -343,7 +346,7 @@ export default function ApplicationFrame({
         active: currentTab === id,
         open: () => {
             setCurrentTab(id);
-            closeSidebarIfOverlay();
+            closeSidebarIfCompact();
         },
         close: () => (id ? requestClose(id) : requestCloseVirtual()),
     }));
@@ -366,11 +369,10 @@ export default function ApplicationFrame({
                 <header className="i-toolbar" role="toolbar">
                     <div className="i-buttons">
                         <ToolbarButton
-                            aria-label={
-                                sidebarOpen ? 'Drafts: hide sidebar' : 'Drafts: show sidebar'
-                            }
+                            aria-label={worksSidebarLabel(sidebarOpen)}
                             aria-expanded={sidebarOpen}
-                            title={sidebarOpen ? 'hide sidebar' : 'show sidebar'}
+                            aria-controls={WORKS_SIDEBAR_ID}
+                            title={worksSidebarLabel(sidebarOpen)}
                             className="is-icon i-drafts-button"
                             onClick={() => setSidebarOpen(!sidebarOpen)}
                         >
@@ -383,7 +385,7 @@ export default function ApplicationFrame({
                         <span className="i-section">File</span>
 
                         <ToolbarButton className="i-new-button" onClick={newFile}>
-                            new
+                            New work
                         </ToolbarButton>
                         <LoadButton onLoad={load} />
                         <SaveButton disabled={!tabState} onSave={save} />
@@ -424,7 +426,7 @@ export default function ApplicationFrame({
                         </ToolbarButton>
                     </div>
                     <div className="i-draft-strip">
-                        <div className="application-tabs" role="tablist" aria-label="Open drafts">
+                        <div className="application-tabs" role="tablist" aria-label="Open works">
                             {openDocs.map((doc) => (
                                 <ToolbarTab
                                     active={currentTab === doc}
@@ -461,12 +463,12 @@ export default function ApplicationFrame({
                         ) : null}
                     </div>
 
-                    <MobileDraftTools
+                    <MobileWorkTools
                         tabs={mobileTabs}
                         onNew={newFile}
                         onLoad={load}
-                        onToggleLibrary={() => setSidebarOpen(!sidebarOpen)}
-                        libraryOpen={sidebarOpen}
+                        onToggleSidebar={() => setSidebarOpen(!sidebarOpen)}
+                        sidebarOpen={sidebarOpen}
                         view={view}
                         tab={tabState}
                         onDownload={save}
@@ -481,12 +483,12 @@ export default function ApplicationFrame({
                             onOpen={(id) => {
                                 openDocument(id);
                                 setCurrentTab(id);
-                                closeSidebarIfOverlay();
+                                closeSidebarIfCompact();
                             }}
                             onLoad={(doc) => {
                                 setVirtualOpenDoc(doc);
                                 setCurrentTab(null);
-                                closeSidebarIfOverlay();
+                                closeSidebarIfCompact();
                             }}
                             isMemoryStorage={isMemoryStorage}
                             liveWorks={() =>
@@ -495,7 +497,7 @@ export default function ApplicationFrame({
                             onImported={(ids) => {
                                 setOpenDocs((current) => [...new Set([...current, ...ids])]);
                                 if (ids.length) setCurrentTab(ids[ids.length - 1]);
-                                closeSidebarIfOverlay();
+                                closeSidebarIfCompact();
                             }}
                         />
                     }
@@ -529,7 +531,7 @@ export default function ApplicationFrame({
                                 <NoOpenDocument
                                     onNew={newFile}
                                     onLoad={load}
-                                    onOpenDrafts={() => setSidebarOpen(true)}
+                                    onOpenWorks={() => setSidebarOpen(true)}
                                 />
                             ) : null}
                         </>
@@ -619,7 +621,7 @@ class ContentSplit extends PureComponent<ContentSplit.Props> {
     sidebarWasEverOpen = this.props.sidebarOpen;
 
     getSnapshotBeforeUpdate(prevProps: ContentSplit.Props) {
-        if (prevProps.sidebarOpen !== this.props.sidebarOpen) {
+        if (!isCompactSidebar() && prevProps.sidebarOpen !== this.props.sidebarOpen) {
             const node = this.node.current;
             if (!node) return;
             const contents = node.children[1];
@@ -656,9 +658,13 @@ class ContentSplit extends PureComponent<ContentSplit.Props> {
 
         return (
             <div className="i-content-split" ref={this.node}>
-                <div className={'i-sidebar' + (this.props.sidebarOpen ? ' is-open' : '')}>
+                <aside
+                    id={WORKS_SIDEBAR_ID}
+                    aria-label="Works and settings"
+                    className={'i-sidebar' + (this.props.sidebarOpen ? ' is-open' : '')}
+                >
                     {this.sidebarWasEverOpen ? this.props.sidebar : null}
-                </div>
+                </aside>
                 <div className="i-contents">{this.props.contents}</div>
             </div>
         );
@@ -683,12 +689,12 @@ const ToolbarButton = forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<H
     }
 );
 
-function MobileDraftTools({
+function MobileWorkTools({
     tabs,
     onNew,
     onLoad,
-    onToggleLibrary,
-    libraryOpen,
+    onToggleSidebar,
+    sidebarOpen,
     view,
     tab,
     onDownload,
@@ -697,8 +703,8 @@ function MobileDraftTools({
     tabs: { id: string | null; title: string; active: boolean; open(): void; close(): void }[];
     onNew(): void;
     onLoad(doc: Document): void;
-    onToggleLibrary(): void;
-    libraryOpen: boolean;
+    onToggleSidebar(): void;
+    sidebarOpen: boolean;
     view: EditorView;
     tab?: TabState;
     onDownload(format?: string): void;
@@ -706,10 +712,23 @@ function MobileDraftTools({
 }) {
     return (
         <div className="compact-draft-tools">
+            <button
+                type="button"
+                className="compact-trigger i-works-sidebar-toggle"
+                aria-label={worksSidebarLabel(sidebarOpen)}
+                aria-expanded={sidebarOpen}
+                aria-controls={WORKS_SIDEBAR_ID}
+                title={worksSidebarLabel(sidebarOpen)}
+                onClick={onToggleSidebar}
+            >
+                <span aria-hidden="true">
+                    {sidebarOpen ? <SidebarActiveIcon /> : <SidebarIcon />}
+                </span>
+            </button>
             <CompactPopover
-                label="Draft tabs"
-                create={{ name: 'draft', run: onNew }}
-                value={tabs.find((entry) => entry.active)?.title ?? 'No draft open'}
+                label="Works"
+                create={{ name: 'work', run: onNew }}
+                value={tabs.find((entry) => entry.active)?.title ?? 'No work open'}
                 caption={
                     tab?.saveState && <SaveCaption state={tab.saveState} memoryOnly={memoryOnly} />
                 }
@@ -725,7 +744,7 @@ function MobileDraftTools({
                                     {entry.title}
                                 </CompactChoice>
                                 <CompactChoice
-                                    aria-label={'Close tab: ' + entry.title}
+                                    aria-label={'Close work tab: ' + entry.title}
                                     onClick={() => close(entry.close)}
                                 >
                                     Close
@@ -735,14 +754,15 @@ function MobileDraftTools({
                     </>
                 )}
             </CompactPopover>
-            <CompactPopover label="More draft actions" buttonText="More">
+            <CompactPopover label="More work actions" buttonText="More">
                 {(close) => (
                     <>
                         <CompactChoice
-                            aria-pressed={libraryOpen}
-                            onClick={() => close(onToggleLibrary)}
+                            aria-expanded={sidebarOpen}
+                            aria-controls={WORKS_SIDEBAR_ID}
+                            onClick={() => close(onToggleSidebar)}
                         >
-                            {libraryOpen ? 'Hide draft library' : 'Draft library'}
+                            {sidebarOpen ? 'Hide Works and settings' : 'Works and settings'}
                         </CompactChoice>
                         <LoadButton
                             onLoad={onLoad}
@@ -750,7 +770,7 @@ function MobileDraftTools({
                             onChoose={() => close()}
                         />
                         <CompactChoice disabled={!tab} onClick={() => close(() => onDownload())}>
-                            Download draft file
+                            Download work file
                         </CompactChoice>
                         <CompactChoice
                             disabled={!tab?.saveState}
@@ -765,10 +785,9 @@ function MobileDraftTools({
                             Redo
                         </CompactChoice>
                         <CompactChoice onClick={() => close(openHelp)}>Help</CompactChoice>
-                        <p className="i-heading">Editor mode</p>
-                        <EditorViewSwitch view={view} onSelect={() => close()} />
+                        <EditorViewSwitch view={view} />
                         {memoryOnly && (
-                            <p>Browser storage is unavailable. Download your draft to keep it.</p>
+                            <p>Browser storage is unavailable. Download your work to keep it.</p>
                         )}
                     </>
                 )}
@@ -963,7 +982,7 @@ function ToolbarTab({
 }) {
     const controlsId = virtual ? 'application-tab-virtual' : `application-tab-doc-${id}`;
 
-    let tabTitle = 'Document';
+    let tabTitle = 'Work';
     if (state) {
         tabTitle = state.title || 'Untitled';
     }
@@ -1234,11 +1253,11 @@ function ApplicationTab({
 function NoOpenDocument({
     onNew,
     onLoad,
-    onOpenDrafts,
+    onOpenWorks,
 }: {
     onNew(): void;
     onLoad(doc: Document): void;
-    onOpenDrafts(): void;
+    onOpenWorks(): void;
 }) {
     return (
         <div className="application-no-open-document">
@@ -1248,15 +1267,15 @@ function NoOpenDocument({
                     alt=""
                     draggable={false}
                 />
-                <h2>No draft open</h2>
-                <p>Start writing, import a draft file, or return to your saved work.</p>
+                <h2>No work open</h2>
+                <p>Start writing, import a work file, or return to your saved work.</p>
                 <div className="i-start-actions">
                     <button type="button" className="is-primary" onClick={onNew}>
-                        New draft
+                        New work
                     </button>
                     <LoadButton onLoad={onLoad} label="Import a file" />
-                    <button type="button" onClick={onOpenDrafts}>
-                        Open saved drafts
+                    <button type="button" onClick={onOpenWorks}>
+                        Open saved works
                     </button>
                 </div>
             </div>
@@ -1285,7 +1304,7 @@ function MemoryStorageWarning({ error }: { error?: Error }) {
                 <div className="i-memory-storage-warning-details">
                     <div className="i-title">IndexedDB Storage could not be initialized</div>
                     <div className="i-subtitle">
-                        Your open documents will disappear when you close this tab.
+                        Your open works will disappear when you close this tab.
                     </div>
                     <div className="i-error-title">
                         Storage initialization failed because of the following error:

@@ -16,6 +16,7 @@ import { openHelp } from './help-content';
 import { OfflineDownload } from './components/offline-download';
 import { DriveSyncControls } from './components/drive-sync';
 import { downloadFile, safeFileName } from '../util/download';
+import { SidebarIcon } from './components/icons';
 
 export function ApplicationSidebar({
     currentFile,
@@ -34,10 +35,14 @@ export function ApplicationSidebar({
 }) {
     return (
         <div className="application-sidebar">
-            <div className="i-header" role="group" aria-label="fanf.ink title">
+            <div className="i-header">
                 <div className="i-title-line">
-                    <h1 className="i-title">fanf.ink</h1>
-                    <div className="i-version">rev. {gitCommitHash}</div>
+                    <h1 className="i-title">
+                        <span aria-hidden="true">
+                            <SidebarIcon />
+                        </span>
+                        Works and settings
+                    </h1>
                     <a
                         className="i-source"
                         href={sourceLink}
@@ -48,7 +53,12 @@ export function ApplicationSidebar({
                     </a>
                 </div>
                 <p className="i-subtitle">
-                    <PostName /> <span className="i-end">preprocessor</span>
+                    <span className="i-tagline">
+                        <PostName /> <span className="i-end">preprocessor</span>
+                    </span>
+                    <span className="i-version" title={'fanf.ink revision ' + gitCommitHash}>
+                        rev. {gitCommitHash}
+                    </span>
                 </p>
             </div>
             <div className="i-section i-files">
@@ -222,18 +232,18 @@ function Files({
     }, [loadFiles]);
 
     return (
-        <div className="application-files" role="group" aria-label="Local Documents">
+        <div className="application-files" role="group" aria-labelledby="local-works-title">
             <div className="i-header" role="group" aria-label="Header">
                 <div className="i-title-line">
-                    <h2 className="i-title">
-                        {!isMemoryStorage ? 'Local Documents' : 'Documents in Memory'}
+                    <h2 className="i-title" id="local-works-title">
+                        {!isMemoryStorage ? 'Local works' : 'Works in memory'}
                     </h2>
                     <Button run={() => setEditing(!isEditing)} primary={isEditing}>
                         {isEditing ? 'done' : 'edit'}
                     </Button>
                 </div>
                 {!isMemoryStorage ? (
-                    <p className="i-description">recent documents stored in your browser!</p>
+                    <p className="i-description">Works saved in this browser.</p>
                 ) : null}
             </div>
             <ul className="i-file-list">
@@ -256,7 +266,7 @@ function Files({
                     );
                 })}
             </ul>
-            {!fileIds.length ? <div className="i-empty">nothing found…</div> : null}
+            {!fileIds.length ? <div className="i-empty">No works yet.</div> : null}
         </div>
     );
 }

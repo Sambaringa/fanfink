@@ -154,7 +154,7 @@ function ConfiguredDriveSync({ onImported }: { onImported(ids: string[]): void }
                 },
                 () => {
                     if (active)
-                        setMessage({ title: 'Could not read the local draft list.', error: true });
+                        setMessage({ title: 'Could not read the local works list.', error: true });
                 }
             );
         load();

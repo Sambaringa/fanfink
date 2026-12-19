@@ -1,28 +1,55 @@
 .editor-view-switch {
     display: inline-flex;
-    border: 1px solid rgb(255 255 255 / 0.25);
+    align-items: center;
+    gap: 0.45em;
+    height: 100%;
+    padding: 0.1em 0.45em;
+    border: 1px solid var(--P-separator);
     border-radius: 0.5em;
-    overflow: hidden;
-    flex-shrink: 0;
+    font: inherit;
+    color: inherit;
+    background: none;
+    cursor: pointer;
 
-    button {
-        font: inherit;
-        color: inherit;
-        background: none;
-        border: none;
-        padding: 0.2em 0.6em;
-        cursor: pointer;
-        opacity: 0.75;
+    &:focus-visible {
+        outline: 2px solid rgb(var(--P-color-accent));
+        outline-offset: -2px;
+    }
 
-        &.is-active {
-            background: rgb(255 255 255 / 0.2);
-            opacity: 1;
+    .i-mode-track {
+        position: relative;
+        box-sizing: border-box;
+        width: 1.75em;
+        height: 1em;
+        border: 1px solid currentColor;
+        border-radius: 1em;
+
+        &::before {
+            content: '';
+            position: absolute;
+            inset-inline-start: 0.18em;
+            top: 50%;
+            width: 0.52em;
+            height: 0.52em;
+            border-radius: 50%;
+            background: currentColor;
+            transform: translateY(-50%);
         }
+    }
 
-        &:focus-visible {
-            outline: 2px solid rgb(var(--P-color-accent));
-            outline-offset: -2px;
+    &[aria-checked='true'] .i-mode-track {
+        background: rgb(var(--P-color-accent) / 0.25);
+
+        &::before {
+            inset-inline-start: auto;
+            inset-inline-end: 0.18em;
         }
+    }
+
+    .i-mode-status {
+        min-width: 3em;
+        text-align: end;
+        font-weight: 650;
     }
 }
 

@@ -175,8 +175,9 @@ new files, update the matching section here in the same commit.
 
 ### `src/ui/components/`
 
-On phones, the first toolbar row holds the active draft selector (all open tabs and a + New button) and
-More (library, import, and draft tools). On the second row, View switches between the editor panes
+On phones, the first toolbar row has the Works and settings icon, the Works picker (open tabs
+and + New), and More (import, work tools and the Editor mode switch). The sidebar takes the
+editor's place while open without unmounting it. On the second row, View switches between the editor panes
 and module previews. Preview and Chapters/Modules share the chapter picker, which also has + New.
 Every chapter row has a separate action button for title, reorder and styles. Preview options holds Export,
 which focuses the existing target copy controls rather than copying or posting by itself.

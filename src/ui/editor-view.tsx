@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import './editor-view.css';
 
 /**
@@ -51,29 +51,26 @@ export function useEditorView(): EditorView {
 }
 
 /** The toolbar's simple / nodes switch. */
-export function EditorViewSwitch({ view, onSelect }: { view: EditorView; onSelect?(): void }) {
+export function EditorViewSwitch({ view }: { view: EditorView }) {
+    const status = useId();
+    const nodes = view === 'nodes';
     return (
-        <div className="editor-view-switch" role="radiogroup" aria-label="Editor view">
-            {(['simple', 'nodes'] as const).map((option) => (
-                <button
-                    key={option}
-                    role="radio"
-                    aria-checked={view === option}
-                    className={view === option ? 'is-active' : ''}
-                    title={
-                        option === 'simple'
-                            ? 'Edit each chapter as a list'
-                            : 'Edit the work as a graph of nodes'
-                    }
-                    onClick={() => {
-                        setEditorView(option);
-                        onSelect?.();
-                    }}
-                >
-                    {option}
-                </button>
-            ))}
-        </div>
+        <button
+            type="button"
+            className="editor-view-switch"
+            role="switch"
+            aria-label="Editor mode: Nodes"
+            aria-checked={nodes}
+            aria-describedby={status}
+            title={nodes ? 'Switch to Simple mode' : 'Switch to Nodes mode'}
+            onClick={() => setEditorView(nodes ? 'simple' : 'nodes')}
+        >
+            <span className="i-mode-label">Editor mode</span>
+            <span className="i-mode-track" aria-hidden="true" />
+            <span className="i-mode-status" id={status}>
+                {nodes ? 'Nodes' : 'Simple'}
+            </span>
+        </button>
     );
 }
 
@@ -120,7 +117,7 @@ export function EditorViewWelcome() {
                 </button>
             </div>
             <p className="i-note">
-                Switch views any time from the toolbar (under More on a phone).
+                Change Editor mode any time from the toolbar (under More on a phone).
             </p>
         </dialog>
     );

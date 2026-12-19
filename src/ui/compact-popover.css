@@ -202,7 +202,15 @@
         }
     }
 
-    .editor-view-switch button,
+    > .editor-view-switch {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        height: auto;
+        text-align: start;
+        padding: 0.2rem 0.55rem;
+    }
+
+    .editor-view-switch,
     .uikit-select > select {
         min-height: var(--P-compact-popup-row);
     }

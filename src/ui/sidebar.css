@@ -34,17 +34,28 @@
 
     > .i-title-line {
         display: flex;
-        align-items: baseline;
+        align-items: center;
+        justify-content: space-between;
         gap: 0.5em;
         color: #555;
         mix-blend-mode: difference;
 
         > .i-title {
+            display: flex;
+            align-items: center;
+            gap: 0.3em;
             margin: 0;
-            font-size: 1.3em;
-        }
-        > .i-version {
-            flex: 1;
+            font-size: 1.25em;
+
+            > span {
+                flex: none;
+                display: inline-flex;
+            }
+
+            svg {
+                width: 1.3em;
+                height: 1.3em;
+            }
         }
 
         & a {
@@ -53,11 +64,23 @@
     }
 
     > .i-subtitle {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0.5em;
         margin: 0;
         white-space: nowrap;
-        overflow: hidden;
 
-        > .i-post {
+        > .i-tagline {
+            min-width: 0;
+            overflow: hidden;
+        }
+
+        > .i-version {
+            flex: none;
+        }
+
+        .i-post {
             display: inline-block;
             line-height: 1;
             white-space: nowrap;
@@ -66,7 +89,7 @@
             text-decoration: dotted underline;
         }
 
-        > .i-end {
+        .i-end {
             display: inline-block;
             line-height: 1;
             overflow: hidden;

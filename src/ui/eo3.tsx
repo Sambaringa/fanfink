@@ -105,6 +105,13 @@ export class Eo3 extends PureComponent<Eo3.Props, Eo3State> {
         }
     }
     componentDidUpdate(prevProps: Eo3.Props) {
+        if (
+            prevProps.view === 'nodes' &&
+            this.props.view === 'simple' &&
+            this.state.pane === 'graph'
+        ) {
+            this.setState({ pane: 'edit' });
+        }
         if (this.props.document !== prevProps.document) {
             prevProps.document.removeEventListener('change', this.onDocumentChange);
             this.props.document.addEventListener('change', this.onDocumentChange);

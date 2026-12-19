@@ -301,7 +301,7 @@ export async function downloadWork(
     }
     const expected = revisionOfWork(existing, id);
     if (!expected || currentRow?.revision !== expected)
-        throw new Error('This local draft changed during the download. Try again or save a copy.');
+        throw new Error('This local work changed during the download. Try again or save a copy.');
     const digest = await sha256(currentRow.work.data);
     if (digest === chosen.digest) {
         rememberBase(account, id, chosen);
@@ -317,10 +317,10 @@ export async function downloadWork(
         !descendsFrom(chosen, base.revision, library.versions, base.clock)
     ) {
         throw new Error(
-            'The local draft and this Drive version differ. Save as local copy to keep both.'
+            'The local work and this Drive version differ. Save as local copy to keep both.'
         );
     }
     await storage.replaceClosedWorkFromDrive({ ...snapshot, id }, expected);
     rememberBase(account, id, chosen);
-    return { message: 'Updated the closed draft from Drive. Reopen it from Local Documents.' };
+    return { message: 'Updated the closed work from Drive. Reopen it from Local works.' };
 }

@@ -245,7 +245,7 @@ const autoStatus = (page) => panel(page).getByRole('status', { name: 'Automatic 
 const cloudHas = (google, fragment) =>
     [...google.records.values()].some(({ source }) => source.includes(fragment));
 const localFile = (page) =>
-    page.getByRole('group', { name: 'Local Documents' }).locator('.i-file .i-button');
+    page.getByRole('group', { name: 'Local works' }).locator('.i-file .i-button');
 
 test('no Drive script/API runs just from opening the editor', async ({ browser }) => {
     const context = await browser.newContext({ serviceWorkers: 'block' });

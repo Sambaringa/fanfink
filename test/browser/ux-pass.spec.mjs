@@ -80,21 +80,25 @@ test.describe('phone', () => {
         await page.getByRole('button', { name: /^Simple Each chapter/ }).tap();
 
         const top = toolbar(page);
-        const tabs = top.getByRole('button', { name: /^Draft tabs:/ });
-        const tabsDialog = page.getByRole('dialog', { name: 'Draft tabs' });
+        const tabs = top.getByRole('button', { name: /^Works:/ });
+        const tabsDialog = page.getByRole('dialog', { name: 'Works' });
+        const sidebarToggle = top.getByRole('button', {
+            name: /^(Open|Close) Works and settings$/,
+        });
+        const sidebar = page.getByRole('complementary', { name: 'Works and settings' });
         const view = active(page).getByRole('button', { name: /^View:/ });
         const viewDialog = page.getByRole('dialog', { name: 'View', exact: true });
         const chapters = active(page).getByRole('button', { name: /^Chapter:/ });
         const chaptersDialog = page.getByRole('dialog', { name: 'Chapter', exact: true });
-        const more = top.getByRole('button', { name: 'More draft actions' });
-        const moreDialog = page.getByRole('dialog', { name: 'More draft actions' });
+        const more = top.getByRole('button', { name: 'More work actions' });
+        const moreDialog = page.getByRole('dialog', { name: 'More work actions' });
         const previewOptions = active(page).getByRole('button', { name: /^Preview options/ });
         const previewDialog = page.getByRole('dialog', { name: 'Preview options' });
 
         // Keyboard entry starts at New draft, Escape dismisses and returns focus.
         await tabs.focus();
         await page.keyboard.press('Enter');
-        const newDraft = await creationInHeader(tabsDialog, 'draft');
+        const newDraft = await creationInHeader(tabsDialog, 'work');
         await expect(newDraft).toBeFocused();
         await page.keyboard.press('Escape');
         await expect(tabsDialog).toBeHidden();
@@ -108,6 +112,17 @@ test.describe('phone', () => {
         await expect(top.getByRole('status')).toHaveText('Saved on this device');
         await expect(editor(page)).toBeFocused();
         await page.keyboard.type(' still writing');
+        await expect(editor(page)).toContainText('Touch draft proof still writing');
+        await sidebarToggle.focus();
+        await page.keyboard.press('Enter');
+        await expect(sidebarToggle).toHaveAttribute('aria-expanded', 'true');
+        await expect(sidebarToggle).toBeFocused();
+        await expect(sidebar.getByRole('heading', { name: 'Works and settings' })).toBeVisible();
+        await expect(sidebar.getByText('Settings', { exact: true })).toBeVisible();
+        await expect(editor(page)).toBeHidden();
+        await page.keyboard.press('Enter');
+        await expect(sidebarToggle).toHaveAttribute('aria-expanded', 'false');
+        await expect(sidebar).toBeHidden();
         await expect(editor(page)).toContainText('Touch draft proof still writing');
         const workTitle = 'A title too long for the draft selector on a narrow phone';
         await active(page).getByRole('textbox', { name: 'Work title' }).fill(workTitle);
@@ -124,6 +139,11 @@ test.describe('phone', () => {
         await view.focus();
         for (const width of [320, 360, 390]) {
             await page.setViewportSize({ width, height: 800 });
+            const icon = await sidebarToggle.boundingBox();
+            const picker = await tabs.boundingBox();
+            expect(icon.width).toBe(38);
+            expect(icon.height).toBe(38);
+            expect(icon.x + icon.width).toBeLessThan(picker.x);
             expect(
                 await view
                     .locator('.i-value')
@@ -183,20 +203,32 @@ test.describe('phone', () => {
             .toContain('Touch draft proof still writing');
 
         await more.tap();
-        await expect(moreDialog.getByRole('button', { name: 'Draft library' })).toBeVisible();
+        await expect(moreDialog.getByRole('button', { name: 'Works and settings' })).toBeVisible();
         expect(
             await moreDialog
-                .getByRole('button', { name: 'Draft library' })
+                .getByRole('button', { name: 'Works and settings' })
                 .evaluate((node) => node.offsetHeight)
         ).toBe(34);
-        await expect(moreDialog.getByRole('button', { name: 'Download draft file' })).toBeEnabled();
+        await expect(moreDialog.getByRole('button', { name: 'Download work file' })).toBeEnabled();
         await expect(moreDialog.getByRole('button', { name: 'Version history' })).toBeEnabled();
-        await moreDialog.getByRole('radio', { name: 'nodes' }).tap();
+        const editorMode = moreDialog.getByRole('switch', { name: 'Editor mode: Nodes' });
+        await expect(editorMode).toHaveAttribute('aria-checked', 'false');
+        await expect(editorMode).toHaveAccessibleDescription('Simple');
+        await editorMode.focus();
+        await page.keyboard.press('Space');
+        await expect(editorMode).toHaveAttribute('aria-checked', 'true');
+        await expect(editorMode).toHaveAccessibleDescription('Nodes');
+        await expect(editorMode).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(more).toBeFocused();
         await view.tap();
         await viewDialog.getByRole('button', { name: 'Graph', exact: true }).tap();
         await expect(view).toHaveAccessibleName('View: Graph');
         await more.tap();
-        await moreDialog.getByRole('radio', { name: 'simple' }).tap();
+        await editorMode.tap();
+        await expect(editorMode).toHaveAccessibleDescription('Simple');
+        await page.keyboard.press('Escape');
+        await expect(view).toHaveAccessibleName('View: Chapters');
 
         await more.tap();
         const opening = page.waitForEvent('filechooser');
@@ -207,27 +239,27 @@ test.describe('phone', () => {
         await (
             await opening
         ).setFiles({ name: 'test-example.toml', mimeType: 'application/toml', buffer: example });
-        await expect(tabs).toHaveAccessibleName('Draft tabs: Welcome to fanf.ink');
+        await expect(tabs).toHaveAccessibleName('Works: Welcome to fanf.ink');
         await tabs.tap();
         await expect(
             tabsDialog.getByRole('button', { name: 'Welcome to fanf.ink', exact: true })
         ).toHaveAttribute('aria-current', 'true');
         await tabsDialog.getByRole('button', { name: workTitle, exact: true }).tap();
-        await expect(tabs).toHaveAccessibleName('Draft tabs: ' + workTitle);
+        await expect(tabs).toHaveAccessibleName('Works: ' + workTitle);
         await view.tap();
         await viewDialog.getByRole('button', { name: 'Write & preview', exact: true }).tap();
         await expect(editor(page)).toContainText('Touch draft proof still writing');
 
         // Close both drafts without deleting the locally saved one, then open it from the library.
         await tabs.tap();
-        await tabsDialog.getByRole('button', { name: 'Close tab: Welcome to fanf.ink' }).tap();
+        await tabsDialog.getByRole('button', { name: 'Close work tab: Welcome to fanf.ink' }).tap();
         await expect(tabsDialog).toBeHidden();
         await tabs.tap();
-        await tabsDialog.getByRole('button', { name: 'Close tab: ' + workTitle }).tap();
-        await expect(page.getByRole('heading', { name: 'No draft open' })).toBeVisible();
-        await page.getByRole('button', { name: 'Open saved drafts' }).tap();
+        await tabsDialog.getByRole('button', { name: 'Close work tab: ' + workTitle }).tap();
+        await expect(page.getByRole('heading', { name: 'No work open' })).toBeVisible();
+        await page.getByRole('button', { name: 'Open saved works' }).tap();
         await page
-            .getByRole('group', { name: 'Local Documents' })
+            .getByRole('group', { name: 'Local works' })
             .getByRole('button', { name: new RegExp(workTitle) })
             .tap();
         await expect(editor(page)).toContainText('Touch draft proof still writing');
@@ -359,11 +391,12 @@ test.describe('phone', () => {
         );
         await checkRows();
 
-        await draftRow.getByRole('button', { name: 'More draft actions' }).tap();
+        await draftRow.getByRole('button', { name: 'More work actions' }).tap();
         await page
-            .getByRole('dialog', { name: 'More draft actions' })
-            .getByRole('radio', { name: 'nodes' })
+            .getByRole('dialog', { name: 'More work actions' })
+            .getByRole('switch', { name: 'Editor mode: Nodes' })
             .tap();
+        await page.keyboard.press('Escape');
         await chooseView('Modules');
         await expect(work.locator('.module-list-container')).toBeVisible();
         await expect(work.locator('.parts-list .i-parts')).toHaveCount(0);
@@ -383,11 +416,17 @@ test('desktop: editing, import and recovery controls remain in the toolbar', asy
     await page.goto(origin);
     await page.getByRole('button', { name: /^Simple Each chapter/ }).click();
     const top = toolbar(page);
-    for (const name of ['new', 'load', 'download', 'history', 'help', 'undo', 'redo']) {
+    for (const name of ['New work', 'load', 'download', 'history', 'help', 'undo', 'redo']) {
         await expect(top.getByRole('button', { name, exact: true })).toBeVisible();
     }
-    await expect(top.getByRole('radiogroup', { name: 'Editor view' })).toBeVisible();
-    await expect(top.getByRole('button', { name: 'More draft actions', exact: true })).toBeHidden();
+    const editorMode = top.getByRole('switch', { name: 'Editor mode: Nodes' });
+    await expect(editorMode).toHaveAccessibleDescription('Simple');
+    await editorMode.click();
+    await expect(editorMode).toHaveAccessibleDescription('Nodes');
+    await editorMode.click();
+    await expect(editorMode).toHaveAccessibleDescription('Simple');
+    await expect(page.getByRole('heading', { name: 'Works and settings' })).toBeVisible();
+    await expect(top.getByRole('button', { name: 'More work actions', exact: true })).toBeHidden();
     await expect(page.getByRole('button', { name: 'Export', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Panel', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Preview Chapter 1' })).toBeVisible();
