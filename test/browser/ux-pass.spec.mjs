@@ -423,34 +423,97 @@ test.describe('phone', () => {
     });
 });
 
-test('desktop: editing, import and recovery controls remain in the toolbar', async ({ page }) => {
-    await page.goto(origin);
+test('desktop: new, load, export and versions stay directly available in that order', async ({
+    page,
+}) => {
+    await page.goto(origin + '/?example=default.toml');
     await page.getByRole('button', { name: /^Simple Each chapter/ }).click();
     const top = toolbar(page);
-    for (const name of ['New work', 'load', 'download', 'history', 'help', 'undo', 'redo']) {
-        await expect(top.getByRole('button', { name, exact: true })).toBeVisible();
+    const tool = (name) => top.getByRole('button', { name, exact: true });
+    await expect(
+        top.locator('.i-buttons > button').filter({ hasText: /^(new|load|export|versions)$/ })
+    ).toHaveText(['new', 'load', 'export', 'versions']);
+    for (const name of ['new', 'load', 'export', 'versions', 'undo', 'redo']) {
+        await expect(tool(name)).toBeVisible();
     }
-    const editorMode = top.getByRole('switch', { name: 'Editor mode: Nodes' });
-    const previewMode = page
-        .getByRole('combobox', { name: 'What to preview' })
-        .locator('option:checked');
-    await expect(previewMode).toHaveText('Preview');
-    await expect(editorMode).toHaveAccessibleDescription('Simple');
-    await editorMode.click();
-    await expect(editorMode).toHaveAccessibleDescription('Nodes');
-    await expect(previewMode).toHaveText('Site preview');
-    await editorMode.click();
-    await expect(editorMode).toHaveAccessibleDescription('Simple');
+    await expect(top.getByText('File', { exact: true })).toHaveCount(0);
+    await expect(tool('help')).toHaveCount(0);
+    await expect(top.getByRole('switch')).toHaveCount(0);
+    await expect(tool('More work actions')).toBeHidden();
+
     const sidebar = page.getByRole('complementary', { name: 'Works and settings' });
     await expect(
         sidebar.getByRole('heading', { name: 'fanf.ink', exact: true, level: 1 })
     ).toBeVisible();
-    await expect(
-        sidebar.getByRole('heading', { name: 'Works and settings', level: 2 })
-    ).toHaveCount(0);
     await expect(sidebar.getByText('Work Library', { exact: true })).toBeVisible();
-    await expect(top.getByRole('button', { name: 'More work actions', exact: true })).toBeHidden();
+    await expect(top.getByRole('tablist', { name: 'Open works' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Export', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Sections', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Preview Chapter 1' })).toBeVisible();
+
+    await tool('new').focus();
+    await page.keyboard.press('Enter');
+    await expect(top.getByRole('tab', { name: 'Untitled' })).toHaveAttribute(
+        'aria-selected',
+        'true'
+    );
+    await editor(page).click();
+    await page.keyboard.type('Desktop toolbar proof');
+    await expect(top.getByRole('status')).toHaveText(/^Saved(?: on this device)?$/);
+    await tool('versions').click();
+    const versions = page.getByRole('dialog', { name: 'Version history' });
+    await expect(versions).toBeVisible();
+    await versions.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(versions).toBeHidden();
+
+    const capture = page.waitForEvent('download');
+    await tool('export').click();
+    const exported = await capture;
+    expect(exported.suggestedFilename()).toMatch(/\.toml$/);
+    const source = await readFile(await exported.path());
+    expect(source.toString('utf8')).toContain('Desktop toolbar proof');
+
+    await tool('export').click({ modifiers: ['Alt'] });
+    const picker = page.getByRole('dialog').filter({ hasText: 'Pick Format' });
+    await expect(picker).toBeVisible();
+    const jsonCapture = page.waitForEvent('download');
+    await picker.getByRole('button', { name: 'JSON' }).click();
+    expect((await jsonCapture).suggestedFilename()).toMatch(/\.json$/);
+    await expect(picker).toBeHidden();
+    await expect(tool('export')).toHaveText('export');
+
+    await tool('new').click();
+    await expect(editor(page)).not.toContainText('Desktop toolbar proof');
+    const chooseFile = page.waitForEvent('filechooser');
+    await tool('load').click();
+    await (
+        await chooseFile
+    ).setFiles({
+        name: exported.suggestedFilename(),
+        mimeType: 'application/toml',
+        buffer: source,
+    });
+    await expect(editor(page)).toContainText('Desktop toolbar proof');
+});
+
+test('desktop: Nodes can still be selected on first open and kept across layouts', async ({
+    page,
+}) => {
+    await page.goto(origin + '/?example=default.toml');
+    await page.getByRole('button', { name: /^Nodes Wire modules/ }).click();
+    const previewMode = page
+        .getByRole('combobox', { name: 'What to preview' })
+        .locator('option:checked');
+    await expect(previewMode).toHaveText('Site preview');
+    await page.setViewportSize({ width: 390, height: 844 });
+    const more = toolbar(page).getByRole('button', { name: 'More work actions' });
+    await more.click();
+    const switchMode = page.getByRole('switch', { name: 'Editor mode: Nodes' });
+    await expect(switchMode).toHaveAccessibleDescription('Nodes');
+    await switchMode.click();
+    await expect(switchMode).toHaveAccessibleDescription('Simple');
+    await page.keyboard.press('Escape');
+    await page.setViewportSize({ width: 1536, height: 900 });
+    await expect(previewMode).toHaveText('Preview');
+    await expect(toolbar(page).getByRole('switch')).toHaveCount(0);
 });

@@ -50,7 +50,7 @@ export function useEditorView(): EditorView {
     return view;
 }
 
-/** The toolbar's simple / nodes switch. */
+/** Simple / Nodes switch in the compact toolbar's More menu. */
 export function EditorViewSwitch({ view }: { view: EditorView }) {
     const status = useId();
     const nodes = view === 'nodes';
@@ -117,7 +117,7 @@ export function EditorViewWelcome() {
                 </button>
             </div>
             <p className="i-note">
-                Change Editor mode any time from the toolbar (under More on a phone).
+                To switch later, open More on a phone or in a narrow browser window.
             </p>
         </dialog>
     );

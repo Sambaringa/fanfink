@@ -16,7 +16,6 @@ import { ApplicationSidebar } from './sidebar';
 import '../uikit/controls.css';
 import './index.css';
 import { RedoIcon, SidebarActiveIcon, SidebarIcon, UndoIcon } from './components/icons';
-import { useOptHeld } from './opt-held';
 import { shouldReduceMotion } from '../uikit/animation';
 import { DirPopover } from '../uikit/dir-popover';
 import { Button } from '../uikit/button';
@@ -379,34 +378,19 @@ export default function ApplicationFrame({
                         >
                             {sidebarOpen ? <SidebarActiveIcon /> : <SidebarIcon />}
                         </ToolbarButton>
-                        <span className="i-desktop-tools">
-                            <EditorViewSwitch view={view} />
-                        </span>
-
-                        <span className="i-section">File</span>
-
-                        <ToolbarButton className="i-new-button" onClick={newFile}>
-                            New work
-                        </ToolbarButton>
+                        <ToolbarButton onClick={newFile}>new</ToolbarButton>
                         <LoadButton onLoad={load} />
-                        <SaveButton disabled={!tabState} onSave={save} />
+                        <ExportButton disabled={!tabState} onExport={save} />
                         <ToolbarButton
                             className="i-desktop-tools"
                             disabled={!tabState?.saveState}
                             onClick={() => tabState?.openHistory()}
                             title="See and restore earlier versions of this work"
                         >
-                            history
+                            versions
                         </ToolbarButton>
                         <span className="i-spacer"></span>
 
-                        <ToolbarButton
-                            className="i-desktop-tools"
-                            onClick={() => openHelp()}
-                            title="Guides: styles and style packs, block settings, edit blocks in the chapter"
-                        >
-                            help
-                        </ToolbarButton>
                         <ToolbarButton
                             aria-label="undo"
                             title="undo"
@@ -920,31 +904,27 @@ function LoadButton({
     );
 }
 
-function SaveButton({
+function ExportButton({
     disabled,
-    onSave,
+    onExport,
 }: {
     disabled: boolean;
-    onSave: (format?: string) => void;
+    onExport: (format?: string) => void;
 }) {
-    const optHeld = useOptHeld();
-    const [isMouseOver, setMouseOver] = useState(false);
     const [formatPickerOpen, setFormatPickerOpen] = useState(false);
 
     const save = (e: React.MouseEvent) => {
         if (e.altKey) {
             setFormatPickerOpen(true);
         } else {
-            onSave();
+            onExport();
         }
     };
     const saveAs = (format: string) => {
-        onSave(format);
+        onExport(format);
         setFormatPickerOpen(false);
     };
 
-    const onMouseOver = () => setMouseOver(true);
-    const onMouseOut = () => setMouseOver(false);
     const button = useRef<HTMLButtonElement>(null);
 
     return (
@@ -954,11 +934,9 @@ function SaveButton({
                 className="i-desktop-tools"
                 disabled={disabled}
                 onClick={save}
-                onMouseOver={onMouseOver}
-                onMouseOut={onMouseOut}
                 title="Download this work as a file (Alt-click to choose the format)"
             >
-                {isMouseOver && optHeld ? 'download…' : 'download'}
+                export
             </ToolbarButton>
             <DirPopover
                 anchor={button.current}

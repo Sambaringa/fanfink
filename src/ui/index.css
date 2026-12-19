@@ -266,16 +266,6 @@ html {
             > .i-spacer {
                 width: 0.5em;
             }
-
-            > .i-section {
-                margin-left: 0.5em;
-                border-left: 1px solid var(--P-separator);
-                padding: 0 0.5em;
-                display: flex;
-                align-items: center;
-                font-weight: bold;
-                color: rgb(var(--P-toolbar-fg) / 0.7);
-            }
         }
 
         > .i-draft-strip {

@@ -6,7 +6,7 @@ sharedStyles = 1
 plugin = "source.text"
 title = "Chapter text"
 data.contents = '''
-<p>This page is a live Archive of Our Own preview. Tap the text to edit, or choose <strong>+ New</strong> from the Works menu on a phone (<strong>New work</strong> in the desktop toolbar) for a blank chapter. Select any text to open the floating formatting bar, and tap its chevron to expand all formatting controls.</p>
+<p>This page is a live Archive of Our Own preview. Tap the text to edit, or choose <strong>+ New</strong> from the Works menu on a phone (<strong>new</strong> in the desktop toolbar) for a blank chapter. Select any text to open the floating formatting bar, and tap its chevron to expand all formatting controls.</p>
 
 <h3>Try styles right on the page</h3>
 
@@ -34,7 +34,7 @@ data.contents = '''
 <details class="fx-spoiler">
   <summary>Tips for getting started</summary>
   <p><strong>Multi-chapter works:</strong> Add chapters from the chapter bar — your Work Skin CSS stays shared across every chapter automatically.</p>
-  <p><strong>Simple vs. Nodes:</strong> Switch between <em>simple</em> and <em>nodes</em> in the toolbar any time if you want graph wiring, Sass/Less, or custom Svelte templates.</p>
+  <p><strong>Simple vs. Nodes:</strong> Choose <em>nodes</em> for graph wiring, Sass/Less, or custom Svelte templates. To switch modes later, open <strong>More</strong> on a phone or in a narrow browser window.</p>
   <p><strong>Start fresh:</strong> Press <code>Ctrl+A</code> / <code>⌘A</code> here to clear this guide and write right away, or click <strong>new</strong> in the toolbar.</p>
 </details>'''
 data.language = "html-contenteditable"

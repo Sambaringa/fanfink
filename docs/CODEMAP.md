@@ -159,12 +159,12 @@ new files, update the matching section here in the same commit.
 
 | File                                               | What it is                                                                                                                                                                                                                                                                             |
 | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `index.tsx`                                        | `ApplicationFrame`: toolbar (simple/nodes switch, new/load/download, save status, undo/redo, tabs), sidebar split, one `ApplicationTab` per open work (loads it, owns its `SaveController`, error banner, version history dialog).                                                     |
+| `index.tsx`                                        | `ApplicationFrame`: toolbar (new/load/export/versions on desktop, mode switch in mobile More, save status, undo/redo, tabs), sidebar split, one `ApplicationTab` per open work (loads it, owns its `SaveController`, error banner, version history dialog).                                                     |
 | `eo3.tsx`                                          | `Eo3`: the editor for one work. Render scheduling, left panel (project title, parts list, then the simple editor or the module list — collapsed by default in desktop Simple view with a toggle in the preview header), preview, graph (nodes view only); phone layout with pane tabs. |
 | `editor-view.tsx`, `editor-canvas-context.tsx`     | Simple / nodes preference (`EditorViewSwitch`, `EditorViewWelcome`); `EditorCanvasContext` supplying live Work Skin CSS and CSS-piece injection to the WYSIWYG editor.                                                                                                                 |
 | `sidebar.tsx`                                      | Sidebar disclosures: Work Library (local works and Drive sync), Example Templates, Import & Export (work files, share URL and backups), and Info (offline editor, guides and legal links).                                                                                                                                                                                                                  |
 | `dialogs.tsx`                                      | `showAlert` / `showConfirm` + `DialogHost`. **Never use native `alert/confirm/prompt`.**                                                                                                                                                                                               |
-| `help.tsx`, `help-content.ts`, `help.css`          | Help dialog (`HelpHost`, opened by `openHelp(topic?)` from the toolbar and sidebar): the author guides in `docs/`, loaded as text and rendered from Markdown on demand.                                                                                                                |
+| `help.tsx`, `help-content.ts`, `help.css`          | Help dialog (`HelpHost`, opened by `openHelp(topic?)` from the phone’s More menu and the sidebar’s Info section): the author guides in `docs/`, loaded as text and rendered from Markdown on demand.                                                                                                                |
 | `startup-error.tsx`                                | Shown when fanf.ink can't open its storage: reload, download a backup, and only then delete everything.                                                                                                                                                                                     |
 | `update-notice.tsx`                                | "fanf.ink has been updated" toast and changelog (via `util/changelog.ts`).                                                                                                                                                                                                                  |
 | `group-files.ts`                                   | Pick / download group files.                                                                                                                                                                                                                                                           |
@@ -264,7 +264,7 @@ Each entry: the files that implement it (most important first), its tests, and w
 -   **Files:** `src/linear.ts` (rules, read and write), `src/document.ts` (`linear`,
     `applyLinearLayout`, `setGroupInputs`, `instantiateGroupFile`, `GroupInput`),
     `src/ui/components/simple-editor.tsx`, `src/ui/editor-view.tsx`, `src/ui/eo3.tsx`,
-    `src/ui/index.tsx` (toolbar switch, welcome), `src/plugins/source/settings*.ts(x)`,
+    `src/ui/index.tsx` (mobile toolbar switch, welcome), `src/plugins/source/settings*.ts(x)`,
     `v1.ts` and `group-file.ts` (group `inputs`).
 -   **Tests:** `test/document/linear.test.ts` (rules, rewiring, inputs round trip, every bundled
     AO3 example has a layout).
@@ -378,7 +378,7 @@ Each entry: the files that implement it (most important first), its tests, and w
 -   **Files:** `src/storage/save-controller.ts`, `checkpoints.ts`, `index.ts`, `backup.ts`,
     `versions/v2.ts`; UI in `src/ui/components/save-recovery.tsx` (toolbar status, what changed per version, error
     banner, version history dialog), `library-backup.tsx`, `src/ui/index.tsx`
-    (toolbar "history" button; `ApplicationTab` creates the controller and flushes on
+    (toolbar "versions" button; `ApplicationTab` creates the controller and flushes on
     hide/blur/close), `src/ui/startup-error.tsx`.
 -   A work's local revision comes from the same IndexedDB read as its contents.
     Autosave checks that revision and writes in one transaction. If a different tab
@@ -411,7 +411,7 @@ Each entry: the files that implement it (most important first), its tests, and w
 
 -   **Files:** `src/ui/help-content.ts` (`HELP_TOPICS`, Markdown rendering, link handling,
     `openHelp`), `src/ui/help.tsx` (`HelpHost`, mounted in `src/index.tsx`), `help.css`; entry
-    points in `src/ui/index.tsx` (toolbar "help") and `src/ui/sidebar.tsx` (Settings).
+    points in `src/ui/index.tsx` (phone’s More menu) and `src/ui/sidebar.tsx` (Info).
 -   **Tests:** `test/ui/help.test.ts` (every guide loads and renders).
 -   **Rule:** the guides are the files in `docs/`, written for authors. Links between them
     open in Help; other relative links open the file on GitHub. To add a guide, add the file

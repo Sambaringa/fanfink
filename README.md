@@ -100,7 +100,7 @@ fanf.ink is built for multi-chapter works and real posting workflows—not just 
 
 ## Full Power Under the Hood: Nodes View
 
-Every fanf.ink work is a directed graph of modules. Simple view reads and rewrites that graph automatically (`src/linear.ts`), and you can switch between **simple** and **nodes** anytime in the toolbar.
+Every fanf.ink work is a directed graph of modules. Simple view reads and rewrites that graph automatically (`src/linear.ts`), and you can switch between **Simple** and **Nodes** from **More** on a phone or in a narrow browser window.
 
 ![fanf.ink Nodes view showing the module editor list on the left, live AO3 preview on the top right, and the interactive node graph wiring modules and Work Skin CSS to the AO3 output on the bottom right](docs/screenshots/nodes-view.png)
 
