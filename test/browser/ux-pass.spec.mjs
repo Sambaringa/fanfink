@@ -246,8 +246,12 @@ test.describe('phone', () => {
         await chapter.tap();
         await chapters.getByRole('button', { name: 'New chapter' }).tap();
         await expect(chapter).toHaveAccessibleName('Chapter: Chapter 2');
+        await page.setViewportSize({ width: 320, height: 760 });
         await chapter.tap();
         await chapters.getByText('Chapter actions', { exact: true }).tap();
+        expect(
+            await chapters.locator('.compact-popup').evaluate((e) => e.scrollWidth <= e.clientWidth)
+        ).toBe(true);
         await chapters
             .getByRole('textbox', { name: 'Chapter title' })
             .fill('A chapter to keep selected');
