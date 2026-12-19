@@ -46,6 +46,7 @@ const editor = (page) => active(page).locator('.i-post-preview .tiptap.ProseMirr
 async function creationInHeader(dialog, kind) {
     const button = dialog.getByRole('button', { name: '+ New ' + kind, exact: true });
     await expect(button).toHaveText('+ New');
+    expect(await button.evaluate((node) => node.offsetHeight)).toBe(34);
     await expect(dialog.getByText('+ New', { exact: true })).toHaveCount(1);
     expect(
         await button.evaluate((node) => {
@@ -164,6 +165,9 @@ test.describe('phone', () => {
         await expect(
             previewDialog.getByRole('combobox', { name: 'Site to preview for' })
         ).toBeVisible();
+        expect(
+            await previewDialog.getByRole('combobox').evaluate((node) => node.offsetHeight)
+        ).toBe(34);
         await previewDialog.getByRole('button', { name: /Live update: on/i }).tap();
         await expect(previewDialog.getByRole('button', { name: 'Update preview' })).toBeVisible();
         await previewDialog.getByRole('button', { name: /Live update: off/i }).tap();
@@ -180,6 +184,11 @@ test.describe('phone', () => {
 
         await more.tap();
         await expect(moreDialog.getByRole('button', { name: 'Draft library' })).toBeVisible();
+        expect(
+            await moreDialog
+                .getByRole('button', { name: 'Draft library' })
+                .evaluate((node) => node.offsetHeight)
+        ).toBe(34);
         await expect(moreDialog.getByRole('button', { name: 'Download draft file' })).toBeEnabled();
         await expect(moreDialog.getByRole('button', { name: 'Version history' })).toBeEnabled();
         await moreDialog.getByRole('radio', { name: 'nodes' }).tap();
@@ -294,14 +303,20 @@ test.describe('phone', () => {
         await rename(repeatedTitle);
         await back.tap();
 
-        // Repeated names still have separate selection and action targets, each at least 44px.
+        // Long names may wrap but selection and the separate 44px-wide action stay usable.
         const row = chapters.locator('.i-action-row').nth(1);
         await expect(row.getByRole('button')).toHaveCount(2);
         for (const button of await row.getByRole('button').all()) {
             const bounds = await button.boundingBox();
             expect(bounds.width).toBeGreaterThanOrEqual(44);
-            expect(bounds.height).toBeGreaterThanOrEqual(44);
+            expect(bounds.height).toBeGreaterThanOrEqual(34);
         }
+        const zones = await row
+            .getByRole('button')
+            .evaluateAll((buttons) =>
+                buttons.map((button) => button.getBoundingClientRect().toJSON())
+            );
+        expect(zones[1].left - zones[0].right).toBeGreaterThanOrEqual(3);
         expect(
             await chapters.locator('.compact-popup').evaluate((e) => e.scrollWidth <= e.clientWidth)
         ).toBe(true);
@@ -328,6 +343,11 @@ test.describe('phone', () => {
         await chapter.tap();
         await action(1, 'Renamed without switching').tap();
         await expect(chapters.getByRole('button', { name: 'Add styles' })).toBeEnabled();
+        expect(
+            await chapters
+                .getByRole('button', { name: 'Add styles' })
+                .evaluate((node) => node.offsetHeight)
+        ).toBe(34);
         await chapters.getByRole('button', { name: 'Remove chapter' }).tap();
         const confirmation = page.getByRole('dialog', { name: /^Remove Chapter 1/ });
         await confirmation.getByRole('button', { name: 'Cancel' }).tap();

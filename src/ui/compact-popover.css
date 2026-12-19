@@ -91,6 +91,7 @@
 }
 
 .compact-popup {
+    --P-compact-popup-row: 34px;
     display: grid;
     box-sizing: border-box;
     grid-template-columns: minmax(0, 1fr);
@@ -98,7 +99,7 @@
     max-height: min(67vh, 28rem);
     overflow: hidden auto;
     gap: 0.25rem;
-    padding: 0.65rem;
+    padding: 0.5rem;
 
     > h2,
     .i-popup-heading > h2,
@@ -117,11 +118,14 @@
 
         > h2 {
             margin: 0;
+            min-width: 0;
+            overflow-wrap: anywhere;
         }
 
         > .i-popup-new {
             width: auto;
             min-width: 44px;
+            flex-shrink: 0;
             white-space: nowrap;
         }
     }
@@ -150,10 +154,10 @@
         width: 100%;
         justify-content: space-between;
         align-items: center;
-        min-height: 44px;
+        min-height: var(--P-compact-popup-row);
         min-width: 0;
         gap: 0.5rem;
-        padding: 0.3rem 0.55rem;
+        padding: 0.2rem 0.55rem;
         overflow-wrap: anywhere;
         text-align: left;
     }
@@ -176,7 +180,7 @@
     .i-part-action-items {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
-        gap: 0.35rem;
+        gap: 0.25rem;
 
         > label {
             display: grid;
@@ -194,12 +198,12 @@
 
         .uikit-text-field {
             width: 100%;
-            min-height: 44px;
+            min-height: var(--P-compact-popup-row);
         }
     }
 
     .editor-view-switch button,
     .uikit-select > select {
-        min-height: 44px;
+        min-height: var(--P-compact-popup-row);
     }
 }
