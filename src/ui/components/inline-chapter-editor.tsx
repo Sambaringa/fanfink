@@ -24,14 +24,7 @@ import { setEditorView } from '../editor-view';
 import { RichEditor } from './rich-editor';
 import { InlinePreviewIsland } from './inline-preview-island';
 import { AddMenu, Added, BlockBody, itemName, ModuleEditor, pinnedModules } from './simple-editor';
-import {
-    CodeBracesIcon,
-    FormatTextIcon,
-    PlusIcon,
-    SidebarActiveIcon,
-    SidebarIcon,
-    SparklesIcon,
-} from './icons';
+import { CodeBracesIcon, FormatTextIcon, PlusIcon, EditIcon, SparklesIcon } from './icons';
 import './inline-chapter-editor.css';
 
 export interface InlineChapterEditorProps {
@@ -166,12 +159,12 @@ export function InlineChapterEditor({
                 {liveStyleTag}
                 <div className="eo3-inline-banner" role="note">
                     <span>
-                        This work has custom node wiring — edit in the side panel or Nodes view.
+                        This work has custom node wiring. Edit it in Sections or Nodes view.
                     </span>
                     <div className="eo3-inline-banner-actions">
                         {!panelOpen ? (
                             <button type="button" onClick={onTogglePanel}>
-                                Open panel
+                                Open Sections
                             </button>
                         ) : null}
                         <button type="button" onClick={() => setEditorView('nodes')}>
@@ -399,12 +392,12 @@ export function InlineChapterEditor({
             <button
                 type="button"
                 className={'eo3-rail-btn' + (panelOpen ? ' is-active' : '')}
-                title={panelOpen ? 'Hide side panel' : 'Open side panel (chapters, HTML & modules)'}
-                aria-label={panelOpen ? 'Hide side panel' : 'Open side panel'}
+                title={panelOpen ? 'Hide Sections' : 'Open Sections'}
+                aria-label={panelOpen ? 'Hide Sections' : 'Open Sections'}
                 aria-pressed={panelOpen}
                 onClick={onTogglePanel}
             >
-                {panelOpen ? <SidebarActiveIcon /> : <SidebarIcon />}
+                <EditIcon />
             </button>
 
             <DirPopover
@@ -465,11 +458,11 @@ export function InlineChapterEditor({
                 <div className="eo3-inline-body">
                     <div className="eo3-inline-banner" role="note">
                         <span>
-                            This chapter includes an effect — open the panel to edit its items.
+                            This chapter includes an effect. Open Sections to edit its items.
                         </span>
                         {!panelOpen ? (
                             <button type="button" onClick={onTogglePanel}>
-                                Open panel
+                                Open Sections
                             </button>
                         ) : null}
                     </div>

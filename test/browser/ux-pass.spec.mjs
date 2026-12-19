@@ -130,6 +130,11 @@ test.describe('phone', () => {
         await expect(sidebarToggle).toHaveAttribute('aria-expanded', 'false');
         await expect(sidebar).toBeHidden();
         await expect(editor(page)).toContainText('Touch draft proof still writing');
+        const sectionsShortcut = active(page).locator('.eo3-rail-btn[aria-label="Open Sections"]');
+        await expect(sectionsShortcut).toBeVisible();
+        const sectionsIcon = sectionsShortcut.locator('svg path').first();
+        const libraryIcon = sidebarToggle.locator('svg path').first();
+        expect(await sectionsIcon.getAttribute('d')).not.toBe(await libraryIcon.getAttribute('d'));
         const workTitle = 'A title too long for the draft selector on a narrow phone';
         await active(page).getByRole('textbox', { name: 'Work title' }).fill(workTitle);
         await view.focus();
@@ -180,10 +185,10 @@ test.describe('phone', () => {
         await expect(editor(page)).toContainText('Touch draft proof still writing');
 
         await view.tap();
-        await viewDialog.getByRole('button', { name: 'Chapters', exact: true }).tap();
-        await expect(view).toHaveAccessibleName('View: Chapters');
+        await viewDialog.getByRole('button', { name: 'Sections', exact: true }).tap();
+        await expect(view).toHaveAccessibleName('View: Sections');
         await view.tap();
-        await viewDialog.getByRole('button', { name: 'Write & preview', exact: true }).tap();
+        await viewDialog.getByRole('button', { name: 'Preview', exact: true }).tap();
         await expect(editor(page)).toBeVisible();
 
         // Preview controls are separate from draft controls, and Export hands off focus.
@@ -209,10 +214,10 @@ test.describe('phone', () => {
             .toContain('Touch draft proof still writing');
 
         await more.tap();
-        await expect(moreDialog.getByRole('button', { name: 'Works and settings' })).toBeVisible();
+        await expect(moreDialog.getByRole('button', { name: /Works and settings/ })).toHaveCount(0);
         expect(
             await moreDialog
-                .getByRole('button', { name: 'Works and settings' })
+                .getByRole('button', { name: 'Download work file' })
                 .evaluate((node) => node.offsetHeight)
         ).toBe(34);
         await expect(moreDialog.getByRole('button', { name: 'Download work file' })).toBeEnabled();
@@ -234,7 +239,7 @@ test.describe('phone', () => {
         await editorMode.tap();
         await expect(editorMode).toHaveAccessibleDescription('Simple');
         await page.keyboard.press('Escape');
-        await expect(view).toHaveAccessibleName('View: Chapters');
+        await expect(view).toHaveAccessibleName('View: Sections');
 
         await more.tap();
         const opening = page.waitForEvent('filechooser');
@@ -253,7 +258,7 @@ test.describe('phone', () => {
         await tabsDialog.getByRole('button', { name: workTitle, exact: true }).tap();
         await expect(tabs).toHaveAccessibleName('Works: ' + workTitle);
         await view.tap();
-        await viewDialog.getByRole('button', { name: 'Write & preview', exact: true }).tap();
+        await viewDialog.getByRole('button', { name: 'Preview', exact: true }).tap();
         await expect(editor(page)).toContainText('Touch draft proof still writing');
 
         // Close both drafts without deleting the locally saved one, then open it from the library.
@@ -271,7 +276,7 @@ test.describe('phone', () => {
         await expect(editor(page)).toContainText('Touch draft proof still writing');
     });
 
-    test('Chapters and Modules share the slim chapter toolbar and retain chapter actions', async ({
+    test('Sections and Modules share the slim chapter toolbar and retain chapter actions', async ({
         page,
         browserName,
     }) => {
@@ -306,7 +311,7 @@ test.describe('phone', () => {
             }
         };
 
-        await chooseView('Chapters');
+        await chooseView('Sections');
         await expect(work.locator('.simple-editor')).toBeVisible();
         await expect(work.locator('.parts-list .i-parts')).toHaveCount(0);
         await expect(work.getByText('Import existing AO3 work')).toBeVisible();
@@ -377,7 +382,7 @@ test.describe('phone', () => {
         await rename('Renamed without switching');
         await chapters.getByRole('button', { name: 'Move up' }).tap();
         await expect(chapter).toHaveAccessibleName('Chapter: Chapter 2: ' + repeatedTitle);
-        await expect(view).toHaveAccessibleName('View: Chapters');
+        await expect(view).toHaveAccessibleName('View: Sections');
         await chapter.tap();
         await action(1, 'Renamed without switching').tap();
         await expect(chapters.getByRole('button', { name: 'Add styles' })).toBeEnabled();
@@ -391,7 +396,7 @@ test.describe('phone', () => {
         await confirmation.getByRole('button', { name: 'Cancel' }).tap();
         await expect(chapter).toHaveAccessibleName('Chapter: Chapter 2: ' + repeatedTitle);
 
-        await chooseView('Write & preview');
+        await chooseView('Preview');
         await expect(work.getByRole('textbox', { name: 'Chapter title', exact: true })).toHaveValue(
             repeatedTitle
         );
@@ -426,9 +431,14 @@ test('desktop: editing, import and recovery controls remain in the toolbar', asy
         await expect(top.getByRole('button', { name, exact: true })).toBeVisible();
     }
     const editorMode = top.getByRole('switch', { name: 'Editor mode: Nodes' });
+    const previewMode = page
+        .getByRole('combobox', { name: 'What to preview' })
+        .locator('option:checked');
+    await expect(previewMode).toHaveText('Preview');
     await expect(editorMode).toHaveAccessibleDescription('Simple');
     await editorMode.click();
     await expect(editorMode).toHaveAccessibleDescription('Nodes');
+    await expect(previewMode).toHaveText('Site preview');
     await editorMode.click();
     await expect(editorMode).toHaveAccessibleDescription('Simple');
     const sidebar = page.getByRole('complementary', { name: 'Works and settings' });
@@ -440,6 +450,6 @@ test('desktop: editing, import and recovery controls remain in the toolbar', asy
     ).toBeVisible();
     await expect(top.getByRole('button', { name: 'More work actions', exact: true })).toBeHidden();
     await expect(page.getByRole('button', { name: 'Export', exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Panel', exact: true }).click();
+    await page.getByRole('button', { name: 'Sections', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Preview Chapter 1' })).toBeVisible();
 });

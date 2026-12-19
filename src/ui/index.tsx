@@ -760,13 +760,6 @@ function MobileWorkTools({
             <CompactPopover label="More work actions" buttonText="More">
                 {(close) => (
                     <>
-                        <CompactChoice
-                            aria-expanded={sidebarOpen}
-                            aria-controls={WORKS_SIDEBAR_ID}
-                            onClick={() => close(onToggleSidebar)}
-                        >
-                            {sidebarOpen ? 'Hide Works and settings' : 'Works and settings'}
-                        </CompactChoice>
                         <LoadButton
                             onLoad={onLoad}
                             label="Import a file"

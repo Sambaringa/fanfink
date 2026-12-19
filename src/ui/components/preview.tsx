@@ -24,7 +24,7 @@ import {
 } from '../../targets/profile/store';
 import { ProfileEditor } from './profile-editor';
 import { InlineChapterEditor } from './inline-chapter-editor';
-import { PlusIcon, SidebarActiveIcon, SidebarIcon } from './icons';
+import { EditIcon, PlusIcon } from './icons';
 
 /** Site-selector entry that opens the custom site editor instead of switching targets. */
 const EDIT_PROFILES = '__edit-profiles';
@@ -324,25 +324,14 @@ export function Preview({
             ? 'Out of date: the preview and copy buttons still show your work before your latest changes.'
             : '';
     const paneLabels: Record<CompactPane, string> = {
-        preview:
-            compact?.graphOpen || siteTargetId !== 'ao3' || render.target
-                ? 'Preview'
-                : 'Write & preview',
-        edit: compact?.graphOpen ? 'Modules' : 'Chapters',
+        preview: 'Preview',
+        edit: compact?.graphOpen ? 'Modules' : 'Sections',
         graph: 'Graph',
     };
     const phoneToolbar = compact?.toolbar?.isConnected
         ? createPortal(
               <>
-                  <CompactPopover
-                      label="View"
-                      value={paneLabels[compact.pane]}
-                      buttonText={
-                          compact.pane === 'preview' && paneLabels.preview === 'Write & preview'
-                              ? 'Write'
-                              : undefined
-                      }
-                  >
+                  <CompactPopover label="View" value={paneLabels[compact.pane]}>
                       {(close) => (
                           <>
                               {(compact.graphOpen
@@ -457,13 +446,13 @@ export function Preview({
                                 aria-pressed={panelOpen}
                                 title={
                                     panelOpen
-                                        ? 'Hide left panel for full-width writing'
-                                        : 'Show left panel (chapters, HTML code, modules)'
+                                        ? 'Hide Sections for full-width writing'
+                                        : 'Show Sections'
                                 }
                                 onClick={onTogglePanel}
                             >
-                                {panelOpen ? <SidebarActiveIcon /> : <SidebarIcon />}
-                                <span>Panel</span>
+                                <EditIcon />
+                                <span>Sections</span>
                             </button>
                         ) : null}
                         <Select
@@ -478,7 +467,9 @@ export function Preview({
                                 else onTargetChange(target);
                             }}
                         >
-                            <option value="output">Site preview</option>
+                            <option value="output">
+                                {isSimpleView ? 'Preview' : 'Site preview'}
+                            </option>
                             <optgroup label="One module’s output">
                                 {outputOptions.map((option) => (
                                     <option value={option.id} key={option.id}>

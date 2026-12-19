@@ -311,7 +311,7 @@ export function Ao3PreviewHeader({
                                                             }
                                                             onClick={editPanel.onOpen}
                                                         >
-                                                            Open edit panel
+                                                            Open Sections
                                                         </button>
                                                     )}
                                                 </div>
