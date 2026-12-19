@@ -33,8 +33,7 @@ import { Select } from '../../uikit/select';
 import Checkbox from '../../uikit/checkbox';
 import { CompactChoice, CompactPopover } from '../compact-popover';
 import { showAlert } from '../dialogs';
-import { TextField } from '../../uikit/text-field';
-import { partActions } from './part-actions';
+import { CompactChapterPicker } from './compact-chapter-picker';
 
 export type CompactPane = 'edit' | 'preview' | 'graph';
 
@@ -332,10 +331,6 @@ export function Preview({
         edit: compact?.graphOpen ? 'Modules' : 'Chapters',
         graph: 'Graph',
     };
-    const parts = document.parts.map((part, index) => ({
-        id: part.id,
-        label: partLabel + ' ' + (index + 1) + (part.title ? ': ' + part.title : ''),
-    }));
     const phoneToolbar = compact?.toolbar?.isConnected
         ? createPortal(
               <>
@@ -386,80 +381,16 @@ export function Preview({
                       )}
                   </CompactPopover>
                   {compact.pane !== 'graph' && (
-                      <CompactPopover
+                      <CompactChapterPicker
+                          document={document}
                           label={partLabel}
-                          value={parts.find((part) => part.id === shownPart.id)?.label ?? partLabel}
-                      >
-                          {(close) => (
-                              <>
-                                  <CompactChoice
-                                      className="compact-choice is-primary"
-                                      onClick={() => close(addPart)}
-                                  >
-                                      {'New ' + partLabel.toLowerCase()}
-                                  </CompactChoice>
-                                  {parts.map((part) => (
-                                      <CompactChoice
-                                          key={part.id}
-                                          current={part.id === shownPart.id}
-                                          onClick={() => close(() => selectPart(part.id))}
-                                      >
-                                          {part.label}
-                                      </CompactChoice>
-                                  ))}
-                                  <details className="i-part-actions">
-                                      <summary className="compact-choice">
-                                          {partLabel} actions
-                                      </summary>
-                                      <div className="i-part-action-items">
-                                          <label>
-                                              <span>{partLabel} title</span>
-                                              <TextField
-                                                  value={shownPart.title}
-                                                  onChange={(title) =>
-                                                      document.updatePart(shownPart.id, { title })
-                                                  }
-                                              />
-                                          </label>
-                                          {partActions({
-                                              document,
-                                              part: shownPart,
-                                              index: document.parts.indexOf(shownPart),
-                                              label: partLabel,
-                                              removesContent: isSimpleView,
-                                              onSelectPart: selectPart,
-                                              onOpenModule,
-                                          }).map((action) => (
-                                              <CompactChoice
-                                                  key={action.label}
-                                                  className={
-                                                      action.danger
-                                                          ? 'compact-choice is-danger'
-                                                          : undefined
-                                                  }
-                                                  disabled={action.disabled}
-                                                  onClick={() =>
-                                                      close(() => {
-                                                          // Keep that chapter selected when it moves away from the first slot.
-                                                          onPartChange(shownPart.id);
-                                                          Promise.resolve()
-                                                              .then(action.run)
-                                                              .catch((error) =>
-                                                                  showAlert(String(error), {
-                                                                      title: "Couldn't complete the action",
-                                                                  })
-                                                              );
-                                                      })
-                                                  }
-                                              >
-                                                  {action.label}
-                                              </CompactChoice>
-                                          ))}
-                                      </div>
-                                  </details>
-                              </>
-                          )}
-                      </CompactPopover>
+                          selected={shownPart}
+                          onNew={addPart}
+                          onSelect={selectPart}
+                          onPartChange={onPartChange}
+                          onOpenModule={onOpenModule}
+                          removesContent={isSimpleView}
+                      />
                   )}
                   {compact.pane === 'preview' && (
                       <CompactPopover

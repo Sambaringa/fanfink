@@ -62,11 +62,7 @@ export function CompactPopover({
                 onClick={() => setOpen(true)}
             >
                 {ellipsis ? (
-                    <svg viewBox="0 0 20 20" aria-hidden="true">
-                        <circle cx="4" cy="10" r="1.35" />
-                        <circle cx="10" cy="10" r="1.35" />
-                        <circle cx="16" cy="10" r="1.35" />
-                    </svg>
+                    <EllipsisIcon />
                 ) : (
                     <>
                         <span className="i-value">{buttonText ?? value ?? label}</span>
@@ -112,6 +108,16 @@ export function CompactChoice({
                 </svg>
             )}
         </button>
+    );
+}
+
+export function EllipsisIcon() {
+    return (
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+            <circle cx="4" cy="10" r="1.35" />
+            <circle cx="10" cy="10" r="1.35" />
+            <circle cx="16" cy="10" r="1.35" />
+        </svg>
     );
 }
 

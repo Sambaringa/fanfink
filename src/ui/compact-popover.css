@@ -4,13 +4,13 @@
 
     &.has-caption > .compact-trigger {
         align-items: start;
-        padding-top: 0.3rem;
+        padding-top: 0.22rem;
     }
 
     > .i-save-caption {
         position: absolute;
         left: 0.6rem;
-        bottom: 0.3rem;
+        bottom: 0.22rem;
         max-width: calc(100% - 2rem);
         white-space: nowrap;
         overflow: hidden;
@@ -61,7 +61,7 @@
     justify-content: space-between;
     gap: 0.25rem;
     width: 100%;
-    min-height: 44px;
+    min-height: 38px;
     padding: 0.2rem 0.6rem;
     font-weight: 650;
     text-align: left;
@@ -144,41 +144,29 @@
         color: rgb(var(--P-color-danger));
     }
 
-    .i-part-actions {
-        margin-top: 0.25rem;
-
-        > summary {
-            list-style: none;
-
-            &::-webkit-details-marker {
-                display: none;
-            }
-
-            &::after {
-                content: '';
-                flex: none;
-                width: 0.38em;
-                height: 0.38em;
-                margin-inline-end: 0.2rem;
-                border-right: 1.5px solid currentColor;
-                border-bottom: 1.5px solid currentColor;
-                transform: translateY(-0.1em) rotate(45deg);
-            }
-        }
-
-        &[open] > summary::after {
-            transform: translateY(0.1em) rotate(225deg);
-        }
+    .compact-choice.is-ellipsis {
+        width: 44px;
+        justify-content: center;
+        fill: currentColor;
     }
 
     .i-part-action-items {
         display: grid;
-        gap: 0.25rem;
-        margin-top: 0.4rem;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.35rem;
 
         > label {
             display: grid;
             gap: 0.25rem;
+        }
+
+        > h3 {
+            margin: 0.15rem 0 0;
+            overflow-wrap: anywhere;
+        }
+
+        .i-part-actions-back {
+            justify-content: start;
         }
 
         .uikit-text-field {

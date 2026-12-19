@@ -115,7 +115,7 @@ test.describe('phone', () => {
                     expect(rect.x + rect.width).toBeLessThanOrEqual(width);
                     expect(rect.y).toBeCloseTo(bounds[0].y);
                     expect(rect.width).toBeGreaterThanOrEqual(44);
-                    expect(rect.height).toBeGreaterThanOrEqual(44);
+                    expect(rect.height).toBeGreaterThanOrEqual(38);
                 }
             }
             expect(
@@ -226,10 +226,10 @@ test.describe('phone', () => {
                 await page.setViewportSize({ width, height: 760 });
                 const { height: draftHeight } = await draftRow.boundingBox();
                 const { height: contextHeight } = await contextRow.boundingBox();
-                expect(draftHeight + contextHeight).toBeLessThanOrEqual(92);
+                expect(draftHeight + contextHeight).toBeLessThanOrEqual(80);
                 for (const control of [view, chapter]) {
                     const box = await control.boundingBox();
-                    expect(box.height).toBeGreaterThanOrEqual(44);
+                    expect(box.height).toBeGreaterThanOrEqual(38);
                     expect(box.width).toBeGreaterThanOrEqual(44);
                     expect(box.x + box.width).toBeLessThanOrEqual(width);
                 }
@@ -246,32 +246,70 @@ test.describe('phone', () => {
         await chapter.tap();
         await chapters.getByRole('button', { name: 'New chapter' }).tap();
         await expect(chapter).toHaveAccessibleName('Chapter: Chapter 2');
+        const repeatedTitle = 'A repeated chapter title that is deliberately long for this phone';
+        const rename = (title) =>
+            chapters.getByRole('textbox', { name: 'Chapter title' }).fill(title);
+        const action = (number, title) =>
+            chapters.getByRole('button', {
+                name: 'Chapter ' + number + ' actions' + (title ? ': ' + title : ''),
+                exact: true,
+            });
+        const back = chapters.getByRole('button', { name: 'Back to chapters' });
+
         await page.setViewportSize({ width: 320, height: 760 });
         await chapter.tap();
-        await chapters.getByText('Chapter actions', { exact: true }).tap();
+        await action(2).tap();
+        await rename(repeatedTitle);
+        await back.tap();
+        await expect(action(2, repeatedTitle)).toBeFocused();
+        await chapters.getByRole('button', { name: 'Chapter 1', exact: true }).tap();
+        await chapter.tap();
+        await action(1).tap();
+        await rename(repeatedTitle);
+        await back.tap();
+
+        // Repeated names still have separate selection and action targets, each at least 44px.
+        const row = chapters.locator('.i-action-row').nth(1);
+        await expect(row.getByRole('button')).toHaveCount(2);
+        for (const button of await row.getByRole('button').all()) {
+            const bounds = await button.boundingBox();
+            expect(bounds.width).toBeGreaterThanOrEqual(44);
+            expect(bounds.height).toBeGreaterThanOrEqual(44);
+        }
         expect(
             await chapters.locator('.compact-popup').evaluate((e) => e.scrollWidth <= e.clientWidth)
         ).toBe(true);
-        await chapters
-            .getByRole('textbox', { name: 'Chapter title' })
-            .fill('A chapter to keep selected');
-        await chapters.getByRole('button', { name: 'Move up' }).tap();
-        await expect(chapter).toHaveAccessibleName(
-            'Chapter: Chapter 1: A chapter to keep selected'
-        );
+        await action(2, repeatedTitle).focus();
+        await page.keyboard.press('Enter');
+        await expect(back).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(action(2, repeatedTitle)).toBeFocused();
+        await page.keyboard.press('Enter');
+        await page.keyboard.press('Escape');
+        await expect(chapters).toBeHidden();
+        await expect(chapter).toBeFocused();
+
+        // Rename and reorder chapter 2 without switching the active chapter.
         await chapter.tap();
-        await chapters.getByText('Chapter actions', { exact: true }).tap();
+        await action(2, repeatedTitle).tap();
+        expect(
+            await chapters.locator('.compact-popup').evaluate((e) => e.scrollWidth <= e.clientWidth)
+        ).toBe(true);
+        await rename('Renamed without switching');
+        await chapters.getByRole('button', { name: 'Move up' }).tap();
+        await expect(chapter).toHaveAccessibleName('Chapter: Chapter 2: ' + repeatedTitle);
+        await expect(view).toHaveAccessibleName('View: Chapters');
+        await chapter.tap();
+        await action(1, 'Renamed without switching').tap();
         await expect(chapters.getByRole('button', { name: 'Add styles' })).toBeEnabled();
         await chapters.getByRole('button', { name: 'Remove chapter' }).tap();
         const confirmation = page.getByRole('dialog', { name: /^Remove Chapter 1/ });
         await confirmation.getByRole('button', { name: 'Cancel' }).tap();
-        await expect(chapter).toHaveAccessibleName(
-            'Chapter: Chapter 1: A chapter to keep selected'
-        );
+        await expect(chapter).toHaveAccessibleName('Chapter: Chapter 2: ' + repeatedTitle);
 
         await chooseView('Write & preview');
         await expect(work.getByRole('textbox', { name: 'Chapter title', exact: true })).toHaveValue(
-            'A chapter to keep selected'
+            repeatedTitle
         );
         await checkRows();
 
@@ -289,11 +327,9 @@ test.describe('phone', () => {
         await expect(chapter).toHaveAccessibleName('Chapter: Chapter 3');
         await chapter.tap();
         await chapters
-            .getByRole('button', { name: 'Chapter 1: A chapter to keep selected', exact: true })
+            .getByRole('button', { name: 'Chapter 1: Renamed without switching', exact: true })
             .tap();
-        await expect(chapter).toHaveAccessibleName(
-            'Chapter: Chapter 1: A chapter to keep selected'
-        );
+        await expect(chapter).toHaveAccessibleName('Chapter: Chapter 1: Renamed without switching');
     });
 });
 
