@@ -438,7 +438,7 @@ test('desktop: new, load, export and versions stay directly available in that or
     }
     await expect(top.getByText('File', { exact: true })).toHaveCount(0);
     await expect(tool('help')).toHaveCount(0);
-    await expect(top.getByRole('switch')).toHaveCount(0);
+    await expect(top.getByRole('switch', { name: 'Editor mode: Nodes' })).toHaveText('Simple');
     await expect(tool('More work actions')).toBeHidden();
 
     const sidebar = page.getByRole('complementary', { name: 'Works and settings' });
@@ -496,24 +496,43 @@ test('desktop: new, load, export and versions stay directly available in that or
     await expect(editor(page)).toContainText('Desktop toolbar proof');
 });
 
-test('desktop: Nodes can still be selected on first open and kept across layouts', async ({
+test('desktop: the label-free mode switch works with keyboard and keeps the mobile label', async ({
     page,
 }) => {
     await page.goto(origin + '/?example=default.toml');
     await page.getByRole('button', { name: /^Nodes Wire modules/ }).click();
+    const top = toolbar(page);
+    const desktopSwitch = top.getByRole('switch', { name: 'Editor mode: Nodes' });
     const previewMode = page
         .getByRole('combobox', { name: 'What to preview' })
         .locator('option:checked');
     await expect(previewMode).toHaveText('Site preview');
+    await expect(desktopSwitch).toHaveText('Nodes');
+    await expect(desktopSwitch).toBeChecked();
+    await desktopSwitch.focus();
+    await page.keyboard.press('Space');
+    await expect(desktopSwitch).toBeFocused();
+    await expect(desktopSwitch).toHaveText('Simple');
+    await expect(desktopSwitch).toHaveAccessibleDescription('Simple');
+    await expect(desktopSwitch).not.toBeChecked();
+    await expect(previewMode).toHaveText('Preview');
+    await page.keyboard.press('Enter');
+    await expect(desktopSwitch).toBeFocused();
+    await expect(desktopSwitch).toHaveText('Nodes');
+    await expect(previewMode).toHaveText('Site preview');
+
     await page.setViewportSize({ width: 390, height: 844 });
-    const more = toolbar(page).getByRole('button', { name: 'More work actions' });
+    await expect(desktopSwitch).toHaveCount(0);
+    const more = top.getByRole('button', { name: 'More work actions' });
     await more.click();
-    const switchMode = page.getByRole('switch', { name: 'Editor mode: Nodes' });
-    await expect(switchMode).toHaveAccessibleDescription('Nodes');
-    await switchMode.click();
-    await expect(switchMode).toHaveAccessibleDescription('Simple');
+    const mobileSwitch = page.getByRole('switch', { name: 'Editor mode: Nodes' });
+    await expect(mobileSwitch.getByText('Editor mode', { exact: true })).toBeVisible();
+    await expect(mobileSwitch).toHaveAccessibleDescription('Nodes');
+    await mobileSwitch.click();
+    await expect(mobileSwitch).toHaveAccessibleDescription('Simple');
     await page.keyboard.press('Escape');
+    await expect(more).toBeFocused();
     await page.setViewportSize({ width: 1536, height: 900 });
     await expect(previewMode).toHaveText('Preview');
-    await expect(toolbar(page).getByRole('switch')).toHaveCount(0);
+    await expect(desktopSwitch).toHaveText('Simple');
 });

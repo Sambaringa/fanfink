@@ -34,7 +34,7 @@ data.contents = '''
 <details class="fx-spoiler">
   <summary>Tips for getting started</summary>
   <p><strong>Multi-chapter works:</strong> Add chapters from the chapter bar — your Work Skin CSS stays shared across every chapter automatically.</p>
-  <p><strong>Simple vs. Nodes:</strong> Choose <em>nodes</em> for graph wiring, Sass/Less, or custom Svelte templates. To switch modes later, open <strong>More</strong> on a phone or in a narrow browser window.</p>
+  <p><strong>Simple vs. Nodes:</strong> Choose <em>nodes</em> for graph wiring, Sass/Less, or custom Svelte templates. Use the <strong>Simple / Nodes</strong> switch in the toolbar (under <strong>More</strong> on a phone).</p>
   <p><strong>Start fresh:</strong> Press <code>Ctrl+A</code> / <code>⌘A</code> here to clear this guide and write right away, or click <strong>new</strong> in the toolbar.</p>
 </details>'''
 data.language = "html-contenteditable"

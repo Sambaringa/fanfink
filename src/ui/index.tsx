@@ -378,6 +378,9 @@ export default function ApplicationFrame({
                         >
                             {sidebarOpen ? <SidebarActiveIcon /> : <SidebarIcon />}
                         </ToolbarButton>
+                        <span className="i-desktop-tools i-desktop-editor-view">
+                            <EditorViewSwitch view={view} showLabel={false} />
+                        </span>
                         <ToolbarButton onClick={newFile}>new</ToolbarButton>
                         <LoadButton onLoad={load} />
                         <ExportButton disabled={!tabState} onExport={save} />

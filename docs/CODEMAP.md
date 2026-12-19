@@ -159,7 +159,7 @@ new files, update the matching section here in the same commit.
 
 | File                                               | What it is                                                                                                                                                                                                                                                                             |
 | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `index.tsx`                                        | `ApplicationFrame`: toolbar (new/load/export/versions on desktop, mode switch in mobile More, save status, undo/redo, tabs), sidebar split, one `ApplicationTab` per open work (loads it, owns its `SaveController`, error banner, version history dialog).                                                     |
+| `index.tsx`                                        | `ApplicationFrame`: toolbar (new/load/export/versions on desktop, Simple/Nodes switch (under More on mobile), save status, undo/redo, tabs), sidebar split, one `ApplicationTab` per open work (loads it, owns its `SaveController`, error banner, version history dialog).                                                     |
 | `eo3.tsx`                                          | `Eo3`: the editor for one work. Render scheduling, left panel (project title, parts list, then the simple editor or the module list — collapsed by default in desktop Simple view with a toggle in the preview header), preview, graph (nodes view only); phone layout with pane tabs. |
 | `editor-view.tsx`, `editor-canvas-context.tsx`     | Simple / nodes preference (`EditorViewSwitch`, `EditorViewWelcome`); `EditorCanvasContext` supplying live Work Skin CSS and CSS-piece injection to the WYSIWYG editor.                                                                                                                 |
 | `sidebar.tsx`                                      | Sidebar disclosures: Work Library (local works and Drive sync), Example Templates, Import & Export (work files, share URL and backups), and Info (offline editor, guides and legal links).                                                                                                                                                                                                                  |
@@ -264,7 +264,7 @@ Each entry: the files that implement it (most important first), its tests, and w
 -   **Files:** `src/linear.ts` (rules, read and write), `src/document.ts` (`linear`,
     `applyLinearLayout`, `setGroupInputs`, `instantiateGroupFile`, `GroupInput`),
     `src/ui/components/simple-editor.tsx`, `src/ui/editor-view.tsx`, `src/ui/eo3.tsx`,
-    `src/ui/index.tsx` (mobile toolbar switch, welcome), `src/plugins/source/settings*.ts(x)`,
+    `src/ui/index.tsx` (toolbar mode switch, welcome), `src/plugins/source/settings*.ts(x)`,
     `v1.ts` and `group-file.ts` (group `inputs`).
 -   **Tests:** `test/document/linear.test.ts` (rules, rewiring, inputs round trip, every bundled
     AO3 example has a layout).

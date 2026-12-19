@@ -266,6 +266,10 @@ html {
             > .i-spacer {
                 width: 0.5em;
             }
+
+            > .i-desktop-editor-view {
+                margin: 0.15em;
+            }
         }
 
         > .i-draft-strip {

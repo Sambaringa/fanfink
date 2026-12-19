@@ -50,8 +50,14 @@ export function useEditorView(): EditorView {
     return view;
 }
 
-/** Simple / Nodes switch in the compact toolbar's More menu. */
-export function EditorViewSwitch({ view }: { view: EditorView }) {
+/** Simple / Nodes switch in the toolbar and the compact More menu. */
+export function EditorViewSwitch({
+    view,
+    showLabel = true,
+}: {
+    view: EditorView;
+    showLabel?: boolean;
+}) {
     const status = useId();
     const nodes = view === 'nodes';
     return (
@@ -65,7 +71,7 @@ export function EditorViewSwitch({ view }: { view: EditorView }) {
             title={nodes ? 'Switch to Simple mode' : 'Switch to Nodes mode'}
             onClick={() => setEditorView(nodes ? 'simple' : 'nodes')}
         >
-            <span className="i-mode-label">Editor mode</span>
+            {showLabel && <span className="i-mode-label">Editor mode</span>}
             <span className="i-mode-track" aria-hidden="true" />
             <span className="i-mode-status" id={status}>
                 {nodes ? 'Nodes' : 'Simple'}
@@ -117,7 +123,8 @@ export function EditorViewWelcome() {
                 </button>
             </div>
             <p className="i-note">
-                To switch later, open More on a phone or in a narrow browser window.
+                To switch later, use the Simple / Nodes switch in the toolbar (under More on a
+                phone).
             </p>
         </dialog>
     );
