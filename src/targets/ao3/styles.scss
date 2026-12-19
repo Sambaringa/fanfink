@@ -4975,6 +4975,20 @@ IN REVIEW: this block is very old (2008), a bit wonky and has an unexpected effe
         'GNU Unifont';
     margin: 0;
     padding: 0;
+    padding-block-end: 300px;
+
+    // Keep the floated page mockup in flow and count the runway from its final rule.
+    > .ao3-main {
+        display: flow-root;
+    }
+
+    > hr {
+        margin-block-end: 0;
+    }
+
+    > .prose-container[hidden] {
+        display: none;
+    }
 
     /* The chapter's word count and the button that opens the edit panel, above the chapter. */
     .chapter-edit-tools {

@@ -754,3 +754,69 @@ test('desktop: the label-free mode switch works with keyboard and keeps the mobi
     await expect(previewMode).toHaveText('Preview');
     await expect(desktopSwitch).toHaveText('Simple');
 });
+
+for (const width of [390, 1536]) {
+    test(`AO3 preview leaves 300 px after the visible footer at ${width}px`, async ({
+        page,
+        browserName,
+    }) => {
+        test.skip(browserName !== 'chromium', 'This regression uses the browser clipboard.');
+        await page.setViewportSize({ width, height: 844 });
+        await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+        await page.goto(origin + '/?example=default.toml');
+        await page.getByRole('button', { name: /^Simple Each chapter/ }).click();
+        const top = toolbar(page);
+        if (width <= 700) {
+            await top.getByRole('button', { name: /^Works:/ }).click();
+            await page.getByRole('button', { name: '+ New work', exact: true }).click();
+        } else {
+            await top.getByRole('button', { name: 'new', exact: true }).click();
+        }
+
+        const area = active(page).locator('.i-preview-area');
+        const diagnosticCopy = area.locator('.target-ao3 > .prose-container[hidden]');
+        const chapter = editor(page);
+        const measureTail = () =>
+            area.evaluate((viewport) => {
+                viewport.scrollTop = viewport.scrollHeight;
+                const lastRule = viewport.querySelector('.target-ao3 > hr');
+                if (!lastRule) throw new Error('Missing the end of the AO3 mockup');
+                return {
+                    gap:
+                        viewport.getBoundingClientRect().bottom -
+                        lastRule.getBoundingClientRect().bottom,
+                    total: viewport.scrollHeight,
+                };
+            });
+
+        await chapter.click();
+        await page.keyboard.type('A short work for the spacing check.');
+        await expect(chapter).toContainText('A short work for the spacing check.');
+        await expect(diagnosticCopy).toHaveCount(1);
+        await expect(diagnosticCopy).toBeHidden();
+        const short = await measureTail();
+        expect(short.gap).toBeCloseTo(300, 0);
+
+        const lastLine = 'The last paragraph is still here.';
+        const longBody = [
+            ...Array(70).fill('This is a longer chapter with room to scroll.'),
+            lastLine,
+        ].join('\n\n');
+        await page.evaluate((body) => navigator.clipboard.writeText(body), longBody);
+        await chapter.click();
+        await page.keyboard.press('Control+End');
+        await page.keyboard.press('Enter');
+        await page.keyboard.press('Control+v');
+        await expect(chapter).toContainText(lastLine);
+        await expect(diagnosticCopy).toContainText(lastLine);
+
+        const long = await measureTail();
+        expect(long.total - short.total).toBeGreaterThan(1000);
+        expect(long.gap).toBeCloseTo(300, 0);
+        const copy = area.getByRole('button', { name: 'Copy HTML', exact: true });
+        await copy.click();
+        await expect
+            .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+            .toContain(`<p>${lastLine}</p>`);
+    });
+}

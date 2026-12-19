@@ -554,6 +554,8 @@ export function PostPreview({
             ) : (
                 <div
                     className="prose-container p-prose-outer co-themed-box"
+                    // AO3 displays its own prose above; keep this copy only for diagnostics.
+                    hidden={plugin.id === 'ao3'}
                     ref={proseContainer}
                     data-theme={darkTheme ? 'dark' : 'light'}
                     data-media-color-scheme={siteDarkTheme ? 'dark' : 'light'}
