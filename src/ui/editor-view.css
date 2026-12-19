@@ -10,6 +10,7 @@
     color: inherit;
     background: none;
     cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
 
     &:focus-visible {
         outline: 2px solid rgb(var(--P-color-accent));

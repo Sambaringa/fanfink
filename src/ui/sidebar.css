@@ -37,8 +37,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 0.5em;
-        color: #555;
-        mix-blend-mode: difference;
+        color: rgb(var(--P-color-fg));
 
         > .i-title {
             display: flex;
@@ -99,11 +98,6 @@
 @media (prefers-color-scheme: dark) {
     .application-sidebar > .i-header {
         color: rgb(var(--P-color-accent-fg) / 0.7);
-
-        > .i-title-line {
-            color: inherit;
-            mix-blend-mode: color-dodge;
-        }
     }
 }
 
