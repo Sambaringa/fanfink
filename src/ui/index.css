@@ -428,7 +428,7 @@ html {
                     }
                 }
 
-                > :is(.i-desktop-tools, .i-toolbar-button.i-desktop-tools, .i-section, .i-spacer),
+                > :is(.i-desktop-tools, .i-section, .i-spacer),
                 .i-desktop-label {
                     display: none;
                 }
@@ -621,6 +621,12 @@ html {
 @keyframes P-application-tab-loading-icon-spin {
     100% {
         transform: rotate(1turn);
+    }
+}
+
+@media (max-width: 700px) {
+    .application-frame > .i-toolbar > .i-buttons > .i-toolbar-button.i-desktop-tools {
+        display: none;
     }
 }
 

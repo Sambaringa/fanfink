@@ -338,6 +338,11 @@ export function Preview({
                             <span>{partLabel}</span>
                         </button>
                     )}
+                    {exportAvailable && (
+                        <button type="button" className="preview-export" onClick={jumpToExport}>
+                            Export
+                        </button>
+                    )}
                     {!render.target && (
                         <Select
                             className="site-target-select"
@@ -362,11 +367,6 @@ export function Preview({
                             ))}
                             <option value={EDIT_PROFILES}>custom sites…</option>
                         </Select>
-                    )}
-                    {exportAvailable && (
-                        <button type="button" className="preview-export" onClick={jumpToExport}>
-                            Export
-                        </button>
                     )}
                     <span className="live-update">
                         <Checkbox

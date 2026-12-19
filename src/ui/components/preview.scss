@@ -293,6 +293,11 @@
 }
 
 @media (max-width: 700px) {
+    /* The compact pane tabs already provide this route to the chapter/module list. */
+    .eo3-compact .data-preview > .preview-header .preview-config > .panel-toggle-button {
+        display: none;
+    }
+
     .data-preview > .preview-header .preview-config > .preview-export,
     .i-post-preview [data-export-actions] button {
         min-height: 44px;
