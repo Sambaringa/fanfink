@@ -499,7 +499,7 @@ test('desktop: new, load, export and versions stay directly available in that or
     ).toBeVisible();
     await expect(sidebar.getByText('Work Library', { exact: true })).toBeVisible();
     await expect(top.getByRole('tablist', { name: 'Open works' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Export', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Post', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Edit sections', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Preview Chapter 1' })).toBeVisible();
 
@@ -562,7 +562,7 @@ test('desktop: work-wide preview toolbar keeps its order and manual update slot'
     const live = bar.getByRole('checkbox', { name: 'Live update' });
     const updateSlot = bar.locator('.render-button');
     const update = bar.getByRole('button', { name: 'Update', exact: true });
-    const exportButton = bar.getByRole('button', { name: 'Export', exact: true });
+    const exportButton = bar.getByRole('button', { name: 'Post', exact: true });
     const bounds = () =>
         bar.evaluate((layout) => {
             const container = layout.getBoundingClientRect();
@@ -617,7 +617,7 @@ test('desktop: work-wide preview toolbar keeps its order and manual update slot'
         'Edit sections',
         'Chapter to preview',
         '+ Chapter',
-        'Export',
+        'Post',
         'What to preview',
         'Site to preview for',
         'Live update',

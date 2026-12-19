@@ -495,7 +495,7 @@ export function Preview({
                                   disabled={!exportAvailable || !!render.target}
                                   onClick={jumpToExport}
                               >
-                                  Export
+                                  Post
                               </button>
                           </div>
                           <div className="preview-controls">
