@@ -136,6 +136,52 @@
         border-color: rgb(var(--P-color-accent) / 0.55);
     }
 
+    .compact-choice.is-danger:not(:disabled) {
+        color: rgb(var(--P-color-danger));
+    }
+
+    .i-part-actions {
+        margin-top: 0.25rem;
+
+        > summary {
+            list-style: none;
+
+            &::-webkit-details-marker {
+                display: none;
+            }
+
+            &::after {
+                content: '';
+                flex: none;
+                width: 0.38em;
+                height: 0.38em;
+                margin-inline-end: 0.2rem;
+                border-right: 1.5px solid currentColor;
+                border-bottom: 1.5px solid currentColor;
+                transform: translateY(-0.1em) rotate(45deg);
+            }
+        }
+
+        &[open] > summary::after {
+            transform: translateY(0.1em) rotate(225deg);
+        }
+    }
+
+    .i-part-action-items {
+        display: grid;
+        gap: 0.25rem;
+        margin-top: 0.4rem;
+
+        > label {
+            display: grid;
+            gap: 0.25rem;
+        }
+
+        .i-inner-field {
+            min-height: 44px;
+        }
+    }
+
     .editor-view-switch button,
     .uikit-select > select {
         min-height: 44px;

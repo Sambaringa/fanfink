@@ -177,8 +177,9 @@ new files, update the matching section here in the same commit.
 
 On phones, the first toolbar row holds the active draft selector (all open tabs and New draft) and
 More (library, import, and draft tools). On the second row, View switches between the editor panes
-and module previews. The preview adds the chapter selector and Preview options. Export focuses the
-existing target copy controls; it does not copy, download or post by itself.
+and module previews. Preview and Chapters/Modules share the chapter picker, including creation
+and the selected chapter's title, reorder, and styles actions. Preview options holds Export,
+which focuses the existing target copy controls rather than copying or posting by itself.
 
 | File                                                                                                          | What it is                                                                                                                                                                                                                                                                                 |
 | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

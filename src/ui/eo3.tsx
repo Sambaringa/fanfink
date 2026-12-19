@@ -261,6 +261,7 @@ export class Eo3 extends PureComponent<Eo3.Props, Eo3State> {
                     copiedParts={this.state.copiedParts}
                     onSelectModule={(selected) => this.setState({ selected })}
                     removesContent={this.props.view === 'simple'}
+                    showList={!this.state.compact}
                 />
                 {this.props.view === 'simple' ? (
                     <SimpleEditor
@@ -368,7 +369,13 @@ export class Eo3 extends PureComponent<Eo3.Props, Eo3State> {
 
         return (
             <div className="eo3-compact">
-                <div className="compact-preview-toolbar" ref={this.setCompactToolbar} />
+                <div
+                    className={
+                        'compact-preview-toolbar' +
+                        (current === 'preview' ? ' has-preview-options' : '')
+                    }
+                    ref={this.setCompactToolbar}
+                />
                 {pane('edit', this.leftPanel())}
                 {pane(
                     'preview',

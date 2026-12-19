@@ -200,6 +200,97 @@ test.describe('phone', () => {
             .tap();
         await expect(editor(page)).toContainText('Touch draft proof still writing');
     });
+
+    test('Chapters and Modules share the slim chapter toolbar and retain chapter actions', async ({
+        page,
+        browserName,
+    }) => {
+        test.skip(browserName !== 'chromium', 'This test uses Android-style touch emulation.');
+        await page.setViewportSize({ width: 320, height: 760 });
+        await page.goto(origin);
+        await page.getByRole('button', { name: /^Simple Each chapter/ }).tap();
+
+        const draftRow = toolbar(page);
+        const work = active(page);
+        const contextRow = work.locator('.compact-preview-toolbar');
+        const view = contextRow.getByRole('button', { name: /^View:/ });
+        const chapter = contextRow.getByRole('button', { name: /^Chapter:/ });
+        const viewMenu = page.getByRole('dialog', { name: 'View', exact: true });
+        const chapters = page.getByRole('dialog', { name: 'Chapter', exact: true });
+        const chooseView = async (name) => {
+            await view.tap();
+            await viewMenu.getByRole('button', { name, exact: true }).tap();
+        };
+        const checkRows = async () => {
+            for (const width of [320, 360, 390]) {
+                await page.setViewportSize({ width, height: 760 });
+                const { height: draftHeight } = await draftRow.boundingBox();
+                const { height: contextHeight } = await contextRow.boundingBox();
+                expect(draftHeight + contextHeight).toBeLessThanOrEqual(92);
+                for (const control of [view, chapter]) {
+                    const box = await control.boundingBox();
+                    expect(box.height).toBeGreaterThanOrEqual(44);
+                    expect(box.width).toBeGreaterThanOrEqual(44);
+                    expect(box.x + box.width).toBeLessThanOrEqual(width);
+                }
+            }
+        };
+
+        await chooseView('Chapters');
+        await expect(work.locator('.simple-editor')).toBeVisible();
+        await expect(work.locator('.parts-list .i-parts')).toHaveCount(0);
+        await expect(work.getByText('Import existing AO3 work')).toBeVisible();
+        await expect(contextRow.getByRole('button', { name: /^Preview options/ })).toBeHidden();
+        await checkRows();
+
+        await chapter.tap();
+        await chapters.getByRole('button', { name: 'New chapter' }).tap();
+        await expect(chapter).toHaveAccessibleName('Chapter: Chapter 2');
+        await chapter.tap();
+        await chapters.getByText('Chapter actions', { exact: true }).tap();
+        await chapters
+            .getByRole('textbox', { name: 'Chapter title' })
+            .fill('A chapter to keep selected');
+        await chapters.getByRole('button', { name: 'Move up' }).tap();
+        await expect(chapter).toHaveAccessibleName(
+            'Chapter: Chapter 1: A chapter to keep selected'
+        );
+        await chapter.tap();
+        await chapters.getByText('Chapter actions', { exact: true }).tap();
+        await expect(chapters.getByRole('button', { name: 'Add styles' })).toBeEnabled();
+        await chapters.getByRole('button', { name: 'Remove chapter' }).tap();
+        const confirmation = page.getByRole('dialog', { name: /^Remove Chapter 1/ });
+        await confirmation.getByRole('button', { name: 'Cancel' }).tap();
+        await expect(chapter).toHaveAccessibleName(
+            'Chapter: Chapter 1: A chapter to keep selected'
+        );
+
+        await chooseView('Write & preview');
+        await expect(work.getByRole('textbox', { name: 'Chapter title', exact: true })).toHaveValue(
+            'A chapter to keep selected'
+        );
+        await checkRows();
+
+        await draftRow.getByRole('button', { name: 'More draft actions' }).tap();
+        await page
+            .getByRole('dialog', { name: 'More draft actions' })
+            .getByRole('radio', { name: 'nodes' })
+            .tap();
+        await chooseView('Modules');
+        await expect(work.locator('.module-list-container')).toBeVisible();
+        await expect(work.locator('.parts-list .i-parts')).toHaveCount(0);
+        await checkRows();
+        await chapter.tap();
+        await chapters.getByRole('button', { name: 'New chapter' }).tap();
+        await expect(chapter).toHaveAccessibleName('Chapter: Chapter 3');
+        await chapter.tap();
+        await chapters
+            .getByRole('button', { name: 'Chapter 1: A chapter to keep selected', exact: true })
+            .tap();
+        await expect(chapter).toHaveAccessibleName(
+            'Chapter: Chapter 1: A chapter to keep selected'
+        );
+    });
 });
 
 test('desktop: editing, import and recovery controls remain in the toolbar', async ({ page }) => {
@@ -212,4 +303,6 @@ test('desktop: editing, import and recovery controls remain in the toolbar', asy
     await expect(top.getByRole('radiogroup', { name: 'Editor view' })).toBeVisible();
     await expect(top.getByRole('button', { name: 'More draft actions', exact: true })).toBeHidden();
     await expect(page.getByRole('button', { name: 'Export', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Panel', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Preview Chapter 1' })).toBeVisible();
 });

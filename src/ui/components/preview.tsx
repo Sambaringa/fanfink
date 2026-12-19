@@ -33,6 +33,8 @@ import { Select } from '../../uikit/select';
 import Checkbox from '../../uikit/checkbox';
 import { CompactChoice, CompactPopover } from '../compact-popover';
 import { showAlert } from '../dialogs';
+import { TextField } from '../../uikit/text-field';
+import { partActions } from './part-actions';
 
 export type CompactPane = 'edit' | 'preview' | 'graph';
 
@@ -383,66 +385,114 @@ export function Preview({
                           </>
                       )}
                   </CompactPopover>
+                  {compact.pane !== 'graph' && (
+                      <CompactPopover
+                          label={partLabel}
+                          value={parts.find((part) => part.id === shownPart.id)?.label ?? partLabel}
+                      >
+                          {(close) => (
+                              <>
+                                  <CompactChoice
+                                      className="compact-choice is-primary"
+                                      onClick={() => close(addPart)}
+                                  >
+                                      {'New ' + partLabel.toLowerCase()}
+                                  </CompactChoice>
+                                  {parts.map((part) => (
+                                      <CompactChoice
+                                          key={part.id}
+                                          current={part.id === shownPart.id}
+                                          onClick={() => close(() => selectPart(part.id))}
+                                      >
+                                          {part.label}
+                                      </CompactChoice>
+                                  ))}
+                                  <details className="i-part-actions">
+                                      <summary className="compact-choice">
+                                          {partLabel} actions
+                                      </summary>
+                                      <div className="i-part-action-items">
+                                          <label>
+                                              <span>{partLabel} title</span>
+                                              <TextField
+                                                  value={shownPart.title}
+                                                  onChange={(title) =>
+                                                      document.updatePart(shownPart.id, { title })
+                                                  }
+                                              />
+                                          </label>
+                                          {partActions({
+                                              document,
+                                              part: shownPart,
+                                              index: document.parts.indexOf(shownPart),
+                                              label: partLabel,
+                                              removesContent: isSimpleView,
+                                              onSelectPart: selectPart,
+                                              onOpenModule,
+                                          }).map((action) => (
+                                              <CompactChoice
+                                                  key={action.label}
+                                                  className={
+                                                      action.danger
+                                                          ? 'compact-choice is-danger'
+                                                          : undefined
+                                                  }
+                                                  disabled={action.disabled}
+                                                  onClick={() =>
+                                                      close(() => {
+                                                          // Keep that chapter selected when it moves away from the first slot.
+                                                          onPartChange(shownPart.id);
+                                                          Promise.resolve()
+                                                              .then(action.run)
+                                                              .catch((error) =>
+                                                                  showAlert(String(error), {
+                                                                      title: "Couldn't complete the action",
+                                                                  })
+                                                              );
+                                                      })
+                                                  }
+                                              >
+                                                  {action.label}
+                                              </CompactChoice>
+                                          ))}
+                                      </div>
+                                  </details>
+                              </>
+                          )}
+                      </CompactPopover>
+                  )}
                   {compact.pane === 'preview' && (
-                      <>
-                          <CompactPopover
-                              label={partLabel}
-                              value={
-                                  parts.find((part) => part.id === shownPart.id)?.label ?? partLabel
-                              }
-                          >
-                              {(close) => (
-                                  <>
+                      <CompactPopover
+                          label="Preview options"
+                          ellipsis
+                          notice={staleMessage ? 'out of date' : undefined}
+                      >
+                          {(close) => (
+                              <>
+                                  {exportAvailable && (
                                       <CompactChoice
                                           className="compact-choice is-primary"
-                                          onClick={() => close(addPart)}
+                                          onClick={() => close(jumpToExport)}
                                       >
-                                          {'New ' + partLabel.toLowerCase()}
+                                          Export
                                       </CompactChoice>
-                                      {parts.map((part) => (
-                                          <CompactChoice
-                                              key={part.id}
-                                              current={part.id === shownPart.id}
-                                              onClick={() => close(() => selectPart(part.id))}
-                                          >
-                                              {part.label}
-                                          </CompactChoice>
-                                      ))}
-                                  </>
-                              )}
-                          </CompactPopover>
-                          <CompactPopover
-                              label="Preview options"
-                              ellipsis
-                              notice={staleMessage ? 'out of date' : undefined}
-                          >
-                              {(close) => (
-                                  <>
-                                      {exportAvailable && (
-                                          <CompactChoice
-                                              className="compact-choice is-primary"
-                                              onClick={() => close(jumpToExport)}
-                                          >
-                                              Export
-                                          </CompactChoice>
-                                      )}
-                                      {!render.target && siteSelector}
-                                      <CompactChoice
-                                          aria-pressed={render.live}
-                                          onClick={() => onLiveChange(!render.live)}
-                                      >
-                                          {'Live update: ' + (render.live ? 'on' : 'off')}
+                                  )}
+                                  {!render.target && siteSelector}
+                                  <CompactChoice
+                                      aria-pressed={render.live}
+                                      onClick={() => onLiveChange(!render.live)}
+                                  >
+                                      {'Live update: ' + (render.live ? 'on' : 'off')}
+                                  </CompactChoice>
+                                  {staleMessage && <p>{staleMessage}</p>}
+                                  {!render.live && (
+                                      <CompactChoice onClick={() => close(onRender)}>
+                                          Update preview
                                       </CompactChoice>
-                                      {staleMessage && <p>{staleMessage}</p>}
-                                      {!render.live && (
-                                          <CompactChoice onClick={() => close(onRender)}>
-                                              Update preview
-                                          </CompactChoice>
-                                      )}
-                                  </>
-                              )}
-                          </CompactPopover>
-                      </>
+                                  )}
+                              </>
+                          )}
+                      </CompactPopover>
                   )}
                   <span className="compact-preview-status" role="status">
                       {staleMessage}

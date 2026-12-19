@@ -94,15 +94,11 @@ export function CompactPopover({
 export function CompactChoice({
     children,
     current,
+    className = 'compact-choice',
     ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & { current?: boolean }) {
     return (
-        <button
-            type="button"
-            className="compact-choice"
-            {...props}
-            aria-current={current || undefined}
-        >
+        <button type="button" className={className} {...props} aria-current={current || undefined}>
             <span>{children}</span>
             {current && (
                 <svg

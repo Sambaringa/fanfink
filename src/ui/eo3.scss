@@ -69,11 +69,15 @@
     & > .compact-preview-toolbar {
         display: grid;
         flex: none;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 0.25rem;
-        padding: 0.25rem;
+        padding: 0 0.25rem;
         background: rgb(var(--P-card-bg));
         border-bottom: 1px solid var(--P-separator);
+
+        &.has-preview-options {
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
+        }
     }
 }
 

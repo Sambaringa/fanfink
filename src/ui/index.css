@@ -416,7 +416,7 @@ html {
                 min-width: 0;
                 grid-template-columns: minmax(0, 1fr) auto;
                 gap: 0.25rem;
-                padding: 0.25rem;
+                padding: 0 0.25rem;
 
                 .compact-trigger {
                     border-color: var(--P-toolbar-fade-button-outline);
