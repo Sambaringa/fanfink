@@ -411,7 +411,7 @@ export class DirPopover extends PureComponent<DirPopover.Props, DirPopoverState>
         const { mounted } = this.state;
 
         const dialog = (
-            <dialog className="dir-popover-dialog" ref={this.dialog}>
+            <dialog className="dir-popover-dialog" ref={this.dialog} aria-label={this.props.label}>
                 <div
                     ref={this.backdrop}
                     className="inner-backdrop"
@@ -438,6 +438,8 @@ export class DirPopover extends PureComponent<DirPopover.Props, DirPopoverState>
 
 namespace DirPopover {
     export interface Props {
+        /** Accessible name for the dialog. */
+        label?: string;
         /** Anchor where the popover will appear from. Either an element or client coordinates */
         anchor?: HTMLElement | [number, number] | null;
         anchorBias?: 'above' | 'below' | 'left' | 'right';

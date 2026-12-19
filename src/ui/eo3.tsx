@@ -5,7 +5,7 @@ import { partListing, revealSimpleItem, SimpleEditor } from './components/simple
 import type { EditorView } from './editor-view';
 import { PartsList } from './components/parts-list';
 import { ModuleGraph, EdgeId } from './components/module-graph';
-import { Preview } from './components/preview';
+import { Preview, type CompactPreviewNavigation, type CompactPane } from './components/preview';
 import { Document, ModuleId, RenderOutput, RenderState } from '../document';
 import { RenderContext } from './render-context';
 import { EditorCanvasContext, type EditorCanvasContextValue } from './editor-canvas-context';
@@ -29,13 +29,12 @@ interface Eo3State {
     copiedParts: string[];
     /** Phone-sized viewport: show one pane at a time instead of split panels. */
     compact: boolean;
+    compactToolbar: HTMLDivElement | null;
     /** The pane shown in compact mode. */
     pane: CompactPane;
     /** In Simple view on desktop: whether the left technical panel is expanded. */
     simplePanelOpen: boolean;
 }
-
-type CompactPane = 'edit' | 'preview' | 'graph';
 
 const compactQuery = window.matchMedia('(max-width: 700px)');
 
@@ -55,6 +54,7 @@ export class Eo3 extends PureComponent<Eo3.Props, Eo3State> {
         partId: null,
         copiedParts: [] as string[],
         compact: compactQuery.matches,
+        compactToolbar: null as HTMLDivElement | null,
         pane: (this.props.view === 'simple' ? 'preview' : 'edit') as CompactPane,
         simplePanelOpen: false,
     };
@@ -281,11 +281,12 @@ export class Eo3 extends PureComponent<Eo3.Props, Eo3State> {
         );
     }
 
-    previewPane() {
+    previewPane(compact?: CompactPreviewNavigation) {
         const isSimpleView = this.props.view === 'simple';
         return (
             <Preview
                 document={this.props.document}
+                compact={compact}
                 render={this.state.render}
                 partId={this.state.partId}
                 onPartChange={(partId) => this.setState({ partId })}
@@ -353,45 +354,32 @@ export class Eo3 extends PureComponent<Eo3.Props, Eo3State> {
         );
     }
 
-    /** Phone layout: one full-size pane at a time, switched from a bottom tab bar. */
+    setCompactToolbar = (compactToolbar: HTMLDivElement | null) => {
+        if (compactToolbar) this.setState({ compactToolbar });
+    };
+
+    /** The phone's top toolbar switches between the mounted editor panes. */
     compactLayout() {
         const graphOpen = this.props.view === 'nodes';
         const current = this.state.pane === 'graph' && !graphOpen ? 'edit' : this.state.pane;
-        const panes: CompactPane[] = graphOpen ? ['edit', 'preview', 'graph'] : ['edit', 'preview'];
-        const labels = {
-            edit: graphOpen ? 'Modules' : 'Chapters',
-            preview: graphOpen ? 'Preview' : 'Write & preview',
-            graph: 'Graph',
-        };
         const pane = (id: CompactPane, contents: React.ReactNode) => (
-            <div
-                className={'i-pane' + (current === id ? ' is-active' : '')}
-                role="tabpanel"
-                id={`eo3-pane-${id}`}
-            >
-                {contents}
-            </div>
+            <div className={'i-pane' + (current === id ? ' is-active' : '')}>{contents}</div>
         );
 
         return (
             <div className="eo3-compact">
+                <div className="compact-preview-toolbar" ref={this.setCompactToolbar} />
                 {pane('edit', this.leftPanel())}
-                {pane('preview', this.previewPane())}
+                {pane(
+                    'preview',
+                    this.previewPane({
+                        toolbar: this.state.compactToolbar,
+                        pane: current,
+                        graphOpen,
+                        onPaneChange: (pane) => this.setState({ pane }),
+                    })
+                )}
                 {graphOpen ? pane('graph', this.graphPane()) : null}
-                <nav className="i-pane-tabs" role="tablist" aria-label="Editor panels">
-                    {panes.map((id) => (
-                        <button
-                            key={id}
-                            role="tab"
-                            aria-selected={current === id}
-                            aria-controls={`eo3-pane-${id}`}
-                            className={'i-pane-tab' + (current === id ? ' is-active' : '')}
-                            onClick={() => this.setState({ pane: id })}
-                        >
-                            {labels[id]}
-                        </button>
-                    ))}
-                </nav>
             </div>
         );
     }

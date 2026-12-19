@@ -105,7 +105,11 @@ test('Settings and both static policies fit a phone and disclose the approved de
     const width = 390;
     await page.setViewportSize({ width, height: 844 });
     await openEditor(page);
-    await page.getByRole('button', { name: 'show sidebar' }).click();
+    await page.getByRole('button', { name: 'More draft actions' }).click();
+    await page
+        .getByRole('dialog', { name: 'More draft actions' })
+        .getByRole('button', { name: 'Draft library' })
+        .click();
     await expect(settings(page)).toBeVisible();
     for (const link of await legal(page).getByRole('link').all()) {
         await link.scrollIntoViewIfNeeded();

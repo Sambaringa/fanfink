@@ -46,7 +46,7 @@ const editor = (page) => active(page).locator('.i-post-preview .tiptap.ProseMirr
 test.describe('phone', () => {
     test.use({ hasTouch: true });
 
-    test('primary draft actions fit, and the saved draft can be exported and reopened', async ({
+    test('two compact rows keep drafting, chapters and export reachable', async ({
         page,
         browserName,
     }) => {
@@ -56,86 +56,141 @@ test.describe('phone', () => {
         await page.getByRole('button', { name: /^Simple Each chapter/ }).tap();
 
         const top = toolbar(page);
-        const rowTop = (await top.boundingBox()).y;
-        for (const name of [/^Drafts: show sidebar$/, /^New draft$/, /^Import$/, /^More$/]) {
-            const action = top.getByRole('button', { name });
-            await expect(action).toBeVisible();
-            const { x, y, width, height } = await action.boundingBox();
-            expect(x).toBeGreaterThanOrEqual(0);
-            expect(x + width).toBeLessThanOrEqual(360);
-            expect(width).toBeGreaterThanOrEqual(44);
-            expect(height).toBeGreaterThanOrEqual(44);
-            expect(y - rowTop).toBeLessThan(8);
-        }
+        const tabs = top.getByRole('button', { name: /^Draft tabs:/ });
+        const tabsDialog = page.getByRole('dialog', { name: 'Draft tabs' });
+        const view = active(page).getByRole('button', { name: /^View:/ });
+        const viewDialog = page.getByRole('dialog', { name: 'View', exact: true });
+        const chapters = active(page).getByRole('button', { name: /^Chapter:/ });
+        const chaptersDialog = page.getByRole('dialog', { name: 'Chapter', exact: true });
+        const more = top.getByRole('button', { name: 'More draft actions' });
+        const moreDialog = page.getByRole('dialog', { name: 'More draft actions' });
+        const previewOptions = active(page).getByRole('button', { name: /^Preview options/ });
+        const previewDialog = page.getByRole('dialog', { name: 'Preview options' });
 
-        await top.getByRole('button', { name: 'New draft' }).tap();
-        const panes = active(page).getByRole('tablist', { name: 'Editor panels' });
-        await expect(panes.getByRole('tab', { name: 'Write & preview' })).toHaveAttribute(
-            'aria-selected',
-            'true'
-        );
-        await panes.getByRole('tab', { name: 'Chapters' }).tap();
-        await expect(panes.getByRole('tab', { name: 'Chapters' })).toHaveAttribute(
-            'aria-selected',
-            'true'
-        );
-        await panes.getByRole('tab', { name: 'Write & preview' }).tap();
+        // Keyboard entry starts at New draft, Escape dismisses and returns focus.
+        await tabs.focus();
+        await page.keyboard.press('Enter');
+        await expect(tabsDialog.getByRole('button').first()).toHaveText('New draft');
+        await expect(tabsDialog.getByRole('button').first()).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(tabsDialog).toBeHidden();
+        await expect(tabs).toBeFocused();
+        await tabs.tap();
+        await tabsDialog.getByRole('button', { name: 'New draft' }).tap();
 
+        // Keep the first autosave from moving the cursor out of the inline editor.
         await editor(page).tap();
         await page.keyboard.type('Touch draft proof');
         await expect(top.getByRole('status')).toHaveText('Saved on this device');
-        // Intentionally do not retap. First autosave must not blur the live editor.
         await expect(editor(page)).toBeFocused();
         await page.keyboard.type(' still writing');
         await expect(editor(page)).toContainText('Touch draft proof still writing');
-        await expect(top.getByRole('status')).toHaveText('Saved on this device');
+        const workTitle = 'A title too long for the draft selector on a narrow phone';
+        await active(page).getByRole('textbox', { name: 'Work title' }).fill(workTitle);
+        await view.focus();
 
-        await active(page).getByRole('button', { name: 'Export', exact: true }).tap();
-        const actions = active(page).getByRole('region', { name: 'Export options' });
-        await expect(actions).toBeFocused();
-        for (const name of ['Copy HTML', 'Copy Workskin CSS']) {
-            const copy = actions.getByRole('button', { name, exact: true });
-            await expect(copy).toBeInViewport();
-            const bounds = await copy.boundingBox();
-            const nav = await panes.boundingBox();
-            expect(bounds.height).toBeGreaterThanOrEqual(44);
-            expect(bounds.y + bounds.height).toBeLessThanOrEqual(nav.y + 1);
+        await chapters.tap();
+        await chaptersDialog.getByRole('button', { name: 'New chapter' }).tap();
+        await expect(chapters).toHaveAccessibleName('Chapter: Chapter 2');
+        const chapterTitle = 'Another deliberately long chapter name to exercise truncation';
+        await active(page).getByRole('textbox', { name: 'Chapter title' }).fill(chapterTitle);
+        await view.focus();
+        for (const width of [320, 360, 390]) {
+            await page.setViewportSize({ width, height: 800 });
+            for (const row of [
+                [tabs, more],
+                [view, chapters, previewOptions],
+            ]) {
+                const bounds = await Promise.all(row.map((control) => control.boundingBox()));
+                for (const rect of bounds) {
+                    expect(rect.x).toBeGreaterThanOrEqual(0);
+                    expect(rect.x + rect.width).toBeLessThanOrEqual(width);
+                    expect(rect.y).toBeCloseTo(bounds[0].y);
+                    expect(rect.width).toBeGreaterThanOrEqual(44);
+                    expect(rect.height).toBeGreaterThanOrEqual(44);
+                }
+            }
+            expect(
+                await page.evaluate(() => document.documentElement.scrollWidth)
+            ).toBeLessThanOrEqual(width);
         }
-
-        await top.getByRole('button', { name: 'More' }).tap();
-        const tools = page.getByRole('region', { name: 'More draft actions' });
-        await expect(tools.getByRole('button', { name: 'Download draft file' })).toBeEnabled();
-        await expect(tools.getByRole('button', { name: 'Version history' })).toBeEnabled();
-        await tools.getByRole('radio', { name: 'nodes' }).tap();
-        await expect(panes.getByRole('tab', { name: 'Graph' })).toBeVisible();
-        await top.getByRole('button', { name: 'More' }).tap();
-        await tools.getByRole('radio', { name: 'simple' }).tap();
-
-        // Close the test draft, then reopen it from the local library.
-        const openDrafts = top.getByRole('tablist', { name: 'Open drafts' });
-        await openDrafts.getByRole('button', { name: /^close tab / }).tap();
-        await expect(page.getByRole('heading', { name: 'No draft open' })).toBeVisible();
-        await page.getByRole('button', { name: 'Open saved drafts' }).tap();
-        const library = page.getByRole('group', { name: 'Local Documents' });
-        await library.getByRole('button', { name: /untitled/i }).tap();
+        await chapters.tap();
+        await expect(
+            chaptersDialog.getByRole('button', { name: 'Chapter 2: ' + chapterTitle })
+        ).toHaveAttribute('aria-current', 'true');
+        await chaptersDialog.getByRole('button', { name: 'Chapter 1', exact: true }).tap();
         await expect(editor(page)).toContainText('Touch draft proof still writing');
 
+        await view.tap();
+        await viewDialog.getByRole('button', { name: 'Chapters' }).tap();
+        await expect(view).toHaveAccessibleName('View: Chapters');
+        await view.tap();
+        await viewDialog.getByRole('button', { name: 'Write & preview' }).tap();
+        await expect(editor(page)).toBeVisible();
+
+        // Preview controls are separate from draft controls, and Export hands off focus.
+        await previewOptions.tap();
+        await expect(
+            previewDialog.getByRole('combobox', { name: 'Site to preview for' })
+        ).toBeVisible();
+        await previewDialog.getByRole('button', { name: /Live update: on/i }).tap();
+        await expect(previewDialog.getByRole('button', { name: 'Update preview' })).toBeVisible();
+        await previewDialog.getByRole('button', { name: /Live update: off/i }).tap();
+        await previewDialog.getByRole('button', { name: 'Export', exact: true }).tap();
+        const actions = active(page).getByRole('region', { name: 'Export options' });
+        await expect(actions).toBeFocused();
+        await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+        const copy = actions.getByRole('button', { name: 'Copy HTML', exact: true });
+        await expect(copy).toBeInViewport();
+        await copy.tap();
+        await expect
+            .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+            .toContain('Touch draft proof still writing');
+
+        await more.tap();
+        await expect(moreDialog.getByRole('button', { name: 'Draft library' })).toBeVisible();
+        await expect(moreDialog.getByRole('button', { name: 'Download draft file' })).toBeEnabled();
+        await expect(moreDialog.getByRole('button', { name: 'Version history' })).toBeEnabled();
+        await moreDialog.getByRole('radio', { name: 'nodes' }).tap();
+        await view.tap();
+        await viewDialog.getByRole('button', { name: 'Graph' }).tap();
+        await expect(view).toHaveAccessibleName('View: Graph');
+        await more.tap();
+        await moreDialog.getByRole('radio', { name: 'simple' }).tap();
+
+        await more.tap();
         const opening = page.waitForEvent('filechooser');
-        await top.getByRole('button', { name: 'Import', exact: true }).tap();
+        await moreDialog.getByRole('button', { name: 'Import a file' }).tap();
         const example = await readFile(
             new URL('../../assets/examples/default.toml', import.meta.url)
         );
         await (
             await opening
-        ).setFiles({
-            name: 'test-example.toml',
-            mimeType: 'application/toml',
-            buffer: example,
-        });
-        await expect(openDrafts.getByRole('tab', { name: 'Welcome to fanf.ink' })).toHaveAttribute(
-            'aria-selected',
-            'true'
-        );
+        ).setFiles({ name: 'test-example.toml', mimeType: 'application/toml', buffer: example });
+        await expect(tabs).toHaveAccessibleName('Draft tabs: Welcome to fanf.ink');
+        await tabs.tap();
+        await expect(
+            tabsDialog.getByRole('button', { name: 'Welcome to fanf.ink' })
+        ).toHaveAttribute('aria-current', 'true');
+        await tabsDialog.getByRole('button', { name: workTitle, exact: true }).tap();
+        await expect(tabs).toHaveAccessibleName('Draft tabs: ' + workTitle);
+        await view.tap();
+        await viewDialog.getByRole('button', { name: 'Write & preview' }).tap();
+        await expect(editor(page)).toContainText('Touch draft proof still writing');
+
+        // Close both drafts without deleting the locally saved one, then open it from the library.
+        await tabs.tap();
+        await tabsDialog.getByRole('button', { name: 'Close tab: Welcome to fanf.ink' }).tap();
+        await expect(tabsDialog).toBeHidden();
+        await tabs.tap();
+        await tabsDialog.getByRole('button', { name: 'Close tab: ' + workTitle }).tap();
+        await expect(page.getByRole('heading', { name: 'No draft open' })).toBeVisible();
+        await page.getByRole('button', { name: 'Open saved drafts' }).tap();
+        await page
+            .getByRole('group', { name: 'Local Documents' })
+            .getByRole('button', { name: new RegExp(workTitle) })
+            .tap();
+        await expect(editor(page)).toContainText('Touch draft proof still writing');
     });
 });
 
@@ -147,6 +202,6 @@ test('desktop: editing, import and recovery controls remain in the toolbar', asy
         await expect(top.getByRole('button', { name, exact: true })).toBeVisible();
     }
     await expect(top.getByRole('radiogroup', { name: 'Editor view' })).toBeVisible();
-    await expect(top.getByRole('button', { name: 'More', exact: true })).toBeHidden();
+    await expect(top.getByRole('button', { name: 'More draft actions', exact: true })).toBeHidden();
     await expect(page.getByRole('button', { name: 'Export', exact: true })).toBeVisible();
 });

@@ -288,8 +288,7 @@ html {
             flex: none;
         }
 
-        .i-mobile-label,
-        .i-mobile-more {
+        > .compact-draft-tools {
             display: none;
         }
 
@@ -402,73 +401,30 @@ html {
     @media (max-width: 700px) {
         > .i-toolbar {
             height: auto;
-            flex-direction: column;
             gap: 0;
             padding: 0;
 
-            > .i-buttons {
+            > .i-buttons,
+            > .i-draft-strip,
+            > .i-memory-storage-warning {
+                display: none;
+            }
+
+            > .compact-draft-tools {
                 display: grid;
-                grid-template-columns: 1fr 1.3fr 1fr 1fr;
+                width: 100%;
+                min-width: 0;
+                grid-template-columns: minmax(0, 1fr) auto;
                 gap: 0.25rem;
                 padding: 0.25rem;
 
-                > .i-toolbar-button {
-                    min-width: 0;
-                    min-height: 44px;
-                    margin: 0;
-                    font-weight: 650;
-
-                    &.i-drafts-button {
-                        gap: 0.2em;
-                    }
-
-                    &.i-new-button {
-                        background: rgb(var(--P-color-accent) / 0.12);
-                        border-color: rgb(var(--P-color-accent) / 0.55);
-                    }
+                .compact-trigger {
+                    border-color: var(--P-toolbar-fade-button-outline);
                 }
 
-                > :is(.i-desktop-tools, .i-section, .i-spacer),
-                .i-desktop-label {
-                    display: none;
-                }
-
-                .i-mobile-label,
-                .i-mobile-more {
-                    display: inline-block;
-                }
-            }
-
-            > .i-draft-strip {
-                display: flex;
-                min-width: 0;
-
-                &:not(:has(.i-tab)) {
-                    display: none;
-                }
-
-                > .application-tabs {
-                    min-width: 0;
-                    overflow: auto hidden;
-
-                    > .i-tab {
-                        flex: 0 0 16ch;
-                        min-height: 38px;
-                        padding: 0 0.25em;
-
-                        > .i-close {
-                            width: 32px;
-                        }
-
-                        > .i-tab-interactable {
-                            align-items: center;
-                            min-height: 38px;
-                        }
-                    }
-                }
-
-                > .i-draft-save {
-                    padding-inline: 0.25rem;
+                > .compact-picker:last-child .compact-trigger {
+                    min-width: 56px;
+                    justify-content: center;
                 }
             }
         }
@@ -621,54 +577,6 @@ html {
 @keyframes P-application-tab-loading-icon-spin {
     100% {
         transform: rotate(1turn);
-    }
-}
-
-@media (max-width: 700px) {
-    .application-frame > .i-toolbar > .i-buttons > .i-toolbar-button.i-desktop-tools {
-        display: none;
-    }
-}
-
-.mobile-draft-tools {
-    min-width: min(17rem, 78vw);
-    max-height: min(70vh, 28rem);
-    overflow: auto;
-    padding: 0.75rem;
-
-    > h2 {
-        font-size: 1rem;
-        margin: 0 0 0.4rem;
-    }
-
-    .i-actions,
-    .i-editor-view {
-        display: grid;
-        gap: 0.25rem;
-    }
-
-    .i-editor-view {
-        border-top: 1px solid var(--P-separator);
-        padding-top: 0.65rem;
-        margin-top: 0.65rem;
-    }
-
-    button {
-        min-height: 44px;
-    }
-
-    .i-actions > button {
-        border: 1px solid var(--P-separator);
-        border-radius: 0.45rem;
-        background: transparent;
-        color: inherit;
-        font: inherit;
-        text-align: left;
-        padding: 0.35rem 0.65rem;
-
-        &:disabled {
-            opacity: 0.5;
-        }
     }
 }
 

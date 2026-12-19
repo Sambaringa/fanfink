@@ -18,6 +18,30 @@ const STATUS_LABELS: Record<SaveState['status'], [short: string, long: string]> 
     error: ['Couldn’t save', 'Your latest changes couldn’t be saved.'],
 };
 
+function saveFeedback(state: SaveState, memoryOnly: boolean) {
+    const [label, description] =
+        state.status === 'saved' && memoryOnly
+            ? [
+                  'Saved in memory',
+                  'Browser storage is unavailable, so this work disappears when you close fanf.ink.',
+              ]
+            : STATUS_LABELS[state.status];
+    return { label, description, problem: state.status === 'error' || !!state.recoveryError };
+}
+
+export function SaveCaption({ state, memoryOnly }: { state: SaveState; memoryOnly: boolean }) {
+    const { label, description, problem } = saveFeedback(state, memoryOnly);
+    return (
+        <span
+            className={'i-save-caption' + (problem ? ' has-problem' : '')}
+            role="status"
+            title={description}
+        >
+            {label}
+        </span>
+    );
+}
+
 /**
  * The toolbar's save indicator for the work on screen. Autosave runs on its own; this only
  * reports it, and opens the work's version history.
@@ -31,13 +55,7 @@ export function SaveStatus({
     memoryOnly: boolean;
     onOpenHistory: () => void;
 }) {
-    let [label, description] = STATUS_LABELS[state.status];
-    if (state.status === 'saved' && memoryOnly) {
-        label = 'Saved in memory';
-        description =
-            'Browser storage is unavailable, so this work disappears when you close fanf.ink.';
-    }
-    const problem = state.status === 'error' || !!state.recoveryError;
+    const { label, description, problem } = saveFeedback(state, memoryOnly);
     return (
         <button
             className={'save-status is-' + state.status + (problem ? ' has-problem' : '')}

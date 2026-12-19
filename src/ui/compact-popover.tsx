@@ -1,0 +1,134 @@
+import { type ButtonHTMLAttributes, type ReactNode, useEffect, useRef, useState } from 'react';
+import { DirPopover } from '../uikit/dir-popover';
+import './compact-popover.css';
+
+type Close = (afterClose?: () => void) => void;
+
+/** The compact toolbar's selectors are short on the bar and full-length inside the popup. */
+export function CompactPopover({
+    label,
+    value,
+    buttonText,
+    ellipsis,
+    caption,
+    notice,
+    children,
+}: {
+    label: string;
+    value?: string;
+    buttonText?: string;
+    ellipsis?: boolean;
+    caption?: ReactNode;
+    notice?: string;
+    children(close: Close): ReactNode;
+}) {
+    const anchor = useRef<HTMLButtonElement>(null);
+    const [open, setOpen] = useState(false);
+    const pending = useRef<(() => void) | undefined>(undefined);
+    const close: Close = (afterClose) => {
+        pending.current = afterClose;
+        setOpen(false);
+    };
+
+    useEffect(() => {
+        if (open || !pending.current) return;
+        const action = pending.current;
+        pending.current = undefined;
+        action();
+    }, [open]);
+
+    useEffect(() => {
+        const compact = window.matchMedia('(max-width: 700px)');
+        const onResize = () => {
+            if (!compact.matches) setOpen(false);
+        };
+        compact.addEventListener('change', onResize);
+        return () => compact.removeEventListener('change', onResize);
+    }, []);
+
+    return (
+        <div className={'compact-picker' + (caption ? ' has-caption' : '')}>
+            <button
+                type="button"
+                ref={anchor}
+                className={
+                    'compact-trigger' +
+                    (ellipsis ? ' is-ellipsis' : '') +
+                    (notice ? ' has-notice' : '')
+                }
+                aria-label={value || notice ? label + ': ' + (value ?? notice) : label}
+                aria-haspopup="dialog"
+                aria-expanded={open}
+                onClick={() => setOpen(true)}
+            >
+                {ellipsis ? (
+                    <svg viewBox="0 0 20 20" aria-hidden="true">
+                        <circle cx="4" cy="10" r="1.35" />
+                        <circle cx="10" cy="10" r="1.35" />
+                        <circle cx="16" cy="10" r="1.35" />
+                    </svg>
+                ) : (
+                    <>
+                        <span className="i-value">{buttonText ?? value ?? label}</span>
+                        {value && <Chevron />}
+                    </>
+                )}
+            </button>
+            {caption}
+            <DirPopover
+                open={open}
+                anchor={anchor.current}
+                anchorBias="below"
+                label={label}
+                onClose={() => close()}
+            >
+                <div className="compact-popup">
+                    <h2>{label}</h2>
+                    {children(close)}
+                </div>
+            </DirPopover>
+        </div>
+    );
+}
+
+export function CompactChoice({
+    children,
+    current,
+    ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & { current?: boolean }) {
+    return (
+        <button
+            type="button"
+            className="compact-choice"
+            {...props}
+            aria-current={current || undefined}
+        >
+            <span>{children}</span>
+            {current && (
+                <svg
+                    viewBox="0 0 20 20"
+                    aria-hidden="true"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                >
+                    <path d="m4 10 4 4 8-8" />
+                </svg>
+            )}
+        </button>
+    );
+}
+
+function Chevron() {
+    return (
+        <svg
+            viewBox="0 0 20 20"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+        >
+            <path d="m5 8 5 5 5-5" />
+        </svg>
+    );
+}

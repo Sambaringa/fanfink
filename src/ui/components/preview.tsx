@@ -7,6 +7,7 @@ import {
     useRef,
     useInsertionEffect,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { Document, ModuleId, RenderState, RenderTarget } from '../../document';
 import { CodeEditor } from './code-editor';
 import { javascript } from '@codemirror/lang-javascript';
@@ -30,9 +31,21 @@ const EDIT_PROFILES = '__edit-profiles';
 import './preview.scss';
 import { Select } from '../../uikit/select';
 import Checkbox from '../../uikit/checkbox';
+import { CompactChoice, CompactPopover } from '../compact-popover';
+import { showAlert } from '../dialogs';
+
+export type CompactPane = 'edit' | 'preview' | 'graph';
+
+export interface CompactPreviewNavigation {
+    toolbar: HTMLDivElement | null;
+    pane: CompactPane;
+    graphOpen: boolean;
+    onPaneChange(pane: CompactPane): void;
+}
 
 export function Preview({
     document,
+    compact,
     render,
     partId,
     onPartChange,
@@ -76,10 +89,10 @@ export function Preview({
 
     // Only AO3 supports in-preview inline editing; open the left panel when switching targets.
     useEffect(() => {
-        if (isSimpleView && onOpenPanel && !panelOpen && siteTargetId !== 'ao3') {
+        if (!compact && isSimpleView && onOpenPanel && !panelOpen && siteTargetId !== 'ao3') {
             onOpenPanel();
         }
-    }, [isSimpleView, onOpenPanel, panelOpen, siteTargetId]);
+    }, [compact, isSimpleView, onOpenPanel, panelOpen, siteTargetId]);
 
     useInsertionEffect(() => {
         const preview = previewContainer.current;
@@ -251,16 +264,172 @@ export function Preview({
     }
 
     const partLabel = siteTargetPlugin?.partLabel ?? 'Part';
-    const modules = document.modules;
-    const outputTargets = [];
-    for (let i = 0; i < modules.length; i++) {
-        const module = modules[i];
-        outputTargets.push(
-            <option value={module.id} key={module.id}>
-                {i + 1}. {module.title || module.plugin.description(module.data)}
-            </option>
-        );
-    }
+    const outputOptions = document.modules.map((module, index) => ({
+        id: module.id,
+        label: index + 1 + '. ' + (module.title || module.plugin.description(module.data)),
+    }));
+    const addPart = () => {
+        void document
+            .addPartWithText(partLabel)
+            .then((added) => selectPart(added.id))
+            .catch((error) =>
+                showAlert(String(error), { title: 'Could not add ' + partLabel.toLowerCase() })
+            );
+    };
+    const selectPart = (id: string) => {
+        onPartChange(id);
+        if (render.target) onTargetChange(null);
+    };
+    const siteSelector = (
+        <Select
+            className="site-target-select"
+            aria-label="Site to preview for"
+            title="The site this is previewed and exported for"
+            value={siteTargetId}
+            onChange={(event) => {
+                const value = (event.target as HTMLSelectElement).value;
+                if (value === EDIT_PROFILES) setEditingProfiles(true);
+                else setSiteTargetId(value);
+            }}
+        >
+            {Object.entries(SITE_TARGETS).map(([id, def]) => (
+                <option value={id} key={id}>
+                    {def.title}
+                </option>
+            ))}
+            {profiles.map((profile) => (
+                <option value={PROFILE_TARGET_PREFIX + profile.id} key={profile.id}>
+                    {profile.title}
+                </option>
+            ))}
+            <option value={EDIT_PROFILES}>custom sites.</option>
+        </Select>
+    );
+    const staleMessage =
+        stale && !render.live
+            ? 'Out of date: the preview and copy buttons still show your work before your latest changes.'
+            : '';
+    const paneLabels: Record<CompactPane, string> = {
+        preview:
+            compact?.graphOpen || siteTargetId !== 'ao3' || render.target
+                ? 'Preview'
+                : 'Write & preview',
+        edit: compact?.graphOpen ? 'Modules' : 'Chapters',
+        graph: 'Graph',
+    };
+    const parts = document.parts.map((part, index) => ({
+        id: part.id,
+        label: partLabel + ' ' + (index + 1) + (part.title ? ': ' + part.title : ''),
+    }));
+    const phoneToolbar = compact?.toolbar?.isConnected
+        ? createPortal(
+              <>
+                  <CompactPopover label="View" value={paneLabels[compact.pane]}>
+                      {(close) => (
+                          <>
+                              {(compact.graphOpen
+                                  ? (['preview', 'edit', 'graph'] as const)
+                                  : (['preview', 'edit'] as const)
+                              ).map((pane) => (
+                                  <CompactChoice
+                                      key={pane}
+                                      current={compact.pane === pane}
+                                      onClick={() => close(() => compact.onPaneChange(pane))}
+                                  >
+                                      {paneLabels[pane]}
+                                  </CompactChoice>
+                              ))}
+                              {compact.pane === 'preview' && outputOptions.length > 0 && (
+                                  <>
+                                      <p className="i-heading">Preview output</p>
+                                      <CompactChoice
+                                          current={!render.target}
+                                          onClick={() => close(() => onTargetChange(null))}
+                                      >
+                                          Site preview
+                                      </CompactChoice>
+                                      {outputOptions.map((option) => (
+                                          <CompactChoice
+                                              key={option.id}
+                                              current={render.target === option.id}
+                                              onClick={() => close(() => onTargetChange(option.id))}
+                                          >
+                                              {option.label}
+                                          </CompactChoice>
+                                      ))}
+                                  </>
+                              )}
+                          </>
+                      )}
+                  </CompactPopover>
+                  {compact.pane === 'preview' && (
+                      <>
+                          <CompactPopover
+                              label={partLabel}
+                              value={
+                                  parts.find((part) => part.id === shownPart.id)?.label ?? partLabel
+                              }
+                          >
+                              {(close) => (
+                                  <>
+                                      <CompactChoice
+                                          className="compact-choice is-primary"
+                                          onClick={() => close(addPart)}
+                                      >
+                                          {'New ' + partLabel.toLowerCase()}
+                                      </CompactChoice>
+                                      {parts.map((part) => (
+                                          <CompactChoice
+                                              key={part.id}
+                                              current={part.id === shownPart.id}
+                                              onClick={() => close(() => selectPart(part.id))}
+                                          >
+                                              {part.label}
+                                          </CompactChoice>
+                                      ))}
+                                  </>
+                              )}
+                          </CompactPopover>
+                          <CompactPopover
+                              label="Preview options"
+                              ellipsis
+                              notice={staleMessage ? 'out of date' : undefined}
+                          >
+                              {(close) => (
+                                  <>
+                                      {exportAvailable && (
+                                          <CompactChoice
+                                              className="compact-choice is-primary"
+                                              onClick={() => close(jumpToExport)}
+                                          >
+                                              Export
+                                          </CompactChoice>
+                                      )}
+                                      {!render.target && siteSelector}
+                                      <CompactChoice
+                                          aria-pressed={render.live}
+                                          onClick={() => onLiveChange(!render.live)}
+                                      >
+                                          {'Live update: ' + (render.live ? 'on' : 'off')}
+                                      </CompactChoice>
+                                      {staleMessage && <p>{staleMessage}</p>}
+                                      {!render.live && (
+                                          <CompactChoice onClick={() => close(onRender)}>
+                                              Update preview
+                                          </CompactChoice>
+                                      )}
+                                  </>
+                              )}
+                          </CompactPopover>
+                      </>
+                  )}
+                  <span className="compact-preview-status" role="status">
+                      {staleMessage}
+                  </span>
+              </>,
+              compact.toolbar
+          )
+        : null;
 
     const liveCheckbox = useId();
 
@@ -275,126 +444,113 @@ export function Preview({
                     setEditingProfiles(false);
                 }}
             />
-            <div className="preview-header">
-                <div className="preview-config">
-                    {onTogglePanel ? (
-                        <button
-                            type="button"
-                            className={'panel-toggle-button' + (panelOpen ? ' is-open' : '')}
-                            aria-pressed={panelOpen}
-                            title={
-                                panelOpen
-                                    ? 'Hide left panel for full-width writing'
-                                    : 'Show left panel (chapters, HTML code, modules)'
-                            }
-                            onClick={onTogglePanel}
-                        >
-                            {panelOpen ? <SidebarActiveIcon /> : <SidebarIcon />}
-                            <span>Panel</span>
-                        </button>
-                    ) : null}
-                    <Select
-                        className="output-select"
-                        wrapperClassName="output-select-wrap"
-                        aria-label="What to preview"
-                        title="What to preview: the finished page, or what one module produces"
-                        value={render.target || 'output'}
-                        onChange={(e) => {
-                            const target = (e.target as HTMLSelectElement).value;
-                            if (target === 'output') onTargetChange(null);
-                            else onTargetChange(target);
-                        }}
-                    >
-                        <option value="output">Site preview</option>
-                        <optgroup label="One module’s output">{outputTargets}</optgroup>
-                    </Select>
-                    {!render.target && document.parts.length > 1 && (
+            {phoneToolbar}
+            {!compact && (
+                <div className="preview-header">
+                    <div className="preview-config">
+                        {onTogglePanel ? (
+                            <button
+                                type="button"
+                                className={'panel-toggle-button' + (panelOpen ? ' is-open' : '')}
+                                aria-pressed={panelOpen}
+                                title={
+                                    panelOpen
+                                        ? 'Hide left panel for full-width writing'
+                                        : 'Show left panel (chapters, HTML code, modules)'
+                                }
+                                onClick={onTogglePanel}
+                            >
+                                {panelOpen ? <SidebarActiveIcon /> : <SidebarIcon />}
+                                <span>Panel</span>
+                            </button>
+                        ) : null}
                         <Select
-                            className="part-select"
-                            aria-label={`${partLabel} to preview`}
-                            value={partId ?? document.parts[0].id}
-                            onChange={(e) => onPartChange((e.target as HTMLSelectElement).value)}
-                        >
-                            {document.parts.map((part, i) => (
-                                <option value={part.id} key={part.id}>
-                                    {partLabel} {i + 1}
-                                    {part.title ? `: ${part.title}` : ''}
-                                </option>
-                            ))}
-                        </Select>
-                    )}
-                    {!render.target && isSimpleView && onTogglePanel && !panelOpen && (
-                        <button
-                            type="button"
-                            className="add-part-button"
-                            title={`Add a new ${partLabel.toLowerCase()}`}
-                            onClick={() => {
-                                document
-                                    .addPartWithText(partLabel)
-                                    .then((added) => onPartChange(added.id));
-                            }}
-                        >
-                            <PlusIcon />
-                            <span>{partLabel}</span>
-                        </button>
-                    )}
-                    {exportAvailable && (
-                        <button type="button" className="preview-export" onClick={jumpToExport}>
-                            Export
-                        </button>
-                    )}
-                    {!render.target && (
-                        <Select
-                            className="site-target-select"
-                            aria-label="Site to preview for"
-                            title="The site this is previewed and exported for"
-                            value={siteTargetId}
+                            className="output-select"
+                            wrapperClassName="output-select-wrap"
+                            aria-label="What to preview"
+                            title="What to preview: the finished page, or what one module produces"
+                            value={render.target || 'output'}
                             onChange={(e) => {
-                                const value = (e.target as HTMLSelectElement).value;
-                                if (value === EDIT_PROFILES) setEditingProfiles(true);
-                                else setSiteTargetId(value);
+                                const target = (e.target as HTMLSelectElement).value;
+                                if (target === 'output') onTargetChange(null);
+                                else onTargetChange(target);
                             }}
                         >
-                            {Object.entries(SITE_TARGETS).map(([id, def]) => (
-                                <option value={id} key={id}>
-                                    {def.title}
-                                </option>
-                            ))}
-                            {profiles.map((profile) => (
-                                <option value={PROFILE_TARGET_PREFIX + profile.id} key={profile.id}>
-                                    {profile.title}
-                                </option>
-                            ))}
-                            <option value={EDIT_PROFILES}>custom sites…</option>
+                            <option value="output">Site preview</option>
+                            <optgroup label="One module’s output">
+                                {outputOptions.map((option) => (
+                                    <option value={option.id} key={option.id}>
+                                        {option.label}
+                                    </option>
+                                ))}
+                            </optgroup>
                         </Select>
-                    )}
-                    <span className="live-update">
-                        <Checkbox
-                            id={liveCheckbox}
-                            checked={render.live}
-                            onChange={(checked) => {
-                                onLiveChange(checked);
-                            }}
-                        />{' '}
-                        <label htmlFor={liveCheckbox}>Live Update</label>
-                    </span>
-                    {!render.live && (
-                        <button
-                            className={'render-button' + (stale ? ' is-stale' : '')}
-                            onClick={onRender}
-                        >
-                            Update preview
-                        </button>
-                    )}
-                    {/* always mounted, so screen readers announce it when it fills in */}
-                    <span className="preview-stale" role="status">
-                        {stale && !render.live
-                            ? 'Out of date: the preview and copy buttons still show your work before your latest changes.'
-                            : ''}
-                    </span>
+                        {!render.target && document.parts.length > 1 && (
+                            <Select
+                                className="part-select"
+                                aria-label={`${partLabel} to preview`}
+                                value={partId ?? document.parts[0].id}
+                                onChange={(e) =>
+                                    onPartChange((e.target as HTMLSelectElement).value)
+                                }
+                            >
+                                {document.parts.map((part, i) => (
+                                    <option value={part.id} key={part.id}>
+                                        {partLabel} {i + 1}
+                                        {part.title ? `: ${part.title}` : ''}
+                                    </option>
+                                ))}
+                            </Select>
+                        )}
+                        {!render.target && isSimpleView && onTogglePanel && !panelOpen && (
+                            <button
+                                type="button"
+                                className="add-part-button"
+                                title={`Add a new ${partLabel.toLowerCase()}`}
+                                onClick={() => {
+                                    document
+                                        .addPartWithText(partLabel)
+                                        .then((added) => onPartChange(added.id));
+                                }}
+                            >
+                                <PlusIcon />
+                                <span>{partLabel}</span>
+                            </button>
+                        )}
+                        {exportAvailable && (
+                            <button type="button" className="preview-export" onClick={jumpToExport}>
+                                Export
+                            </button>
+                        )}
+                        {!render.target && siteSelector}
+                        <span className="live-update">
+                            <Checkbox
+                                id={liveCheckbox}
+                                checked={render.live}
+                                onChange={(checked) => {
+                                    onLiveChange(checked);
+                                }}
+                            />{' '}
+                            <label htmlFor={liveCheckbox}>Live Update</label>
+                        </span>
+                        {!render.live && (
+                            <button
+                                className={'render-button' + (stale ? ' is-stale' : '')}
+                                onClick={onRender}
+                            >
+                                Update preview
+                            </button>
+                        )}
+                        {/* always mounted, so screen readers announce it when it fills in */}
+                        <span className="preview-stale" role="status">
+                            {staleMessage}
+                        </span>
+                    </div>
+                    <span
+                        className={'render-indicator' + (render.rendering ? ' is-rendering' : '')}
+                    />
                 </div>
-                <span className={'render-indicator' + (render.rendering ? ' is-rendering' : '')} />
-            </div>
+            )}
             <div className="i-contents">
                 <div className="i-preview-area">{contents}</div>
 
@@ -409,6 +565,7 @@ export function Preview({
 namespace Preview {
     export interface Props {
         document: Document;
+        compact?: CompactPreviewNavigation;
         render: RenderState;
         /** The part shown in the post preview; null = the first part. */
         partId: string | null;
