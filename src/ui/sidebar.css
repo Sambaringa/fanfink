@@ -6,12 +6,21 @@
     overflow: auto;
     font-size: smaller;
 
-    > .i-section {
-        margin-bottom: 2em;
+    > .i-sidebar-section {
+        border-top: 1px solid var(--P-separator);
+
+        &[open] {
+            padding-bottom: 0.75em;
+        }
     }
 
-    > .i-section + .i-section {
-        border-top: 2px solid var(--P-separator);
+    > .i-sidebar-section:last-child {
+        border-bottom: 1px solid var(--P-separator);
+    }
+
+    /* The parent disclosure supplies the heading for this upstream component. */
+    > .i-examples .examples-menu > .i-header {
+        display: none;
     }
 }
 
@@ -46,25 +55,6 @@
 
         & a {
             color: inherit;
-        }
-    }
-
-    > .i-panel-title {
-        display: flex;
-        align-items: center;
-        gap: 0.35em;
-        margin: 0.6em 0 0;
-        font-size: 1.05em;
-        color: rgb(var(--P-color-fg));
-
-        > span {
-            flex: none;
-            display: inline-flex;
-        }
-
-        svg {
-            width: 1.35em;
-            height: 1.35em;
         }
     }
 
@@ -343,8 +333,8 @@
     }
 }
 
-.application-sidebar > .i-settings {
-    > .i-settings-toggle {
+.application-sidebar > .i-sidebar-section {
+    > .i-sidebar-summary {
         display: flex;
         align-items: center;
         gap: 0.5em;
@@ -353,7 +343,7 @@
         font-size: 1.2em;
         font-weight: bold;
         min-height: 44px;
-        padding: 0.75em;
+        padding: 0.55em 0.75em;
         box-sizing: border-box;
 
         &::-webkit-details-marker {
@@ -384,23 +374,28 @@
         }
     }
 
-    &[open] > .i-settings-toggle::after {
+    &[open] > .i-sidebar-summary::after {
         transform: rotate(45deg);
     }
-    > .i-items {
-        padding: 0;
-        margin: 0;
+    > .i-sidebar-file-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5em;
+        padding: 0.25em 0.9em 0.6em;
 
-        > li {
-            margin: 0.5em;
-            padding: 0.5em 0.75em;
-            border-radius: 0.5em;
-            border: 1px solid var(--P-separator);
-
-            & p:last-child {
-                margin-bottom: 0;
-            }
+        > .is-drop-highlighted {
+            background: var(--P-sidebar-item-hover);
+            border-color: currentColor;
         }
+    }
+
+    > .i-items {
+        display: grid;
+        gap: 0.65em;
+        padding: 0.25em 0.9em 0.5em;
+        margin: 0;
+        list-style: none;
     }
 
     .i-offline-download {
@@ -422,6 +417,7 @@
         .i-dialog-contents {
             padding: 1em;
             max-width: 90vw;
+            box-sizing: border-box;
 
             & h1 {
                 font-size: 1.4em;
@@ -434,11 +430,11 @@
         }
     }
 
-    > .i-settings-legal {
+    > .i-sidebar-legal {
         display: flex;
         flex-wrap: wrap;
         column-gap: 1em;
-        margin: 1.25em 0.75em 0;
+        margin: 0.5em 0.9em 0;
         padding-block-start: 0.4em;
         border-top: 1px solid var(--P-separator);
 
@@ -458,7 +454,7 @@
     }
 }
 
-.application-sidebar > .i-settings > .i-backup {
+.application-sidebar > .i-sidebar-section > .i-backup {
     > .i-title {
         font-size: 1.2em;
         padding: 0.75em;
@@ -508,7 +504,7 @@
     }
 }
 
-.application-sidebar > .i-settings > .i-drive-sync {
+.application-sidebar > .i-sidebar-section > .i-drive-sync {
     .i-card > summary {
         cursor: pointer;
     }

@@ -506,7 +506,9 @@ describe('TipTapRichEditor component sync & responsiveness', () => {
         act(() => {
             editChipBtn!.click();
         });
-        const editForm = document.body.querySelector<HTMLFormElement>('.tiptap-style-fields-popover');
+        const editForm = document.body.querySelector<HTMLFormElement>(
+            '.tiptap-style-fields-popover'
+        );
         expect(editForm).not.toBeNull();
         const [, editTransInput] = Array.from(
             editForm!.querySelectorAll<HTMLInputElement>('input[type="text"]')
@@ -921,7 +923,7 @@ describe('in-preview inline WYSIWYG and collapsible panel', () => {
 
             // Clicking the panel toggle button notifies parent
             const panelBtn = container.querySelector<HTMLButtonElement>(
-                'button[aria-label="Open side panel"]'
+                'button[aria-label="Open Sections"]'
             );
             expect(panelBtn).not.toBeNull();
             act(() => {

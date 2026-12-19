@@ -1,5 +1,13 @@
 import './sidebar.css';
-import { MouseEvent, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+    MouseEvent,
+    ReactNode,
+    useContext,
+    useEffect,
+    useLayoutEffect,
+    useRef,
+    useState,
+} from 'react';
 import { DocumentInfo, nextDocumentId, serialize } from '../storage';
 import { Document } from '../document';
 import { StorageContext } from '../storage-context';
@@ -16,7 +24,6 @@ import { openHelp } from './help-content';
 import { OfflineDownload } from './components/offline-download';
 import { DriveSyncControls } from './components/drive-sync';
 import { downloadFile, safeFileName } from '../util/download';
-import { SidebarIcon } from './components/icons';
 
 export function ApplicationSidebar({
     currentFile,
@@ -25,6 +32,7 @@ export function ApplicationSidebar({
     isMemoryStorage,
     liveWorks,
     onImported,
+    fileActions,
 }: {
     currentFile: string | null;
     onOpen: (id: string) => void;
@@ -32,6 +40,7 @@ export function ApplicationSidebar({
     isMemoryStorage?: boolean;
     liveWorks: () => Map<string, Document>;
     onImported: (ids: string[]) => void;
+    fileActions: ReactNode;
 }) {
     return (
         <div className="application-sidebar">
@@ -55,69 +64,97 @@ export function ApplicationSidebar({
                         rev. {gitCommitHash}
                     </span>
                 </p>
-                <h2 className="i-panel-title">
-                    <span aria-hidden="true">
-                        <SidebarIcon />
-                    </span>
-                    Works and settings
-                </h2>
             </div>
-            <div className="i-section i-files">
+            <SidebarSection title="Work Library" icon="library" initiallyOpen>
                 <Files
                     currentFile={currentFile}
                     onOpen={onOpen}
                     isMemoryStorage={isMemoryStorage}
                 />
-            </div>
-            <details className="i-section i-settings" open>
-                <summary className="i-settings-toggle">
-                    <svg
-                        width="20"
-                        height="20"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.7"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                        focusable="false"
-                    >
-                        <path
-                            d="M10.25 3h3.5l.55 2.45a7.1 7.1 0 0 1 1.46.85l2.4-.76 1.75 3.03-1.86 1.7a7.5 7.5 0 0 1 0 1.68l1.86 1.7-1.75 3.03-2.4-.76a7.1 7.1 0 0 1-1.46.85L13.75 19h-3.5L9.7 16.77a7.1 7.1 0 0 1-1.46-.85l-2.4.76-1.75-3.03 1.86-1.7a7.5 7.5 0 0 1 0-1.68L4.09 8.57l1.75-3.03 2.4.76a7.1 7.1 0 0 1 1.46-.85L10.25 3Z"
-                            transform="translate(0 1)"
-                        />
-                        <circle cx="12" cy="12" r="2.6" />
-                    </svg>
-                    <span>Settings</span>
-                </summary>
-                <SettingsTools />
                 {!isMemoryStorage && <DriveSyncControls onImported={onImported} />}
+            </SidebarSection>
+            <SidebarSection title="Example Templates" icon="templates" className="i-examples">
+                <ExamplesMenu onLoad={onLoad} />
+            </SidebarSection>
+            <SidebarSection title="Import & Export" icon="transfer">
+                <div className="i-sidebar-file-actions">
+                    {fileActions}
+                    <CreateShareUrl />
+                </div>
                 <LibraryBackupControls liveWorks={liveWorks} onImported={onImported} />
-                <nav className="i-settings-legal" aria-label="Legal">
-                    <a
-                        href="/privacy/"
-                        rel="noopener noreferrer"
-                        target="_blank"
-                        aria-describedby="settings-legal-hint"
-                    >
-                        Privacy Policy
-                    </a>
+            </SidebarSection>
+            <SidebarSection title="Info" icon="info">
+                <ul className="i-items" aria-label="Editor information">
+                    <OfflineDownload />
+                    <li>
+                        <Button run={() => openHelp()}>help &amp; guides</Button>
+                    </li>
+                </ul>
+                <nav className="i-sidebar-legal" aria-label="Legal">
                     <a
                         href="/terms/"
                         rel="noopener noreferrer"
                         target="_blank"
-                        aria-describedby="settings-legal-hint"
+                        aria-describedby="sidebar-legal-hint"
                     >
                         Terms of Service
                     </a>
-                    <p id="settings-legal-hint">Opens in a new tab.</p>
+                    <a
+                        href="/privacy/"
+                        rel="noopener noreferrer"
+                        target="_blank"
+                        aria-describedby="sidebar-legal-hint"
+                    >
+                        Privacy Policy
+                    </a>
+                    <p id="sidebar-legal-hint">Opens in a new tab.</p>
                 </nav>
-            </details>
-            <div className="i-section i-examples">
-                <ExamplesMenu onLoad={onLoad} />
-            </div>
+            </SidebarSection>
         </div>
+    );
+}
+
+const SIDEBAR_ICONS = {
+    library: 'M3 4h5v16H3zM8 4h5v16H8zM14 5l4-1 4 15-4 1z',
+    templates: 'M8 3h9l3 3v12H8zM17 3v4h3M4 7v15h12M11 11h6m-6 3h6',
+    transfer: 'M4 7h15m-4-4 4 4-4 4m5 6H5m4-4-4 4 4 4',
+    info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5m0-8h.01',
+};
+
+function SidebarSection({
+    title,
+    icon,
+    initiallyOpen = false,
+    className = '',
+    children,
+}: {
+    title: string;
+    icon: keyof typeof SIDEBAR_ICONS;
+    initiallyOpen?: boolean;
+    className?: string;
+    children: ReactNode;
+}) {
+    return (
+        <details open={initiallyOpen} className={`i-sidebar-section ${className}`}>
+            <summary className="i-sidebar-summary">
+                <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                    focusable="false"
+                >
+                    <path d={SIDEBAR_ICONS[icon]} />
+                </svg>
+                <span>{title}</span>
+            </summary>
+            {children}
+        </details>
     );
 }
 
@@ -521,20 +558,6 @@ function formatRelativeDate(date: Date): string {
     return `${deltaMonths} month${deltaMonths === 1 ? '' : 's'} ago`;
 }
 
-function SettingsTools() {
-    return (
-        <ul className="i-items" aria-label="Editor tools">
-            <li>
-                <Button run={() => openHelp()}>help & guides</Button>
-            </li>
-            <li>
-                <CreateShareUrl />
-            </li>
-            <OfflineDownload />
-        </ul>
-    );
-}
-
 function CreateShareUrl() {
     const button = useRef<Button>(null);
     const [open, setOpen] = useState(false);
@@ -552,6 +575,7 @@ function CreateShareUrl() {
                 create shareable URL
             </Button>
             <DirPopover
+                label="Create shareable URL"
                 open={open}
                 onClose={() => {
                     setOpen(false);
@@ -567,12 +591,14 @@ function CreateShareUrl() {
                         and paste it below!
                     </p>
                     <TextField
+                        aria-label="Uploaded work URL"
                         value={url}
                         onChange={setUrl}
                         placeholder="e.g. https://gist.githubusercontent.com/..."
                     />
                     <p>Result:</p>
                     <TextField
+                        aria-label="Shareable URL"
                         value={shareUrl.toString()}
                         onChange={() => {}}
                         readOnly
@@ -588,10 +614,6 @@ function CreateShareUrl() {
                     />
                 </div>
             </DirPopover>
-            <p>
-                Create a URL to a document that you can share. Requires the document to be uploaded
-                somewhere.
-            </p>
         </div>
     );
 }

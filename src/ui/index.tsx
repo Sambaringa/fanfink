@@ -13,6 +13,7 @@ import React, {
 } from 'react';
 import { deserialize, getExampleDocument, IStorage, nextDocumentId, serialize } from '../storage';
 import { ApplicationSidebar } from './sidebar';
+import '../uikit/controls.css';
 import './index.css';
 import { RedoIcon, SidebarActiveIcon, SidebarIcon, UndoIcon } from './components/icons';
 import { useOptHeld } from './opt-held';
@@ -485,11 +486,24 @@ export default function ApplicationFrame({
                                 setCurrentTab(id);
                                 closeSidebarIfCompact();
                             }}
-                            onLoad={(doc) => {
-                                setVirtualOpenDoc(doc);
-                                setCurrentTab(null);
-                                closeSidebarIfCompact();
-                            }}
+                            onLoad={load}
+                            fileActions={
+                                <>
+                                    <LoadButton
+                                        variant="sidebar"
+                                        onLoad={load}
+                                        label="Import a file"
+                                    />
+                                    <button
+                                        type="button"
+                                        className="uikit-action"
+                                        disabled={!tabState}
+                                        onClick={() => save()}
+                                    >
+                                        Download work file
+                                    </button>
+                                </>
+                            }
                             isMemoryStorage={isMemoryStorage}
                             liveWorks={() =>
                                 new Map([...tabStates].map(([id, state]) => [id, state.save()]))
@@ -796,10 +810,12 @@ function LoadButton({
     onLoad,
     label,
     onChoose,
+    variant = 'toolbar',
 }: {
     onLoad: (doc: Document) => void;
     label?: string;
     onChoose?(): void;
+    variant?: 'toolbar' | 'sidebar';
 }) {
     const [hoveringWithFile, setHoveringWithFile] = useState(false);
 
@@ -885,9 +901,14 @@ function LoadButton({
         }
     };
 
+    const ImportButton = variant === 'sidebar' ? 'button' : ToolbarButton;
+    const className =
+        (variant === 'sidebar' ? 'uikit-action' : '') +
+        (hoveringWithFile ? ' is-drop-highlighted' : '');
     return (
-        <ToolbarButton
-            className={hoveringWithFile ? 'is-drop-highlighted' : ''}
+        <ImportButton
+            type="button"
+            className={className}
             onDragEnter={onLoadDragEnter}
             onDragLeave={onLoadDragLeave}
             onDragOver={onLoadDragOver}
@@ -895,7 +916,7 @@ function LoadButton({
             onClick={load}
         >
             {label ?? 'load'}
-        </ToolbarButton>
+        </ImportButton>
     );
 }
 

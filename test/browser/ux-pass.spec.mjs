@@ -122,8 +122,8 @@ test.describe('phone', () => {
         ).toBeVisible();
         await expect(
             sidebar.getByRole('heading', { name: 'Works and settings', level: 2 })
-        ).toBeVisible();
-        await expect(sidebar.getByText('Settings', { exact: true })).toBeVisible();
+        ).toHaveCount(0);
+        await expect(sidebar.getByText('Work Library', { exact: true })).toBeVisible();
         expect((await sidebar.boundingBox()).width).toBe(320);
         await expect(editor(page)).toBeHidden();
         await page.keyboard.press('Enter');
@@ -447,7 +447,8 @@ test('desktop: editing, import and recovery controls remain in the toolbar', asy
     ).toBeVisible();
     await expect(
         sidebar.getByRole('heading', { name: 'Works and settings', level: 2 })
-    ).toBeVisible();
+    ).toHaveCount(0);
+    await expect(sidebar.getByText('Work Library', { exact: true })).toBeVisible();
     await expect(top.getByRole('button', { name: 'More work actions', exact: true })).toBeHidden();
     await expect(page.getByRole('button', { name: 'Export', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Sections', exact: true }).click();

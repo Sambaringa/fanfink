@@ -255,7 +255,16 @@ test('no Drive script/API runs just from opening the editor', async ({ browser }
     await openEditor(page, '?example=default.toml');
     await expect(editor(page)).toBeVisible();
     expect(google.calls).toEqual([]);
-    if (!anyClient) await expect(panel(page)).toHaveCount(0);
+    if (anyClient) {
+        const workLibrary = page.locator('.i-sidebar-section').filter({
+            has: page
+                .locator('summary.i-sidebar-summary')
+                .getByText('Work Library', { exact: true }),
+        });
+        await expect(workLibrary.getByRole('group', { name: 'Google Drive sync' })).toBeVisible();
+    } else {
+        await expect(panel(page)).toHaveCount(0);
+    }
     await context.close();
 });
 

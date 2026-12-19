@@ -109,7 +109,14 @@ test.afterEach(async () => {
     await new Promise((resolve) => app.server.close(resolve));
 });
 
-const status = (page) => page.getByRole('status').filter({ hasText: /offline|finish writing/i });
+async function openOfflineInfo(page) {
+    const opener = page.getByRole('button', { name: 'Open Works and settings' });
+    if (await opener.isVisible()) await opener.click();
+    const info = page.locator('summary.i-sidebar-summary').getByText('Info', { exact: true });
+    await info.click();
+}
+
+const status = (page) => page.locator('.i-offline-download').getByRole('status');
 const cacheUrls = (page, version) =>
     page.evaluate(
         async (version) =>
@@ -138,6 +145,7 @@ test('waits for foreground network, resumes a partial download and reopens draft
     expect(state.requests.some(({ path }) => path === '/offline-manifest.json')).toBe(false);
     state.resumeRemote();
     await openUrl.getByRole('button', { name: 'cancel', exact: true }).click();
+    await openOfflineInfo(page);
     await expect(status(page)).toContainText('Could not download the offline editor');
     const partial = await cacheUrls(page, first.version);
     expect(partial).toContain('/');
@@ -231,10 +239,12 @@ test('a bad update cannot evict the active release; a good update waits for the 
     const { state, origin } = app;
     await page.goto(origin + '/');
     await page.getByRole('button', { name: /^Simple Each chapter/ }).click();
+    await openOfflineInfo(page);
     await page.getByRole('button', { name: 'Download now' }).click();
     await expect(status(page)).toContainText('Ready offline');
     const tab = await context.newPage();
     await tab.goto(origin + '/');
+    await openOfflineInfo(tab);
     expect(await tab.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
     const about = await request.get(origin + '/about/');
     expect(about.status()).toBe(200);

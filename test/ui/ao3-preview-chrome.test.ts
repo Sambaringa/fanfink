@@ -59,7 +59,7 @@ const render = (editPanel?: { open: boolean; onOpen: () => void }) => {
 };
 
 const panelButton = () =>
-    [...container.querySelectorAll('button')].find((b) => b.textContent === 'Open edit panel');
+    [...container.querySelectorAll('button')].find((b) => b.textContent === 'Open Sections');
 
 describe('AO3 preview chrome', () => {
     it('shows the chapter word count above the chapter and next to the size', () => {

@@ -81,7 +81,7 @@ export function StartupError({ error, storage }: { error: unknown; storage: ISto
                     </li>
                     <li>
                         <strong>Download a backup</strong> of everything fanf.ink can still read.
-                        You can import it again later from the sidebar’s Backups section.
+                        You can import it again later under Import &amp; Export in the sidebar.
                         <div>
                             <button disabled={busy} onClick={() => void downloadBackup()}>
                                 Download backup
