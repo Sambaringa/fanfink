@@ -358,6 +358,11 @@ export class Eo3 extends PureComponent<Eo3.Props, Eo3State> {
         const graphOpen = this.props.view === 'nodes';
         const current = this.state.pane === 'graph' && !graphOpen ? 'edit' : this.state.pane;
         const panes: CompactPane[] = graphOpen ? ['edit', 'preview', 'graph'] : ['edit', 'preview'];
+        const labels = {
+            edit: graphOpen ? 'Modules' : 'Chapters',
+            preview: graphOpen ? 'Preview' : 'Write & preview',
+            graph: 'Graph',
+        };
         const pane = (id: CompactPane, contents: React.ReactNode) => (
             <div
                 className={'i-pane' + (current === id ? ' is-active' : '')}
@@ -373,7 +378,7 @@ export class Eo3 extends PureComponent<Eo3.Props, Eo3State> {
                 {pane('edit', this.leftPanel())}
                 {pane('preview', this.previewPane())}
                 {graphOpen ? pane('graph', this.graphPane()) : null}
-                <nav className="i-pane-tabs" role="tablist">
+                <nav className="i-pane-tabs" role="tablist" aria-label="Editor panels">
                     {panes.map((id) => (
                         <button
                             key={id}
@@ -383,7 +388,7 @@ export class Eo3 extends PureComponent<Eo3.Props, Eo3State> {
                             className={'i-pane-tab' + (current === id ? ' is-active' : '')}
                             onClick={() => this.setState({ pane: id })}
                         >
-                            {id}
+                            {labels[id]}
                         </button>
                     ))}
                 </nav>

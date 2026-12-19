@@ -54,7 +54,13 @@ export function CohostPreviewFooter({
     return (
         <>
             <hr />
-            <div className="post-footer">
+            <div
+                className="post-footer"
+                data-export-actions
+                role="region"
+                aria-label="Export options"
+                tabIndex={-1}
+            >
                 <PostSize size={html.length} />
                 <SplitPrompt
                     sizing={sizing}

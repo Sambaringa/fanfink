@@ -59,6 +59,14 @@ export function Preview({
     useEffect(() => subscribeProfiles(() => setProfiles(listProfiles())), []);
     const lastPostPreviewHeight = useRef(0);
     const previewContainer = useRef<HTMLDivElement>(null);
+    const jumpToExport = () => {
+        const actions =
+            previewContainer.current?.querySelector<HTMLElement>('[data-export-actions]');
+        if (!actions) return;
+        actions.focus({ preventScroll: true });
+        actions.scrollIntoView({ block: 'center', inline: 'nearest' });
+    };
+    let exportAvailable = false;
 
     useEffect(() => {
         if (siteTargetPlugin && (!previewConfig || previewConfig.target !== siteTargetPlugin.id)) {
@@ -109,6 +117,7 @@ export function Preview({
             previewConfig &&
             previewConfig.target === siteTargetPlugin.id
         ) {
+            exportAvailable = true;
             contents = (
                 <div className="i-post-preview" ref={previewContainer}>
                     <PostPreview
@@ -353,6 +362,11 @@ export function Preview({
                             ))}
                             <option value={EDIT_PROFILES}>custom sites…</option>
                         </Select>
+                    )}
+                    {exportAvailable && (
+                        <button type="button" className="preview-export" onClick={jumpToExport}>
+                            Export
+                        </button>
                     )}
                     <span className="live-update">
                         <Checkbox

@@ -175,6 +175,11 @@ new files, update the matching section here in the same commit.
 
 ### `src/ui/components/`
 
+On phones, the application toolbar keeps Drafts, New draft, Import and More in one row; only the
+open-draft tabs beneath it scroll sideways. More uses the same download/history, undo/redo and
+editor-view handlers as desktop. The preview's Export button focuses the existing target copy
+controls (look for data-export-actions); it does not copy, download or post by itself.
+
 | File                                                                                                          | What it is                                                                                                                                                                                                                                                                                 |
 | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `parts-list.tsx`                                                                                              | Chapters list in the left panel: select, rename, ⋯ menu (styles, split at break, move, remove), posted badges.                                                                                                                                                                             |

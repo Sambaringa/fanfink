@@ -492,7 +492,9 @@ export function InlineChapterEditor({
             {liveStyleTag}
             <div className="eo3-inline-body">
                 {isEmptyChapter ? (
-                    <div className="eo3-inline-segment is-rich is-draft">
+                    // Match the eventual module's segment and editor keys so creating the
+                    // first block does not drop the cursor or dismiss the phone keyboard.
+                    <div key={getDraftKey(part.id)} className="eo3-inline-segment is-rich is-draft">
                         <RichEditor
                             key={getDraftKey(part.id)}
                             ref={setEditorRef(getDraftKey(part.id))}
@@ -500,7 +502,7 @@ export function InlineChapterEditor({
                             value=""
                             onChange={commitDraftModule}
                             onFocus={() => setActiveEditorId(getDraftKey(part.id))}
-                            placeholder="Start writing your chapter… (highlight text for styles & formatting)"
+                            placeholder="Start writing here."
                         />
                     </div>
                 ) : (
@@ -557,6 +559,7 @@ export function InlineChapterEditor({
                                             </div>
                                         ) : null}
                                         <RichEditor
+                                            key={stableKey}
                                             ref={setEditorRef(mod.id)}
                                             variant="inline"
                                             value={data.contents ?? ''}
@@ -571,7 +574,7 @@ export function InlineChapterEditor({
                                             onFocus={() => setActiveEditorId(mod.id)}
                                             placeholder={
                                                 visibleEntries.length === 1
-                                                    ? 'Start writing your chapter… (highlight text for styles & formatting)'
+                                                    ? 'Start writing here.'
                                                     : 'Write here…'
                                             }
                                         />

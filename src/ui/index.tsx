@@ -73,8 +73,9 @@ export default function ApplicationFrame({
     const [sidebarOpen, setSidebarOpen] = useState(window.innerWidth > 1400);
     const view = useEditorView();
     // on phones the sidebar covers the document (see index.css), so get it out of the way
+    const overlaySidebar = () => window.matchMedia('(max-width: 700px)').matches;
     const closeSidebarIfOverlay = () => {
-        if (window.matchMedia('(max-width: 700px)').matches) setSidebarOpen(false);
+        if (overlaySidebar()) setSidebarOpen(false);
     };
 
     // don't render if the page was loaded twice in quick succession; possibly due to a bad render
@@ -106,7 +107,7 @@ export default function ApplicationFrame({
                 : current
         );
         void storage.removeOpenDocument(id).catch(() => {});
-        if (!newOpenDocs.length && !virtualOpenDoc) setSidebarOpen(true);
+        if (!newOpenDocs.length && !virtualOpenDoc) setSidebarOpen(!overlaySidebar());
     };
 
     const realizeVirtual = (doc: Document) => {
@@ -163,7 +164,7 @@ export default function ApplicationFrame({
                 } else if (!docs.length) {
                     if (await storage.hasAnySavedDocuments()) {
                         // user has documents already
-                        setSidebarOpen(true);
+                        setSidebarOpen(!overlaySidebar());
                         setLoading(false);
                     } else {
                         // open default example
@@ -289,6 +290,7 @@ export default function ApplicationFrame({
     const load = (doc: Document) => {
         setVirtualOpenDoc(doc);
         setCurrentTab(null);
+        closeSidebarIfOverlay();
     };
     const save = (format?: string) => {
         if (!tabState) return;
@@ -318,38 +320,41 @@ export default function ApplicationFrame({
                 <header className="i-toolbar" role="toolbar">
                     <div className="i-buttons">
                         <ToolbarButton
-                            aria-label={sidebarOpen ? 'hide sidebar' : 'show sidebar'}
+                            aria-label={
+                                sidebarOpen ? 'Drafts: hide sidebar' : 'Drafts: show sidebar'
+                            }
+                            aria-expanded={sidebarOpen}
                             title={sidebarOpen ? 'hide sidebar' : 'show sidebar'}
-                            className="is-icon"
+                            className="is-icon i-drafts-button"
                             onClick={() => setSidebarOpen(!sidebarOpen)}
                         >
                             {sidebarOpen ? <SidebarActiveIcon /> : <SidebarIcon />}
+                            <span className="i-mobile-label">Drafts</span>
                         </ToolbarButton>
-                        <EditorViewSwitch view={view} />
+                        <span className="i-desktop-tools">
+                            <EditorViewSwitch view={view} />
+                        </span>
 
                         <span className="i-section">File</span>
 
-                        <ToolbarButton onClick={newFile}>new</ToolbarButton>
+                        <ToolbarButton className="i-new-button" onClick={newFile}>
+                            <span className="i-desktop-label">new</span>
+                            <span className="i-mobile-label">New draft</span>
+                        </ToolbarButton>
                         <LoadButton onLoad={load} />
                         <SaveButton disabled={!tabState} onSave={save} />
                         <ToolbarButton
+                            className="i-desktop-tools"
                             disabled={!tabState?.saveState}
                             onClick={() => tabState?.openHistory()}
                             title="See and restore earlier versions of this work"
                         >
                             history
                         </ToolbarButton>
-                        {tabState?.saveState ? (
-                            <SaveStatus
-                                state={tabState.saveState}
-                                memoryOnly={!!isMemoryStorage}
-                                onOpenHistory={tabState.openHistory}
-                            />
-                        ) : null}
-
                         <span className="i-spacer"></span>
 
                         <ToolbarButton
+                            className="i-desktop-tools"
                             onClick={() => openHelp()}
                             title="Guides: styles and style packs, block settings, edit blocks in the chapter"
                         >
@@ -358,7 +363,7 @@ export default function ApplicationFrame({
                         <ToolbarButton
                             aria-label="undo"
                             title="undo"
-                            className="is-icon"
+                            className="is-icon i-desktop-tools"
                             disabled={!tabState?.canUndo}
                             onClick={undo}
                         >
@@ -367,68 +372,81 @@ export default function ApplicationFrame({
                         <ToolbarButton
                             aria-label="redo"
                             title="redo"
-                            className="is-icon"
+                            className="is-icon i-desktop-tools"
                             disabled={!tabState?.canRedo}
                             onClick={redo}
                         >
                             <RedoIcon />
                         </ToolbarButton>
+                        <MobileDraftTools view={view} tab={tabState} onDownload={save} />
                     </div>
-                    <div className="application-tabs" role="tablist">
-                        {openDocs.map((doc) => (
-                            <ToolbarTab
-                                active={currentTab === doc}
-                                state={tabStates.get(doc)}
-                                key={doc}
-                                id={doc}
-                                onOpen={() => {
-                                    setCurrentTab(doc);
-                                }}
-                                onClose={() => void requestClose(doc)}
-                            />
-                        ))}
-                        {virtualOpenDoc ? (
-                            <ToolbarTab
-                                active={currentTab === null}
-                                state={tabStates.get(virtualIds.get(virtualOpenDoc)!)}
-                                id={null}
-                                virtual={virtualOpenDoc}
-                                onOpen={() => {
-                                    setCurrentTab(null);
-                                }}
-                                onClose={async () => {
-                                    const closing = virtualOpenDoc!;
-                                    const id = virtualIds.get(closing)!;
-                                    try {
-                                        const state = tabStates.get(id);
-                                        await state?.flush();
-                                        await storage.removeOpenDocument(state?.workId() ?? id);
-                                    } catch (error) {
-                                        await showAlert(
-                                            `The tab stays open because its latest edits could not be saved. Download the work or retry saving.\n${String(
-                                                error
-                                            )}`,
-                                            { title: 'Couldn’t close this work safely' }
+                    <div className="i-draft-strip">
+                        <div className="application-tabs" role="tablist" aria-label="Open drafts">
+                            {openDocs.map((doc) => (
+                                <ToolbarTab
+                                    active={currentTab === doc}
+                                    state={tabStates.get(doc)}
+                                    key={doc}
+                                    id={doc}
+                                    onOpen={() => {
+                                        setCurrentTab(doc);
+                                    }}
+                                    onClose={() => void requestClose(doc)}
+                                />
+                            ))}
+                            {virtualOpenDoc ? (
+                                <ToolbarTab
+                                    active={currentTab === null}
+                                    state={tabStates.get(virtualIds.get(virtualOpenDoc)!)}
+                                    id={null}
+                                    virtual={virtualOpenDoc}
+                                    onOpen={() => {
+                                        setCurrentTab(null);
+                                    }}
+                                    onClose={async () => {
+                                        const closing = virtualOpenDoc!;
+                                        const id = virtualIds.get(closing)!;
+                                        try {
+                                            const state = tabStates.get(id);
+                                            await state?.flush();
+                                            await storage.removeOpenDocument(state?.workId() ?? id);
+                                        } catch (error) {
+                                            await showAlert(
+                                                `The tab stays open because its latest edits could not be saved. Download the work or retry saving.\n${String(
+                                                    error
+                                                )}`,
+                                                { title: 'Couldn’t close this work safely' }
+                                            );
+                                            return;
+                                        }
+                                        setVirtualOpenDoc((current) =>
+                                            current === closing ? null : current
                                         );
-                                        return;
-                                    }
-                                    setVirtualOpenDoc((current) =>
-                                        current === closing ? null : current
-                                    );
-                                    // A successful flush can realize a virtual work while this close awaits it.
-                                    const savedId = virtualIds.get(closing) ?? id;
-                                    setOpenDocs((current) =>
-                                        current.filter((doc) => doc !== savedId)
-                                    );
-                                    setCurrentTab((current) =>
-                                        current === null || current === savedId
-                                            ? openDocs.filter((doc) => doc !== savedId).at(-1) ??
-                                              null
-                                            : current
-                                    );
-                                    if (!openDocs.length) setSidebarOpen(true);
-                                }}
-                            />
+                                        // A successful flush can realize a virtual work while this close awaits it.
+                                        const savedId = virtualIds.get(closing) ?? id;
+                                        setOpenDocs((current) =>
+                                            current.filter((doc) => doc !== savedId)
+                                        );
+                                        setCurrentTab((current) =>
+                                            current === null || current === savedId
+                                                ? openDocs
+                                                      .filter((doc) => doc !== savedId)
+                                                      .at(-1) ?? null
+                                                : current
+                                        );
+                                        if (!openDocs.length) setSidebarOpen(!overlaySidebar());
+                                    }}
+                                />
+                            ) : null}
+                        </div>
+                        {tabState?.saveState ? (
+                            <div className="i-draft-save">
+                                <SaveStatus
+                                    state={tabState.saveState}
+                                    memoryOnly={!!isMemoryStorage}
+                                    onOpenHistory={tabState.openHistory}
+                                />
+                            </div>
                         ) : null}
                     </div>
 
@@ -485,7 +503,13 @@ export default function ApplicationFrame({
                                         }}
                                     />
                                 ))}
-                            {!tabRenderOrder.length && !virtualOpenDoc ? <NoOpenDocument /> : null}
+                            {!tabRenderOrder.length && !virtualOpenDoc ? (
+                                <NoOpenDocument
+                                    onNew={newFile}
+                                    onLoad={load}
+                                    onOpenDrafts={() => setSidebarOpen(true)}
+                                />
+                            ) : null}
                         </>
                     }
                 />
@@ -637,7 +661,87 @@ const ToolbarButton = forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<H
     }
 );
 
-function LoadButton({ onLoad }: { onLoad: (doc: Document) => void }) {
+function MobileDraftTools({
+    view,
+    tab,
+    onDownload,
+}: {
+    view: EditorView;
+    tab?: TabState;
+    onDownload(format?: string): void;
+}) {
+    const anchor = useRef<HTMLButtonElement>(null);
+    const [open, setOpen] = useState(false);
+    const close = () => setOpen(false);
+    const run = (action: () => void) => {
+        close();
+        action();
+    };
+
+    useEffect(() => {
+        const compact = window.matchMedia('(max-width: 700px)');
+        const onResize = () => {
+            if (!compact.matches) setOpen(false);
+        };
+        compact.addEventListener('change', onResize);
+        return () => compact.removeEventListener('change', onResize);
+    }, []);
+
+    return (
+        <>
+            <ToolbarButton
+                type="button"
+                ref={anchor}
+                className="i-mobile-more"
+                aria-haspopup="dialog"
+                aria-expanded={open}
+                onClick={() => setOpen(true)}
+            >
+                More
+            </ToolbarButton>
+            <DirPopover open={open} anchor={anchor.current} onClose={close}>
+                <section className="mobile-draft-tools" aria-label="More draft actions">
+                    <h2>Draft tools</h2>
+                    <div className="i-actions">
+                        <button type="button" disabled={!tab} onClick={() => run(onDownload)}>
+                            Download draft file
+                        </button>
+                        <button
+                            type="button"
+                            disabled={!tab?.saveState}
+                            onClick={() => run(() => tab?.openHistory())}
+                        >
+                            Version history
+                        </button>
+                        <button
+                            type="button"
+                            disabled={!tab?.canUndo}
+                            onClick={() => run(() => tab?.undo())}
+                        >
+                            Undo
+                        </button>
+                        <button
+                            type="button"
+                            disabled={!tab?.canRedo}
+                            onClick={() => run(() => tab?.redo())}
+                        >
+                            Redo
+                        </button>
+                        <button type="button" onClick={() => run(openHelp)}>
+                            Help
+                        </button>
+                    </div>
+                    <div className="i-editor-view">
+                        <span>Editor view</span>
+                        <EditorViewSwitch view={view} onSelect={close} />
+                    </div>
+                </section>
+            </DirPopover>
+        </>
+    );
+}
+
+function LoadButton({ onLoad, label }: { onLoad: (doc: Document) => void; label?: string }) {
     const [hoveringWithFile, setHoveringWithFile] = useState(false);
 
     const loadFile = (file: File) => {
@@ -730,7 +834,12 @@ function LoadButton({ onLoad }: { onLoad: (doc: Document) => void }) {
             onDrop={onLoadDrop}
             onClick={load}
         >
-            load
+            {label ?? (
+                <>
+                    <span className="i-desktop-label">load</span>
+                    <span className="i-mobile-label">Import</span>
+                </>
+            )}
         </ToolbarButton>
     );
 }
@@ -766,6 +875,7 @@ function SaveButton({
         <>
             <ToolbarButton
                 ref={button}
+                className="i-desktop-tools"
                 disabled={disabled}
                 onClick={save}
                 onMouseOver={onMouseOver}
@@ -1081,24 +1191,34 @@ function ApplicationTab({
     );
 }
 
-function NoOpenDocument() {
+function NoOpenDocument({
+    onNew,
+    onLoad,
+    onOpenDrafts,
+}: {
+    onNew(): void;
+    onLoad(doc: Document): void;
+    onOpenDrafts(): void;
+}) {
     return (
         <div className="application-no-open-document">
             <div className="i-contents">
-                <div className="i-nothing">nothing here</div>
                 <img
                     src={new URL('../../assets/no-data.svg', import.meta.url).toString()}
-                    alt="confused shark"
-                    role="img"
+                    alt=""
                     draggable={false}
                 />
-                <h3>
-                    you can open something from the{' '}
-                    <span className="i-inline-icon">
-                        <SidebarIcon />
-                    </span>{' '}
-                    sidebar
-                </h3>
+                <h2>No draft open</h2>
+                <p>Start writing, import a draft file, or return to your saved work.</p>
+                <div className="i-start-actions">
+                    <button type="button" className="is-primary" onClick={onNew}>
+                        New draft
+                    </button>
+                    <LoadButton onLoad={onLoad} label="Import a file" />
+                    <button type="button" onClick={onOpenDrafts}>
+                        Open saved drafts
+                    </button>
+                </div>
             </div>
         </div>
     );

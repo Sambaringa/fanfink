@@ -80,7 +80,7 @@
 
         & > .i-pane-tab {
             flex: 1;
-            min-height: 3em;
+            min-height: max(3em, 44px);
             margin: 0;
             border: none;
             background: none;

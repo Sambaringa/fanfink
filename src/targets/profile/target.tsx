@@ -220,7 +220,13 @@ function ProfileFooter({
     return (
         <>
             <hr />
-            <div className="post-footer">
+            <div
+                className="post-footer"
+                data-export-actions
+                role="region"
+                aria-label="Export options"
+                tabIndex={-1}
+            >
                 <span className="post-size-meter">{(html.length / 1000).toFixed(2)} kB</span>
                 <SplitPrompt sizing={sizing} partName={partName} siteName={profile.title} />
                 <PostedStatus posting={posting} partName={partName} />

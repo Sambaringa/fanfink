@@ -344,7 +344,13 @@ export function Ao3PreviewHeader({
                             </div>
                             <div id="feedback" className="feedback">
                                 <h3 className="landmark heading">Actions</h3>
-                                <div className="post-footer-simulate">
+                                <div
+                                    className="post-footer-simulate"
+                                    data-export-actions
+                                    role="region"
+                                    aria-label="Export options"
+                                    tabIndex={-1}
+                                >
                                     <span
                                         className="post-word-count"
                                         title="Counted here; AO3's count can differ slightly"

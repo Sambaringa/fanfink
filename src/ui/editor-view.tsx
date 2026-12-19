@@ -51,7 +51,7 @@ export function useEditorView(): EditorView {
 }
 
 /** The toolbar's simple / nodes switch. */
-export function EditorViewSwitch({ view }: { view: EditorView }) {
+export function EditorViewSwitch({ view, onSelect }: { view: EditorView; onSelect?(): void }) {
     return (
         <div className="editor-view-switch" role="radiogroup" aria-label="Editor view">
             {(['simple', 'nodes'] as const).map((option) => (
@@ -65,7 +65,10 @@ export function EditorViewSwitch({ view }: { view: EditorView }) {
                             ? 'Edit each chapter as a list'
                             : 'Edit the work as a graph of nodes'
                     }
-                    onClick={() => setEditorView(option)}
+                    onClick={() => {
+                        setEditorView(option);
+                        onSelect?.();
+                    }}
                 >
                     {option}
                 </button>
@@ -116,7 +119,9 @@ export function EditorViewWelcome() {
                     </span>
                 </button>
             </div>
-            <p className="i-note">You can switch any time with “simple / nodes” in the toolbar.</p>
+            <p className="i-note">
+                Switch views any time from the toolbar (under More on a phone).
+            </p>
         </dialog>
     );
 }
