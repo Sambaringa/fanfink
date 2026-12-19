@@ -38,6 +38,12 @@
         }
     }
 
+    & > .desktop-preview-toolbar {
+        flex: none;
+        min-width: 0;
+        container-type: inline-size;
+    }
+
     & > .split-panel,
     & > .eo3-compact {
         flex: 1;

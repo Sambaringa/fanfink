@@ -1,3 +1,208 @@
+/* Desktop controls run across the work, rather than shrinking with the preview pane. */
+.desktop-preview-toolbar > .preview-header {
+    padding: 0.35em 0.65em;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.4em;
+    position: relative;
+    border-bottom: 1px solid rgb(var(--P-color-accent));
+    box-shadow: 0 1px 2px #0002;
+    z-index: 1;
+
+    .preview-config {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35em 0.75em;
+        flex: 1;
+        min-width: 0;
+    }
+
+    .preview-actions,
+    .preview-controls {
+        display: flex;
+        align-items: center;
+        min-width: 0;
+        gap: 0.4em;
+    }
+
+    .preview-actions {
+        flex: 1 1 20.5rem;
+        min-width: min(100%, 20.5rem);
+    }
+
+    .preview-controls {
+        flex: 0 1 26.5rem;
+        min-width: min(100%, 26.5rem);
+        justify-content: flex-end;
+        margin-inline-start: auto;
+    }
+
+    @container (max-width: 850px) {
+        font-size: 0.9em;
+
+        .preview-actions {
+            flex-basis: 19.5rem;
+            min-width: min(100%, 19.5rem);
+        }
+
+        .preview-controls {
+            flex-basis: 20.5rem;
+            min-width: min(100%, 20.5rem);
+        }
+    }
+
+    .panel-toggle-button,
+    .add-part-button,
+    .preview-export,
+    .render-button {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        gap: 0.3em;
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: 1px solid var(--P-separator);
+        border-radius: 0.5em;
+        padding: 0.16em 0.5em;
+        margin: 0;
+        line-height: 1.25;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: background 0.15s, border-color 0.15s;
+
+        svg {
+            width: 1.1em;
+            height: 1.1em;
+            flex-shrink: 0;
+        }
+
+        &:not(:disabled):hover,
+        &:focus-visible {
+            background: rgb(var(--P-color-shade) / var(--P-color-shade-opacity));
+        }
+
+        &:focus-visible {
+            outline: 2px solid rgb(var(--P-color-accent));
+            outline-offset: 1px;
+        }
+
+        &:disabled {
+            opacity: 0.5;
+            cursor: default;
+        }
+
+        &.is-open:not(:disabled) {
+            background: rgb(var(--P-color-accent) / 0.14);
+            border-color: rgb(var(--P-color-accent) / 0.55);
+        }
+    }
+
+    .preview-export {
+        font-weight: 650;
+
+        &:not(:disabled) {
+            background: rgb(var(--P-color-accent) / 0.12);
+            border-color: rgb(var(--P-color-accent) / 0.55);
+        }
+    }
+
+    .part-select-wrap {
+        flex: 1 1 7em;
+        min-width: 5.5em;
+        max-width: 16em;
+    }
+
+    .output-select-wrap {
+        flex: 1 1 7.5em;
+    }
+
+    .site-target-select-wrap {
+        flex: 1 1 11em;
+    }
+
+    .uikit-select {
+        > select {
+            padding-inline: 0.5em 1.35em;
+        }
+
+        &::after {
+            inset-inline-end: 0.44em;
+        }
+    }
+
+    .live-update {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        gap: 0.25em;
+        white-space: nowrap;
+    }
+
+    .render-button {
+        font-weight: 650;
+
+        &[data-reserved='true'] {
+            visibility: hidden;
+        }
+
+        &.is-stale {
+            outline: 2px solid rgb(var(--P-color-warning));
+            outline-offset: 1px;
+        }
+    }
+
+    .preview-stale {
+        flex-basis: 100%;
+        font-size: smaller;
+        color: rgb(var(--P-color-warning));
+
+        &:empty {
+            display: none;
+        }
+    }
+
+    .render-indicator {
+        position: relative;
+        width: 1.2em;
+        height: 1.2em;
+        line-height: 0;
+        visibility: hidden;
+        opacity: 0;
+
+        &::before {
+            content: '';
+            display: inline-block;
+            width: 100%;
+            height: 100%;
+            box-sizing: border-box;
+            border-radius: 50%;
+            border: 2px solid rgb(var(--P-color-accent));
+            border-bottom-color: transparent;
+        }
+
+        &.is-rendering {
+            opacity: 1;
+            visibility: visible;
+            transition: opacity 0.1s;
+
+            &::before {
+                animation: P-data-preview-render-indicator-spin 1s infinite linear;
+
+                @keyframes P-data-preview-render-indicator-spin {
+                    0% {
+                        transform: none;
+                    }
+
+                    100% {
+                        transform: rotate(360deg);
+                    }
+                }
+            }
+        }
+    }
+}
+
 .data-preview {
     display: flex;
     flex-direction: column;
@@ -33,132 +238,6 @@
 
             &:empty {
                 display: none;
-            }
-        }
-    }
-
-    & > .preview-header {
-        padding: 0.5em 1em;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 0.5em;
-        position: relative;
-        border-bottom: 1px solid rgb(var(--P-color-accent));
-        box-shadow: 0 1px 2px #0002;
-        z-index: 1;
-
-        .preview-config {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 0.5em;
-            flex: 1;
-
-            .panel-toggle-button,
-            .add-part-button,
-            .preview-export {
-                display: inline-flex;
-                align-items: center;
-                gap: 0.35em;
-                font: inherit;
-                color: inherit;
-                background: none;
-                border: 1px solid var(--P-separator);
-                border-radius: 0.5em;
-                padding: 0.16em 0.55em;
-                margin: 0;
-                line-height: 1.25;
-                cursor: pointer;
-                transition: background 0.15s, border-color 0.15s;
-
-                svg {
-                    width: 1.15em;
-                    height: 1.15em;
-                    flex-shrink: 0;
-                }
-
-                &:hover,
-                &:focus-visible {
-                    background: rgb(var(--P-color-shade) / var(--P-color-shade-opacity));
-                }
-
-                &:focus-visible {
-                    outline: 2px solid rgb(var(--P-color-accent));
-                    outline-offset: 1px;
-                }
-
-                &.is-open {
-                    background: rgb(var(--P-color-accent) / 0.14);
-                    border-color: rgb(var(--P-color-accent) / 0.55);
-                }
-            }
-
-            .preview-export {
-                background: rgb(var(--P-color-accent) / 0.12);
-                border-color: rgb(var(--P-color-accent) / 0.55);
-                font-weight: 650;
-            }
-
-            .output-select-wrap {
-                width: 100%;
-                max-width: 9em;
-            }
-
-            .render-button.is-stale {
-                font-weight: bold;
-                outline: 2px solid rgb(var(--P-color-warning));
-                outline-offset: 1px;
-            }
-
-            .preview-stale {
-                flex-basis: 100%;
-                font-size: smaller;
-                color: rgb(var(--P-color-warning));
-
-                &:empty {
-                    display: none;
-                }
-            }
-        }
-
-        .render-indicator {
-            position: relative;
-            width: 1.2em;
-            height: 1.2em;
-            line-height: 0;
-            visibility: hidden;
-            opacity: 0;
-
-            &::before {
-                content: '';
-                display: inline-block;
-                width: 100%;
-                height: 100%;
-                box-sizing: border-box;
-                border-radius: 50%;
-                border: 2px solid rgb(var(--P-color-accent));
-                border-bottom-color: transparent;
-            }
-
-            &.is-rendering {
-                opacity: 1;
-                visibility: visible;
-                transition: opacity 0.1s;
-
-                &::before {
-                    animation: P-data-preview-render-indicator-spin 1s infinite linear;
-
-                    @keyframes P-data-preview-render-indicator-spin {
-                        0% {
-                            transform: none;
-                        }
-
-                        100% {
-                            transform: rotate(360deg);
-                        }
-                    }
-                }
             }
         }
     }
@@ -293,12 +372,6 @@
 }
 
 @media (max-width: 700px) {
-    /* The compact pane tabs already provide this route to the chapter/module list. */
-    .eo3-compact .data-preview > .preview-header .preview-config > .panel-toggle-button {
-        display: none;
-    }
-
-    .data-preview > .preview-header .preview-config > .preview-export,
     .i-post-preview [data-export-actions] button {
         min-height: 44px;
     }

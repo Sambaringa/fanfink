@@ -500,7 +500,7 @@ test('desktop: new, load, export and versions stay directly available in that or
     await expect(sidebar.getByText('Work Library', { exact: true })).toBeVisible();
     await expect(top.getByRole('tablist', { name: 'Open works' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Export', exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Sections', exact: true }).click();
+    await page.getByRole('button', { name: 'Edit sections', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Preview Chapter 1' })).toBeVisible();
 
     await tool('new').focus();
@@ -546,6 +546,158 @@ test('desktop: new, load, export and versions stay directly available in that or
         buffer: source,
     });
     await expect(editor(page)).toContainText('Desktop toolbar proof');
+});
+
+test('desktop: work-wide preview toolbar keeps its order and manual update slot', async ({
+    page,
+}) => {
+    await page.goto(origin + '/?example=default.toml');
+    await page.getByRole('button', { name: /^Simple Each chapter/ }).click();
+    const bar = page.getByRole('group', { name: 'Preview controls' });
+    const sections = bar.getByRole('button', { name: 'Edit sections' });
+    const chapters = bar.getByRole('combobox', { name: 'Chapter to preview' });
+    const output = bar.getByRole('combobox', { name: 'What to preview' });
+    const site = bar.getByRole('combobox', { name: 'Site to preview for' });
+    const add = bar.getByRole('button', { name: '+ Chapter', exact: true });
+    const live = bar.getByRole('checkbox', { name: 'Live update' });
+    const updateSlot = bar.locator('.render-button');
+    const update = bar.getByRole('button', { name: 'Update', exact: true });
+    const exportButton = bar.getByRole('button', { name: 'Export', exact: true });
+    const bounds = () =>
+        bar.evaluate((layout) => {
+            const container = layout.getBoundingClientRect();
+            const controls = [...layout.querySelectorAll('button, select, .live-update')].map(
+                (control) => {
+                    const rect = control.getBoundingClientRect();
+                    return {
+                        x: rect.left,
+                        right: rect.right,
+                        width: rect.width,
+                        center: (rect.top + rect.bottom) / 2,
+                    };
+                }
+            );
+            return {
+                left: container.left,
+                right: container.right,
+                scroll: layout.scrollWidth,
+                width: layout.clientWidth,
+                controls,
+            };
+        });
+    const checkFit = async (oneRow) => {
+        const result = await bounds();
+        expect(result.controls).toHaveLength(8);
+        expect(result.scroll).toBeLessThanOrEqual(result.width);
+        for (const [index, rect] of result.controls.entries()) {
+            expect(rect.x).toBeGreaterThanOrEqual(result.left - 1);
+            expect(rect.right).toBeLessThanOrEqual(result.right + 1);
+            if (oneRow) expect(Math.abs(rect.center - result.controls[0].center)).toBeLessThan(1);
+            const previous = result.controls[index - 1];
+            if (previous && Math.abs(rect.center - previous.center) < 1)
+                expect(rect.x).toBeGreaterThanOrEqual(previous.right);
+        }
+        return result.controls;
+    };
+
+    await expect(chapters).toBeVisible();
+    await expect(chapters).toBeDisabled();
+    await expect(
+        await bar
+            .locator('button, select, input')
+            .evaluateAll((nodes) =>
+                nodes.map(
+                    (node) =>
+                        node.getAttribute('aria-label') ||
+                        node.labels?.[0]?.textContent ||
+                        node.textContent
+                )
+            )
+    ).toEqual([
+        'Edit sections',
+        'Chapter to preview',
+        'Export',
+        '+ Chapter',
+        'What to preview',
+        'Site to preview for',
+        'Live update',
+        'Update',
+    ]);
+    await expect(update).toHaveCount(0);
+    await expect(updateSlot).toHaveCSS('visibility', 'hidden');
+    const wide = await checkFit(true);
+    await live.focus();
+    await page.keyboard.press('Tab');
+    await expect(updateSlot).not.toBeFocused();
+    await live.uncheck();
+    await expect(update).toBeVisible();
+    expect(await checkFit(true)).toEqual(wide);
+    await live.check();
+
+    await sections.click();
+    await expect(sections).toHaveAttribute('aria-pressed', 'true');
+    await expect(sections).toBeFocused();
+    await expect(chapters).toBeVisible();
+    expect(await checkFit(true)).toEqual(wide);
+    await add.click();
+    const secondChapter = chapters.locator('option').nth(1);
+    await expect(secondChapter).toHaveText('Chapter 2');
+    await expect(chapters).toHaveValue(await secondChapter.getAttribute('value'));
+    await expect(chapters).toBeEnabled();
+    await expect(page.getByRole('textbox', { name: 'Chapter title', exact: true })).toBeVisible();
+    const longTitle =
+        'This is a deliberately long chapter title that should not widen the toolbar or move the right group';
+    await page.getByRole('textbox', { name: 'Chapter title', exact: true }).fill(longTitle);
+    await expect(chapters).toHaveAttribute('title', longTitle);
+    expect(await checkFit(true)).toEqual(wide);
+
+    await page.setViewportSize({ width: 701, height: 850 });
+    const sidebar = toolbar(page).getByRole('button', { name: 'Close Works and settings' });
+    await sidebar.click();
+    await checkFit(true);
+    await toolbar(page).getByRole('button', { name: 'Open Works and settings' }).click();
+    await checkFit(false);
+    await sidebar.click();
+    await sections.click();
+    await expect(sections).toHaveAttribute('aria-pressed', 'false');
+    await expect(chapters).toBeVisible();
+
+    const moduleId = await output.locator('optgroup > option').first().getAttribute('value');
+    await output.selectOption(moduleId);
+    await expect(exportButton).toBeDisabled();
+    await expect(site).toBeVisible();
+    await expect(site).toBeDisabled();
+    await chapters.selectOption({ index: 0 });
+    await expect(output).toHaveValue('output');
+    await expect(site).toBeEnabled();
+    await expect(exportButton).toBeEnabled();
+    await exportButton.click();
+    await expect(page.getByRole('region', { name: 'Export options' })).toBeFocused();
+
+    await live.uncheck();
+    await add.click();
+    await expect(page.getByText('Update the preview to see the selected chapter.')).toBeVisible();
+    await expect(exportButton).toBeDisabled();
+    await update.click();
+    await expect(exportButton).toBeEnabled();
+    await expect(page.getByText('Update the preview to see the selected chapter.')).toBeHidden();
+    await live.check();
+    await expect(updateSlot).toHaveCSS('visibility', 'hidden');
+
+    await site.selectOption('wafrn');
+    await expect(bar.getByRole('combobox', { name: 'Post to preview' })).toBeVisible();
+    await expect(bar.getByRole('button', { name: '+ Post' })).toBeEnabled();
+    await expect(sections).toBeDisabled();
+    await site.selectOption('ao3');
+    await expect(chapters).toBeVisible();
+    await expect(sections).toBeEnabled();
+
+    await toolbar(page).getByRole('switch', { name: 'Editor mode: Nodes' }).click();
+    await expect(sections).toBeVisible();
+    await expect(sections).toBeDisabled();
+    await expect(chapters).toBeEnabled();
+    await expect(add).toBeEnabled();
+    await checkFit(true);
 });
 
 test('desktop: the label-free mode switch works with keyboard and keeps the mobile label', async ({

@@ -30,6 +30,7 @@ interface Eo3State {
     /** Phone-sized viewport: show one pane at a time instead of split panels. */
     compact: boolean;
     compactToolbar: HTMLDivElement | null;
+    desktopToolbar: HTMLDivElement | null;
     /** The pane shown in compact mode. */
     pane: CompactPane;
     /** In Simple view on desktop: whether the left technical panel is expanded. */
@@ -55,6 +56,7 @@ export class Eo3 extends PureComponent<Eo3.Props, Eo3State> {
         copiedParts: [] as string[],
         compact: compactQuery.matches,
         compactToolbar: null as HTMLDivElement | null,
+        desktopToolbar: null as HTMLDivElement | null,
         pane: (this.props.view === 'simple' ? 'preview' : 'edit') as CompactPane,
         simplePanelOpen: false,
     };
@@ -295,6 +297,7 @@ export class Eo3 extends PureComponent<Eo3.Props, Eo3State> {
             <Preview
                 document={this.props.document}
                 compact={compact}
+                desktopToolbar={compact ? undefined : this.state.desktopToolbar ?? undefined}
                 render={this.state.render}
                 partId={this.state.partId}
                 onPartChange={(partId) => this.setState({ partId })}
@@ -366,6 +369,10 @@ export class Eo3 extends PureComponent<Eo3.Props, Eo3State> {
         if (compactToolbar) this.setState({ compactToolbar });
     };
 
+    setDesktopToolbar = (desktopToolbar: HTMLDivElement | null) => {
+        if (desktopToolbar) this.setState({ desktopToolbar });
+    };
+
     /** The phone's top toolbar switches between the mounted editor panes. */
     compactLayout() {
         const graphOpen = this.props.view === 'nodes';
@@ -432,21 +439,27 @@ export class Eo3 extends PureComponent<Eo3.Props, Eo3State> {
                             {this.state.compact ? (
                                 this.compactLayout()
                             ) : (
-                                <SplitPanel
-                                    initialPos={Math.min(
-                                        0.7,
-                                        Math.max(500 / innerWidth, 1 - 700 / innerWidth)
-                                    )}
-                                >
-                                    {showLeftPanel ? this.leftPanel() : null}
+                                <>
+                                    <div
+                                        className="desktop-preview-toolbar"
+                                        ref={this.setDesktopToolbar}
+                                    />
                                     <SplitPanel
-                                        vertical
-                                        initialPos={Math.max(0.6, 1 - 300 / innerHeight)}
+                                        initialPos={Math.min(
+                                            0.7,
+                                            Math.max(500 / innerWidth, 1 - 700 / innerWidth)
+                                        )}
                                     >
-                                        {this.previewPane()}
-                                        {this.props.view === 'nodes' ? this.graphPane() : null}
+                                        {showLeftPanel ? this.leftPanel() : null}
+                                        <SplitPanel
+                                            vertical
+                                            initialPos={Math.max(0.6, 1 - 300 / innerHeight)}
+                                        >
+                                            {this.previewPane()}
+                                            {this.props.view === 'nodes' ? this.graphPane() : null}
+                                        </SplitPanel>
                                     </SplitPanel>
-                                </SplitPanel>
+                                </>
                             )}
                         </div>
                     </SiteTargetProvider>
