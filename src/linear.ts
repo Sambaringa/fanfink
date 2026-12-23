@@ -115,7 +115,7 @@ export function linearLayout(state: LinearState): LinearResult {
             if ([...mod.namedSends.keys()].some((t) => !members.has(t))) {
                 return {
                     reason: {
-                        key:'simpleEditor.reason.namedInputOutside',
+                        key: 'simpleEditor.reason.namedInputOutside',
                         values: { group: group.title },
                     },
                     moduleId: id,
@@ -126,7 +126,7 @@ export function linearLayout(state: LinearState): LinearResult {
                 if (outside.length) {
                     return {
                         reason: {
-                            key:'simpleEditor.reason.internalExternalSend',
+                            key: 'simpleEditor.reason.internalExternalSend',
                             values: { group: group.title },
                         },
                         moduleId: id,
@@ -177,7 +177,8 @@ export function linearLayout(state: LinearState): LinearResult {
                     key: 'simpleEditor.reason.namedInput',
                     nameModuleId: mod.id,
                 },
-            moduleId: mod.id };
+                moduleId: mod.id 
+            };
         }
         if (!mod.sends.length) {
             return {
@@ -185,7 +186,8 @@ export function linearLayout(state: LinearState): LinearResult {
                     key: 'simpleEditor.reason.disconnectedModule',
                     nameModuleId: mod.id,
                 },
-            moduleId: mod.id };
+                moduleId: mod.id 
+            };
         }
         if (isTransformModule(mod) && mod.sends.length > 1) {
             return {

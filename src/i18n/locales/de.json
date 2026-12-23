@@ -652,8 +652,6 @@
   "itemCard.effectNote": "Wird auf alles darüber angewendet, bis zum vorherigen Effekt.",
   "blockBody.moveToCustomize": "In „Anpassen“ verschieben",
   "blockBody.foldAway": "einklappen",
-  "blockBody.customize.one": "Anpassen ({count} Teil)",
-  "blockBody.customize.many": "Anpassen ({count} Teile)",
   "blockBody.showAbove": "Über „Anpassen“ anzeigen, damit es immer sichtbar bleibt",
   "blockBody.showUpFront": "direkt anzeigen",
   "pinnedStyles.label": "Stile",

@@ -652,8 +652,6 @@
   "itemCard.effectNote": "应用于其上方的所有内容，直到上一个效果模块为止。",
   "blockBody.moveToCustomize": "将此项移至“自定义”",
   "blockBody.foldAway": "折叠",
-  "blockBody.customize.one": "自定义（{count} 个部分）",
-  "blockBody.customize.many": "自定义（{count} 个部分）",
   "blockBody.showAbove": "在“自定义”上方显示此项，使其始终可见",
   "blockBody.showUpFront": "置于前面显示",
   "pinnedStyles.label": "样式",

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { DirPopover } from '../../uikit/dir-popover';
 import {
     ModuleCategory,
@@ -43,7 +43,7 @@ const categoryOf = (id: string): ModuleCategory => MODULES[id].category ?? 'adva
  */
 export function ModulePicker({ open, anchor, onClose, onPick, onPickGroup }: ModulePicker.Props) {
     const { t, locale } = useI18n();
-    const exampleGroups = getExampleGroups(locale, t);
+    const exampleGroups = useMemo(() => getExampleGroups(locale, t), [locale, t]);
     const [level, setLevel] = useState<'modules' | 'groups'>('modules');
     const [query, setQuery] = useState('');
     /** The module type being fetched; its code is loaded on first use. */

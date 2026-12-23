@@ -653,8 +653,6 @@
 	"itemCard.effectNote": "Applies to everything above it, up to the previous effect.",
 	"blockBody.moveToCustomize": "Move this into Customize",
 	"blockBody.foldAway": "fold away",
-	"blockBody.customize.one": "Customize ({count} part)",
-	"blockBody.customize.many": "Customize ({count} parts)",
 	"blockBody.showAbove": "Show this above Customize, where it’s always in view",
 	"blockBody.showUpFront": "show up front",
 	"pinnedStyles.label": "Styles",

@@ -667,8 +667,6 @@
     "itemCard.effectNote": "Применяется ко всему содержимому выше, вплоть до предыдущего эффекта.",
     "blockBody.moveToCustomize": "Переместить в раздел «Настройка»",
     "blockBody.foldAway": "свернуть",
-    "blockBody.customize.one": "Настройка ({count} элемент)",
-    "blockBody.customize.many": "Настройка ({count} элементов)",
     "blockBody.showAbove": "Показывать над разделом «Настройка», чтобы элемент всегда был виден",
     "blockBody.showUpFront": "показать сверху",
     "pinnedStyles.label": "Стили",

@@ -652,8 +652,6 @@
   "itemCard.effectNote": "S'applique à tout ce qui le précède, jusqu'à l'effet précédent.",
   "blockBody.moveToCustomize": "Déplacer cet élément dans Personnaliser",
   "blockBody.foldAway": "replier",
-  "blockBody.customize.one": "Personnaliser ({count} partie)",
-  "blockBody.customize.many": "Personnaliser ({count} parties)",
   "blockBody.showAbove": "Afficher cet élément au-dessus de Personnaliser, où il restera toujours visible",
   "blockBody.showUpFront": "afficher en premier plan",
   "pinnedStyles.label": "Styles",
