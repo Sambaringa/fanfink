@@ -1,0 +1,8 @@
+{
+  "example.conditionalCssSvg.title": "CSS conditionnel dans un SVG",
+  "example.conditionalCssSvg.content.heading": "Déclencher du CSS conditionnel dans les arrière-plans SVG",
+  "example.conditionalCssSvg.content.paragraph1": "L'élément <details> affiché ici mesure 200 × 200 pixels, mais lorsqu'il est ouvert, ses dimensions passent à 200 × 201 pixels (en raison de l'élément .inner-spacer).",
+  "example.conditionalCssSvg.content.paragraph2": "En utilisant un arrière-plan SVG sans viewBox et avec une propriété background-size de 100 %, le navigateur transmet en réalité les dimensions du conteneur à l'image SVG. Ainsi, à l'intérieur du SVG (module #6 LessCSS), nous pouvons détecter le cas où le conteneur dépasse 200 pixels et appliquer une animation simple (ou une animation plus complexe…).",
+  "example.conditionalCssSvg.content.clickMe": "cliquez ici…",
+  "example.conditionalCssSvg.content.clickToReturn": "cliquez ici pour revenir en arrière"
+}

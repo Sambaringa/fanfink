@@ -1,12 +1,12 @@
 version = 1
-title = 'Svelte Chat Log'
+title = '{{t:example.svelteChatLog.title}}'
 
 [[modules]]
 plugin = 'source.text'
 data.contents = '''
-eggbug: egg!
-bug!
-eggbug2: egg bug!'''
+eggbug: {{t:example.svelteChatLog.content.message1}}
+{{t:example.svelteChatLog.content.continuation}}
+eggbug2: {{t:example.svelteChatLog.content.message2}}'''
 data.language = 'text'
 namedSends = { '2' = ['chat-log'] }
 

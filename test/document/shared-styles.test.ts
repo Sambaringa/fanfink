@@ -1,3 +1,4 @@
+import { t } from '../helpers/t';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../src/ui/components/code-editor', () => ({ CodeEditor: () => null }));
@@ -74,12 +75,12 @@ describe('"All chapters" styles', () => {
         const doc = await openWork();
         doc.addPart();
         const shared = () => doc.findModule(doc.sharedStylesModuleId!)!;
-        expect(moduleDescription(doc, shared(), 'Chapter')).toBe('All chapters');
+        expect(moduleDescription(doc, shared(), 'Chapter', t)).toBe('All chapters');
 
         const unwired = shared().shallowClone();
         unwired.sends = unwired.sends.slice(1);
         doc.insertModule(unwired);
-        expect(moduleDescription(doc, shared(), 'Chapter')).toBe('1 of 2 chapters');
+        expect(moduleDescription(doc, shared(), 'Chapter', t)).toBe('1 of 2 chapters');
     });
 
     it('adds no CSS while empty', async () => {

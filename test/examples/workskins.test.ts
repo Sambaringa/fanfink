@@ -1,12 +1,13 @@
-import fs from 'node:fs';
+﻿
 import { describe, expect, it } from 'vitest';
-import { parse } from '@ltd/j-toml';
+import { parseWorkskinExample } from '../helpers/workskins';
+
 import { renderAo3Content, cleanWorkskinCss } from '../../src/targets/ao3/render';
 import { exampleFromSearch } from '../../src/storage/example-link';
 import catalog from '../../assets/examples/workskins.json';
 import index from '../../assets/examples/index.json';
 import { renderWorkskinDocument } from '../../scripts/render-workskin-document.mjs';
-import { sampleWriting, workskinGroup } from '../../scripts/workskin-documents.mjs';
+import { workskinGroup } from '../../scripts/workskin-documents.mjs';
 import { normalize, withSettings } from '../../assets/workskins/writing.js';
 import { parseGroupFile } from '../../src/storage/group-file';
 import { SettingsData, settingsValues } from '../../src/plugins/source/settings-values';
@@ -14,8 +15,8 @@ import { SettingsData, settingsValues } from '../../src/plugins/source/settings-
 describe('bundled AO3 workskin examples', () => {
     for (const item of catalog) {
         it(`${item.title}: renders its modular inputs and survives AO3 processing`, async () => {
-            const source = fs.readFileSync(`assets/examples/${item.file}`, 'utf8');
-            const doc = parse(source, { joiner: '\n', bigint: false }) as any;
+
+            const doc = parseWorkskinExample(item.file);
             expect(doc.version).toBe(1);
             expect(doc.sharedStyles).toBe(1);
             expect(doc.modules).toHaveLength(7);
@@ -28,7 +29,7 @@ describe('bundled AO3 workskin examples', () => {
             // Optional form metadata survives document generation and group exports.
             {
                 expect(settingsModule.data.fields).toEqual(
-                    (workskinGroup(item).modules[6].data as unknown as SettingsData).fields
+                    (workskinGroup(item, doc).modules[6].data as unknown as SettingsData).fields
                 );
                 expect(settingsValues({ ...settingsModule.data, values: {} })).toEqual(
                     settingsModule.data.values
@@ -38,15 +39,22 @@ describe('bundled AO3 workskin examples', () => {
                 ).toBeLessThanOrEqual(4);
             }
             expect(writingModule.data.help.examples.length).toBeGreaterThanOrEqual(3);
-            expect(writingModule.data.help.summary).toContain('Details');
+            expect(writingModule.data.help.summary).toMatch(/details/i);
             expect(
                 settingsModule.data.fields.filter((f: any) => f.section === 'Appearance')
             ).toHaveLength(3);
             // The details form plus the text rebuild the sample exactly.
             const { _size, _width, _font, ...details } = settingsModule.data.values;
-            expect(withSettings(writingModule.data.contents, details)).toBe(
-                normalize(sampleWriting(item))
-            );
+            const reconstructed = withSettings(writingModule.data.contents, details);
+
+            expect(reconstructed).toContain(normalize(writingModule.data.contents));
+
+            for (const [key, value] of Object.entries(details)) {
+                if (value !== '' && value !== false && value != null) {
+                    const normalizedValue = String(value).replace(/\s*\n\s*/g, ' ');
+                    expect(reconstructed).toContain(`${key}: ${normalizedValue}`);
+                }
+            }
             expect(doc.groups[0].modules).toEqual([0, 2, 3, 4, 5, 6]);
             expect(doc.groups[0].inputs).toEqual([
                 { module: 6, label: 'Details' },

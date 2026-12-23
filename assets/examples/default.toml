@@ -1,41 +1,41 @@
 version = 1
-title = "Welcome to fanf.ink"
+title = "{{t:example.welcome.title}}"
 sharedStyles = 1
 
 [[modules]]
 plugin = "source.text"
-title = "Chapter text"
+title = "{{t:example.welcome.chapterTextTitle}}"
 data.contents = '''
-<p>This page is a live Archive of Our Own preview. Tap the text to edit, or choose <strong>+ New</strong> from the Works menu on a phone (<strong>new</strong> in the desktop toolbar) for a blank chapter. Select any text to open the floating formatting bar, and tap its chevron to expand all formatting controls.</p>
+<p>{{t:example.welcome.intro}}</p>
 
-<h3>Try styles right on the page</h3>
+<h3>{{t:example.welcome.styles.heading}}</h3>
 
-<p>Hover or tap the dotted phrase to see its translation: <span class="fx-translate">«L’aventure commence ici.»<span class="fx-translate-tip"><span class="fx-translate-paren"> (</span>The adventure begins here.<span class="fx-translate-paren">)</span></span></span> Click it to edit the translation, or hover over <span class="fx-redacted">classified plot twists</span>, <span class="fx-highlight">key details</span>, and <span class="fx-smallcaps">small-caps emphasis</span> — all powered by pure AO3 Work Skin CSS.</p>
+<p>{{t:example.welcome.styles.before}} <span class="fx-translate">«L’aventure commence ici.»<span class="fx-translate-tip"><span class="fx-translate-paren"> (</span>{{t:example.welcome.styles.translation}}<span class="fx-translate-paren">)</span></span></span> {{t:example.welcome.styles.after}} <span class="fx-redacted">{{t:example.welcome.styles.redacted}}</span>, <span class="fx-highlight">{{t:example.welcome.styles.highlight}}</span>, {{t:example.welcome.styles.and}} <span class="fx-smallcaps">{{t:example.welcome.styles.smallcaps}}</span> —  {{t:example.welcome.styles.css}}</p>
 
 <div class="fx-letter">
-  <p><em>Dear Writer,</em></p>
-  <p>Styled blocks like letters, callouts, journals, and terminals can be edited right here in the preview — no raw HTML required. Click inside any styled box to write, or use the floating toolbar to unwrap or exit it.</p>
+  <p><em>{{t:example.welcome.letter.salutation}}</em></p>
+  <p>{{t:example.welcome.letter.body}}</p>
 </div>
 
-<h3>Your writing toolkit</h3>
+<h3>{{t:example.welcome.toolkit.heading}}</h3>
 
 <ul>
-  <li><p><strong>Styles (✦)</strong> — Apply inline effects like <em>Redacted</em> and <em>Translate on hover</em>, wrap paragraphs in styled blocks, or open <em>Manage &amp; import styles…</em> to install and share custom <code>.eo3styles.json</code> Style Packs.</p></li>
-  <li><p><strong>Format (Aa)</strong> — Headings, alignment, links, ruby glosses, and chapter breaks.</p></li>
-  <li><p><strong>Insert (+)</strong> — Drop in ready-made AO3 templates — text messages, group chats, emails, case files, newspaper clippings, and more — all editable inline in the preview.</p></li>
-  <li><p><strong>Work Skin CSS ({ })</strong> — View or tweak the shared stylesheet for every chapter live.</p></li>
-  <li><p><strong>Sidebar</strong> — Switch between saved works, backups, and full template examples.</p></li>
+  <li><p><strong>Styles (✦)</strong> — {{t:example.welcome.toolkit.styles.before}} <em>{{t:example.welcome.toolkit.styles.redacted}}</em> {{t:example.welcome.toolkit.styles.and}} <em>{{t:example.welcome.toolkit.styles.translate}}</em>{{t:example.welcome.toolkit.styles.middle}} <em>{{t:example.welcome.toolkit.styles.manage}}</em>{{t:example.welcome.toolkit.styles.after}} <code>.eo3styles.json</code> Style Packs.</p></li>
+  <li><p><strong>{{t:example.welcome.toolkit.format}}</strong> — {{t:example.welcome.toolkit.format.description}}</p></li>
+  <li><p><strong>{{t:example.welcome.toolkit.insert}}</strong> — {{t:example.welcome.toolkit.insert.description}}</p></li>
+  <li><p><strong>{{t:example.welcome.toolkit.workskin}}</strong> — {{t:example.welcome.toolkit.workskin.description}}</p></li>
+  <li><p><strong>{{t:example.welcome.toolkit.sidebar}}</strong> — {{t:example.welcome.toolkit.sidebar.description}}</p></li>
 </ul>
 
 <div class="fx-callout">
-  <p><strong>Ready to post?</strong> Use <strong>Copy HTML</strong> and <strong>Copy Workskin CSS</strong> in the preview header whenever you’re ready — fanf.ink automatically sanitizes HTML and scopes CSS for AO3’s <code>#workskin</code> rules.</p>
+  <p><strong>{{t:example.welcome.ready.title}}</strong> {{t:example.welcome.ready.before}} <strong>{{t:example.welcome.ready.copyHtml}}</strong> {{t:example.welcome.ready.and}} <strong>{{t:example.welcome.ready.copyCss}}</strong> {{t:example.welcome.ready.after}} <code>#workskin</code> {{t:example.welcome.ready.end}}</p>
 </div>
 
 <details class="fx-spoiler">
-  <summary>Tips for getting started</summary>
-  <p><strong>Multi-chapter works:</strong> Add chapters from the chapter bar — your Work Skin CSS stays shared across every chapter automatically.</p>
-  <p><strong>Simple vs. Nodes:</strong> Choose <em>nodes</em> for graph wiring, Sass/Less, or custom Svelte templates. Use the <strong>Simple / Nodes</strong> switch in the toolbar (under <strong>More</strong> on a phone).</p>
-  <p><strong>Start fresh:</strong> Press <code>Ctrl+A</code> / <code>⌘A</code> here to clear this guide and write right away, or click <strong>new</strong> in the toolbar.</p>
+  <summary>{{t:example.welcome.tips.heading}}</summary>
+  <p><strong>{{t:example.welcome.tips.multichapter}}</strong> {{t:example.welcome.tips.multichapter.description}}</p>
+  <p><strong>{{t:example.welcome.tips.simpleNodes}}</strong> {{t:example.welcome.tips.simpleNodes.description}}</p>
+  <p><strong>{{t:example.welcome.tips.fresh}}</strong> {{t:example.welcome.tips.fresh.description}} <strong>{{t:example.welcome.tips.new}}</strong> {{t:example.welcome.tips.fresh.end}}</p>
 </details>'''
 data.language = "html-contenteditable"
 sends = ["output"]

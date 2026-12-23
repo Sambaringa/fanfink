@@ -7,7 +7,12 @@ import { createEo3Extensions } from '../../src/editor/extensions';
 import { findPieceById, hasPieceCss } from '../../src/editor/css-pieces';
 
 describe('default introductory document (default.toml)', () => {
-    const source = fs.readFileSync('assets/examples/default.toml', 'utf8');
+    const strings = JSON.parse(
+        fs.readFileSync('assets/examples/en/default.json', 'utf8')
+    ) as Record<string, string>;
+    const source = fs
+        .readFileSync('assets/examples/default.toml', 'utf8')
+        .replace(/\{\{t:([^}]+)\}\}/g, (match, key: string) => strings[key] ?? match);
     const doc = deserializeV1(source);
     const html = String((doc.modules[0].data as { contents?: string }).contents ?? '');
     const css = String((doc.modules[1].data as { contents?: string }).contents ?? '');

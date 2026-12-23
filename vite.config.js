@@ -32,7 +32,13 @@ console.error(
 
 export default defineConfig({
     base: './',
+    server: {
+        watch: {
+            ignored: ['**/.vs/**'],
+        },
+    },
     plugins: [
+
         react(),
         stringNodeModules(),
         bundledNodeModules(),

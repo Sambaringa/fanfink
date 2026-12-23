@@ -34,7 +34,42 @@ a { color: #32665a; text-underline-offset: 3px; } blockquote { margin: 1em 0; pa
 for (const item of catalog) {
     const toml = fs.readFileSync(path.join(source, item.file), 'utf8');
     const doc = parse(toml, { joiner: '\n', bigint: false });
-    const { html, css } = await renderWorkskinDocument(doc);
+
+    // Resolve translation markers throughout the document for the English offline preview.
+    // This includes module contents, settings values, field labels, and other metadata.
+    const renderDoc = structuredClone(doc);
+    const localePath = path.join(source, 'en', item.file.replace(/\.toml$/, '.json'));
+    const translations = JSON.parse(fs.readFileSync(localePath, 'utf8'));
+
+function resolveTranslations(value) {
+    if (typeof value === 'string') {
+        return value.replace(/\{\{t:([^}]+)\}\}/g, (marker, key) => {
+            const translation = translations[key];
+
+            if (typeof translation !== 'string') {
+                throw new Error(`Missing English translation "${key}" in ${localePath}`);
+            }
+
+            return translation;
+        });
+    }
+
+    if (Array.isArray(value)) {
+        return value.map(resolveTranslations);
+    }
+
+    if (value && typeof value === 'object') {
+        for (const [key, child] of Object.entries(value)) {
+            value[key] = resolveTranslations(child);
+        }
+    }
+
+    return value;
+}
+
+resolveTranslations(renderDoc);
+
+const { html, css } = await renderWorkskinDocument(renderDoc);
     const preview = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(

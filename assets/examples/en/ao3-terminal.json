@@ -1,0 +1,48 @@
+{
+  "example.terminalLog.title": "AO3 · Terminal log",
+  "example.terminalLog.group.title": "Terminal log · reusable renderer",
+
+  "example.terminalLog.group.details": "Details",
+  "example.terminalLog.group.yourText": "Your text",
+
+  "example.terminalLog.module.write.title": "Write here · $ command · [time] INFO / WARN / ERROR",
+  "example.terminalLog.module.workskin.title": "Workskin · colors and spacing",
+  "example.terminalLog.module.compose.title": "Compose · reuse the component here",
+  "example.terminalLog.module.terminal.title": "Terminal · layout",
+  "example.terminalLog.module.ficText.title": "FicText · shared emphasis and paragraphs",
+  "example.terminalLog.module.writing.title": "Writing helpers · shared parser",
+  "example.terminalLog.module.settings.title": "Details · terminal log",
+
+  "example.terminalLog.help.summary": "Edit Details above, then write here. Clear optional fields to omit them.",
+  "example.terminalLog.help.example.command": "A command prompt, displayed only; nothing is executed.",
+  "example.terminalLog.help.example.warning": "WARN and ERROR highlight warning lines.",
+  "example.terminalLog.help.example.lines": "Line breaks and blank lines are preserved. Formatting marks stay literal.",
+  "example.terminalLog.help.example.headers": "Headers override Details. Use them at the start of each later item.",
+
+  "example.terminalLog.content.filename": "notes.txt",
+  "example.terminalLog.content.intro": "System check completed. All services are running.",
+  "example.terminalLog.content.logfile": "system.log",
+  "example.terminalLog.content.line1": "Background services started successfully.",
+  "example.terminalLog.content.line2": "Checking available storage and memory.",
+  "example.terminalLog.content.warning": "Connection is unstable. Retrying...",
+
+  "example.terminalLog.component.defaultTitle": "Terminal / Session 001",
+  "example.terminalLog.component.readFootnote": "Read footnote",
+
+  "example.terminalLog.settings.title.label": "Window title",
+  "example.terminalLog.settings.title.default": "Terminal / Session 001",
+  "example.terminalLog.settings.size.label": "Text size",
+  "example.terminalLog.settings.width.label": "Width",
+  "example.terminalLog.settings.font.label": "Typeface",
+  "example.terminalLog.settings.appearance": "Appearance",
+
+  "example.terminalLog.settings.option.original": "Original",
+  "example.terminalLog.settings.option.larger": "Larger",
+  "example.terminalLog.settings.option.largest": "Largest",
+  "example.terminalLog.settings.option.narrow": "Narrow",
+  "example.terminalLog.settings.option.wide": "Wide",
+  "example.terminalLog.settings.option.serif": "Serif",
+  "example.terminalLog.settings.option.sansSerif": "Sans serif",
+  "example.terminalLog.settings.option.monospace": "Monospace",
+    "example.terminalLog.group.description": "Formats computer logs and recovered files with command prompts, timestamps, and warning levels."
+}

@@ -2,11 +2,13 @@
 // core/src/useCodeMirror.ts
 
 import { forwardRef, useRef, useEffect, useState, useMemo, useImperativeHandle } from 'react';
-import { EditorSelection, EditorState, StateEffect } from '@codemirror/state';
-import { indentWithTab } from '@codemirror/commands';
-import { EditorView, keymap, ViewUpdate, placeholder } from '@codemirror/view';
+import { EditorSelection, EditorState, StateEffect, type Extension } from '@codemirror/state';
+import { EditorView, keymap, placeholder, type ViewUpdate } from '@codemirror/view';
 import { basicSetup } from '@uiw/codemirror-extensions-basic-setup';
-import { ReactCodeMirrorRef, ReactCodeMirrorProps } from '@uiw/react-codemirror';
+import type { ReactCodeMirrorRef, ReactCodeMirrorProps } from '@uiw/react-codemirror';
+import { indentWithTab, history } from '@codemirror/commands';
+
+const emptyExtensions: Extension[] = [];
 
 export interface UseCodeMirror extends ReactCodeMirrorProps {
     container?: HTMLDivElement | null;
@@ -19,7 +21,7 @@ export function useCodeMirror(props: UseCodeMirror) {
         onChange,
         onCreateEditor,
         onUpdate,
-        extensions = [],
+        extensions = emptyExtensions,
         autoFocus,
         theme = 'light',
         height = '',
@@ -40,7 +42,7 @@ export function useCodeMirror(props: UseCodeMirror) {
     const [state, setState] = useState<EditorState>();
     const lastDocValue = useRef<string | undefined>(undefined);
 
-    const getExtensions = useMemo(() => {
+    const getExtensions: Extension[] = useMemo(() => {
         const updateListener = EditorView.updateListener.of((vu: ViewUpdate) => {
             if (vu.docChanged) {
                 const nextValue = vu.state.doc.toString();
@@ -52,37 +54,49 @@ export function useCodeMirror(props: UseCodeMirror) {
             // onStatistics && onStatistics(getStatistics(vu));
         });
 
-        let exts = [updateListener];
+        const defaultExtensions: Extension[] = [history()];
+
         if (defaultIndentWithTab) {
-            exts.unshift(keymap.of([indentWithTab]));
+            defaultExtensions.unshift(keymap.of([indentWithTab]));
         }
+
         if (defaultBasicSetup) {
-            if (typeof defaultBasicSetup === 'boolean') {
-                exts.unshift(basicSetup());
-            } else {
-                exts.unshift(basicSetup(defaultBasicSetup));
-            }
+            const setupOptions =
+                typeof defaultBasicSetup === 'boolean'
+                    ? { history: false }
+                    : { ...defaultBasicSetup, history: false };
+
+            const setupExtensions = basicSetup(setupOptions);
+            defaultExtensions.unshift(...setupExtensions);
         }
 
         if (placeholderStr) {
-            exts.unshift(placeholder(placeholderStr));
+            defaultExtensions.unshift(placeholder(placeholderStr));
         }
 
         if (typeof theme !== 'string') {
-            exts.push(theme);
+            defaultExtensions.push(theme);
         }
 
         if (editable === false) {
-            exts.push(EditorView.editable.of(false));
-        }
-        if (readOnly) {
-            exts.push(EditorState.readOnly.of(true));
+            defaultExtensions.push(EditorView.editable.of(false));
         }
 
-        if (onUpdate && typeof onUpdate === 'function') {
-            exts.push(EditorView.updateListener.of(onUpdate));
+        if (readOnly) {
+            defaultExtensions.push(EditorState.readOnly.of(true));
         }
-        return exts.concat(extensions);
+
+        const result: Extension[] = [
+            updateListener,
+            ...defaultExtensions,
+        ];
+
+        if (onUpdate && typeof onUpdate === 'function') {
+            result.push(EditorView.updateListener.of(onUpdate));
+        }
+
+        result.push(...extensions);
+        return result;
     }, [
         theme,
         extensions,
@@ -147,16 +161,17 @@ export function useCodeMirror(props: UseCodeMirror) {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [getExtensions, height, minHeight, maxHeight, width, minWidth, maxWidth]);
 
-    // don't useEffect on this so we can avoid desync
     if (view && (value || '') !== lastDocValue.current) {
         const currentValue = view.state.doc.toString();
         lastDocValue.current = currentValue;
+
         if (value !== currentValue) {
             // Keep the selection, clamped: an outside change (e.g. undo) can shorten the text.
             const nextValue = value || '';
             const length = nextValue.length;
             const { ranges, mainIndex } = view.state.selection;
             lastDocValue.current = nextValue;
+
             view.dispatch({
                 changes: { from: 0, to: currentValue.length, insert: nextValue },
                 selection: EditorSelection.create(
@@ -178,7 +193,7 @@ export default forwardRef<ReactCodeMirrorRef, ReactCodeMirrorProps>((props, ref)
         className,
         value = '',
         selection,
-        extensions = [],
+        extensions = emptyExtensions,
         onChange,
         onStatistics,
         onCreateEditor,

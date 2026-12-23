@@ -4,6 +4,7 @@ import { Data } from '../../../document';
 import { MOD_BASE_WIDTH, MOD_HEADER_HEIGHT, MOD_INPUT_HEIGHT, MOD_OUTPUT_HEIGHT } from './consts';
 import { GroupPort } from './group-cards';
 import { ActionMenu } from '../action-menu';
+import { useI18n } from '../../../i18n';
 const HEIGHT_PROP = '--height' as any;
 
 /** A collapsed group, drawn like a module: its rows are the links crossing the group's edge. */
@@ -96,16 +97,17 @@ export interface GroupActions {
 }
 
 function GroupMenu({ title, actions }: { title: string; actions: GroupActions }) {
+    const { t } = useI18n();
     return (
         <ActionMenu
             className="i-group-menu nodrag"
-            label={`${title} actions`}
+            label={t('modulePicker.groupOptions', { title })}
             actions={[
-                { label: 'Rename…', run: actions.rename },
-                { label: 'Save to my groups', run: actions.save },
-                { label: 'Export to file…', run: actions.export },
-                { label: 'Duplicate', run: actions.duplicate },
-                { label: 'Ungroup', run: actions.ungroup },
+                { label: t('moduleGraph.naming.rename'), run: actions.rename },
+                { label: t('moduleGraph.group.saveToMyGroups'), run: actions.save },
+                { label: t('modulePicker.exportFile'), run: actions.export },
+                { label: t('moduleGraph.group.duplicate'), run: actions.duplicate },
+                { label: t('moduleGraph.group.ungroup'), run: actions.ungroup },
             ]}
         />
     );

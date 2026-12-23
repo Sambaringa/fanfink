@@ -1,4 +1,7 @@
 import type { CssDiagnostic } from './render';
+import type { I18nContextValue } from '../../i18n/context';
+
+type Translate = I18nContextValue['t'];
 
 export interface ErrProps {
     isFirstOfType: boolean;
@@ -10,11 +13,17 @@ function tagNameOf(node: Element): string {
     return '???';
 }
 
-const Sel = ({ selectors }: { selectors?: string }) =>
+const Sel = ({
+    selectors,
+    t,
+}: {
+    selectors?: string;
+    t: Translate;
+}) =>
     selectors ? (
         <>
             {' '}
-            in <code>{selectors}</code>
+            {t('ao3.diagnostics.in')} <code>{selectors}</code>
         </>
     ) : null;
 
@@ -29,77 +38,102 @@ export const ERRORS = {
         node,
         removedContents,
         isFirstOfType,
-    }: { node: Element; removedContents: boolean } & ErrProps) {
+        t,
+    }: { node: Element; removedContents: boolean; t: Translate } & ErrProps) {
         return (
             <div>
                 {removedContents ? (
-                    <>Element and its contents will be removed: &lt;{tagNameOf(node)}&gt;</>
+                    <>
+                        {t('ao3.diagnostics.stripElement.removed')}
+                    </>
                 ) : (
-                    <>Tag will be removed (its contents are kept): &lt;{tagNameOf(node)}&gt;</>
-                )}
+                    <>
+                        {t('ao3.diagnostics.stripElement.unwrapped')}
+                    </>
+                )}{' '}
+                <code>{`<${tagNameOf(node)}>`}</code>
                 {isFirstOfType && (
                     <div className="quick-help">
-                        AO3 only allows a fixed set of elements. Unknown tags are unwrapped;
-                        scripts, styles, SVG, MathML and iframes from unknown hosts are deleted
-                        along with everything inside them.
+                        {t('ao3.diagnostics.stripElement.help')}
                     </div>
                 )}
             </div>
         );
     },
-    'strip-attribute'({ node, attr, isFirstOfType }: { node: Element; attr: string } & ErrProps) {
+    'strip-attribute'({
+        node,
+        attr,
+        isFirstOfType,
+        t,
+    }: { node: Element; attr: string; t: Translate } & ErrProps) {
         return (
             <div>
-                Attribute will be removed: <code>{attr}</code> on &lt;{tagNameOf(node)}&gt;
+                {t('ao3.diagnostics.stripAttribute.removed')}{' '}
+                <code>{attr}</code> {t('ao3.diagnostics.stripAttribute.on')}{' '}
+                <code>{`<${tagNameOf(node)}>`}</code>
                 {isFirstOfType && (
                     <div className="quick-help">
-                        AO3 only allows a fixed set of attributes on each element; the rest are
-                        stripped. (Inline <code>style</code> is handled for you — it’s lifted into
-                        the Work Skin automatically, so it won’t show up here.)
+                        {t('ao3.diagnostics.stripAttribute.help')}
+                        {' '}
+                        <code>style</code>
+                        {' '}
+                        {t('ao3.diagnostics.stripAttribute.styleHelp')}
                     </div>
                 )}
             </div>
         );
     },
-    'class-collision'({ className, styles }: { className: string; styles: [string, string] }) {
+    'class-collision'({
+        className,
+        styles,
+        t,
+    }: { className: string; styles: [string, string]; t: Translate }) {
         return (
             <div>
-                Two different inline styles got the same class name <code>{className}</code>. One
-                was renamed, so its name may change later. Changing either style slightly avoids
-                this:
+                {t('ao3.diagnostics.classCollision.start')}{' '}
+                <code>{className}</code>.{' '}
+                {t('ao3.diagnostics.classCollision.renamed')}
+                {' '}
+                {t('ao3.diagnostics.classCollision.avoid')}
                 <ul>
-                    <li>
-                        <code>{styles[0]}</code>
-                    </li>
-                    <li>
-                        <code>{styles[1]}</code>
-                    </li>
+                    <li><code>{styles[0]}</code></li>
+                    <li><code>{styles[1]}</code></li>
                 </ul>
             </div>
         );
     },
-    'cross-part-css-conflict'({ selector, parts }: { selector: string; parts: number[] }) {
+    'cross-part-css-conflict'({
+        selector,
+        parts,
+        t,
+    }: { selector: string; parts: number[]; t: Translate }) {
         return (
             <div>
-                Styles for <code>{selector}</code> differ across chapters {parts.join(', ')}. Check
-                the Work Skin before posting those chapters.
+                {t('ao3.diagnostics.crossPartCssConflict.start')}{' '}
+                <code>{selector}</code>{' '}
+                {t('ao3.diagnostics.crossPartCssConflict.chapters')}{' '}
+                {parts.join(', ')}.{' '}
+                {t('ao3.diagnostics.crossPartCssConflict.end')}
             </div>
         );
     },
-    'img-load-failed'({ url, isFirstOfType }: { url: string } & ErrProps) {
+    'img-load-failed'({
+        url,
+        isFirstOfType,
+        t,
+    }: { url: string; t: Translate } & ErrProps) {
         return (
             <div>
-                Could not load image resource:{' '}
+                {t('ao3.diagnostics.imgLoadFailed.start')}{' '}
                 <code>
                     {url.substring(0, 100)}
                     {url.length > 100 ? '…' : ''}
                 </code>
                 {isFirstOfType && (
                     <div className="quick-help">
-                        Check your URL maybe…
+                        {t('ao3.diagnostics.imgLoadFailed.checkUrl')}
                         <br />
-                        To include an image in a post, upload it to an image host and copy the image
-                        address. AO3 only accepts http(s) image URLs.
+                        {t('ao3.diagnostics.imgLoadFailed.help')}
                     </div>
                 )}
             </div>
@@ -108,13 +142,14 @@ export const ERRORS = {
 
     // --- Work Skin validator ------------------------------------------------------------------
 
-    'css-no-valid-css'() {
-        return <div>Workskin: no valid CSS found. AO3 will refuse to save this skin.</div>;
+        'css-no-valid-css'({ t }: { t: Translate }) {
+        return <div>{t('ao3.css.noValidCss')}</div>;
     },
-    'css-font-face'() {
+    'css-font-face'({ t }: { t: Translate }) {
         return (
             <div>
-                Workskin: <code>@font-face</code> is not allowed in Work Skins.
+                {t('ao3.css.fontFace.start')} <code>@font-face</code>{' '}
+                {t('ao3.css.fontFace.end')}
             </div>
         );
     },
@@ -122,54 +157,66 @@ export const ERRORS = {
         name,
         prelude,
         isFirstOfType,
-    }: { name: string; prelude: string } & ErrProps) {
+        t,
+    }: { name: string; prelude: string; t: Translate } & ErrProps) {
         return (
             <div>
-                Workskin:{' '}
-                <code>
-                    @{name} {prelude}
-                </code>{' '}
-                will be rejected.
+                {t('ao3.css.unsupportedAtRule.start')}{' '}
+                <code>@{name} {prelude}</code>{' '}
+                {t('ao3.css.unsupportedAtRule.end')}
                 {isFirstOfType && (
                     <div className="quick-help">
-                        AO3’s CSS parser only understands plain rules and <code>@media</code>{' '}
-                        blocks; anything else (<code>@keyframes</code>, <code>@supports</code>, …)
-                        makes the skin fail validation.
+                        {t('ao3.css.unsupportedAtRule.help.start')}{' '}
+                        <code>@media</code>{' '}
+                        {t('ao3.css.unsupportedAtRule.help.middle')}{' '}
+                        <code>@keyframes</code>, <code>@supports</code>, …
+                        {t('ao3.css.unsupportedAtRule.help.end')}
                     </div>
                 )}
             </div>
         );
     },
-    'css-dropped-at-rule'({ name, prelude }: { name: string; prelude: string }) {
+    'css-dropped-at-rule'({
+        name,
+        prelude,
+        t,
+    }: { name: string; prelude: string; t: Translate }) {
         return (
             <div>
-                Workskin:{' '}
-                <code>
-                    @{name} {prelude}
-                </code>{' '}
-                will be silently dropped.
+                {t('ao3.css.droppedAtRule.start')}{' '}
+                <code>@{name} {prelude}</code>{' '}
+                {t('ao3.css.droppedAtRule.end')}
             </div>
         );
     },
-    'css-media-flattened'({ query, isFirstOfType }: { query: string } & ErrProps) {
+    'css-media-flattened'({
+        query,
+        isFirstOfType,
+        t,
+    }: { query: string; t: Translate } & ErrProps) {
         return (
             <div>
-                Workskin: <code>@media {query}</code> will be flattened — its rules always apply.
+                {t('ao3.css.mediaFlattened.start')} <code>@media {query}</code>{' '}
+                {t('ao3.css.mediaFlattened.end')}
                 {isFirstOfType && (
                     <div className="quick-help">
-                        AO3 keeps the rules inside a media query but throws the query away, so
-                        responsive CSS behaves as if it were unconditional.
+                        {t('ao3.css.mediaFlattened.help')}
                     </div>
                 )}
             </div>
         );
     },
-    'css-duplicate-property'({ property, selectors }: { property: string; selectors: string }) {
+    'css-duplicate-property'({
+        property,
+        selectors,
+        t,
+    }: { property: string; selectors: string; t: Translate }) {
         return (
             <div>
-                Workskin: <code>{property}</code> is declared more than once
-                <Sel selectors={selectors} />; AO3 keeps only the last value (so fallbacks are
-                lost).
+                {t('ao3.css.duplicateProperty.start')} <code>{property}</code>{' '}
+                {t('ao3.css.duplicateProperty.middle')}
+                <Sel selectors={selectors} t={t} />
+                {t('ao3.css.duplicateProperty.end')}
             </div>
         );
     },
@@ -177,17 +224,19 @@ export const ERRORS = {
         property,
         selectors,
         isFirstOfType,
-    }: { property: string; selectors: string } & ErrProps) {
+        t,
+    }: { property: string; selectors: string; t: Translate } & ErrProps) {
         return (
             <div>
-                Workskin: property <code>{property}</code> is not allowed
-                <Sel selectors={selectors} />.
+                {t('ao3.css.bannedProperty.start')} <code>{property}</code>{' '}
+                {t('ao3.css.bannedProperty.middle')}
+                <Sel selectors={selectors} t={t} />.
                 {isFirstOfType && (
                     <div className="quick-help">
-                        AO3 allows a fixed list of CSS properties (see its “Skins” help page). The
-                        list is old: <code>gap</code>, <code>inset</code>, <code>animation</code>,{' '}
-                        <code>object-fit</code>, <code>pointer-events</code> and the like are
-                        missing.
+                        {t('ao3.css.bannedProperty.help.start')}{' '}
+                        <code>gap</code>, <code>inset</code>, <code>animation</code>,{' '}
+                        <code>object-fit</code>, <code>pointer-events</code>{' '}
+                        {t('ao3.css.bannedProperty.help.end')}
                     </div>
                 )}
             </div>
@@ -196,14 +245,13 @@ export const ERRORS = {
     'css-invalid-custom-property-name'({
         property,
         selectors,
-    }: {
-        property: string;
-        selectors: string;
-    }) {
+        t,
+    }: { property: string; selectors: string; t: Translate }) {
         return (
             <div>
-                Workskin: <code>{property}</code> is not a valid custom property name
-                <Sel selectors={selectors} />.
+                <code>{property}</code>{' '}
+                {t('ao3.css.invalidCustomPropertyName')}
+                <Sel selectors={selectors} t={t} />.
             </div>
         );
     },
@@ -212,28 +260,39 @@ export const ERRORS = {
         value,
         selectors,
         isFirstOfType,
-    }: { property: string; value: string; selectors: string } & ErrProps) {
+        t,
+    }: {
+        property: string;
+        value: string;
+        selectors: string;
+        t: Translate;
+    } & ErrProps) {
         return (
             <div>
-                Workskin: value <code>{value}</code> is not allowed for <code>{property}</code>
-                <Sel selectors={selectors} />.
+                {t('ao3.css.bannedValue.start')} <code>{value}</code>{' '}
+                {t('ao3.css.bannedValue.middle')} <code>{property}</code>
+                <Sel selectors={selectors} t={t} />.
                 {isFirstOfType && (
                     <div className="quick-help">
-                        AO3 only accepts keywords, numbers with units, hex / rgb() / hsl() colors,
-                        transforms, filters, gradients, and <code>url()</code>s of .jpg/.png/.gif
-                        images on http(s) hosts. Things like <code>calc()</code>,{' '}
-                        <code>oklch()</code>, <code>data:</code> URLs, or a <code>/</code> inside a{' '}
-                        <code>font</code> or <code>background</code> shorthand are rejected.
+                        {t('ao3.css.bannedValue.help.start')}{' '}
+                        <code>url()</code>{' '}
+                        {t('ao3.css.bannedValue.help.middle')}{' '}
+                        <code>calc()</code>, <code>oklch()</code>, <code>data:</code>{' '}
+                        {t('ao3.css.bannedValue.help.end')}
                     </div>
                 )}
             </div>
         );
     },
-    'css-no-rules-for-selectors'({ selectors }: { selectors: string }) {
+    'css-no-rules-for-selectors'({
+        selectors,
+        t,
+    }: { selectors: string; t: Translate }) {
         return (
             <div>
-                Workskin: every declaration was rejected
-                <Sel selectors={selectors} />, so the whole rule is dropped.
+                {t('ao3.css.noRulesForSelectors.start')}
+                <Sel selectors={selectors} t={t} />,{' '}
+                {t('ao3.css.noRulesForSelectors.end')}
             </div>
         );
     },
@@ -241,32 +300,47 @@ export const ERRORS = {
         property,
         selectors,
         isFirstOfType,
-    }: { property: string; selectors: string } & ErrProps) {
+        t,
+    }: { property: string; selectors: string; t: Translate } & ErrProps) {
         return (
             <div>
-                Workskin: custom property <code>{property}</code> will be rejected
-                <Sel selectors={selectors} />.
+                {t('ao3.css.workSkinCustomProperty.start')}{' '}
+                <code>{property}</code>{' '}
+                {t('ao3.css.workSkinCustomProperty.middle')}
+                <Sel selectors={selectors} t={t} />.
                 {isFirstOfType && (
                     <div className="quick-help">
-                        Work Skins may not define CSS custom properties (variables).
+                        {t('ao3.css.workSkinCustomProperty.help')}
                     </div>
                 )}
             </div>
         );
     },
-    'css-work-skin-var'({ property, selectors }: { property: string; selectors: string }) {
+    'css-work-skin-var'({
+        property,
+        selectors,
+        t,
+    }: { property: string; selectors: string; t: Translate }) {
         return (
             <div>
-                Workskin: <code>var()</code> in <code>{property}</code> will be rejected
-                <Sel selectors={selectors} />. Work Skins may not use CSS variables.
+                {t('ao3.css.workSkinVar.start')} <code>var()</code>{' '}
+                {t('ao3.css.workSkinVar.middle')} <code>{property}</code>{' '}
+                {t('ao3.css.workSkinVar.end')}
+                <Sel selectors={selectors} t={t} />.{' '}
+                {t('ao3.css.workSkinVar.help')}
             </div>
         );
     },
-    'css-work-skin-position-fixed'({ selectors }: { selectors: string }) {
+    'css-work-skin-position-fixed'({
+        selectors,
+        t,
+    }: { selectors: string; t: Translate }) {
         return (
             <div>
-                Workskin: <code>position: fixed</code> will be rejected
-                <Sel selectors={selectors} />.
+                {t('ao3.css.workSkinPositionFixed.start')}{' '}
+                <code>position: fixed</code>{' '}
+                {t('ao3.css.workSkinPositionFixed.end')}
+                <Sel selectors={selectors} t={t} />.
             </div>
         );
     },
@@ -277,7 +351,10 @@ const _cssDiagnosticsCovered: Record<`css-${CssDiagnostic['kind']}`, unknown> = 
 void _cssDiagnosticsCovered;
 
 export const AO3_APPROX_MAX_PAYLOAD_SIZE = 500000;
-export function getExportWarnings(input: string): string[] {
+export function getExportWarnings(
+    input: string,
+    t: I18nContextValue['t']
+): string[] {
     const doc = new DOMParser().parseFromString(
         ['<!doctype html><html><head></head><body>', input, '</body></html>'].join(''),
         'text/html'
@@ -286,7 +363,7 @@ export function getExportWarnings(input: string): string[] {
     const exportWarnings: string[] = [];
 
     if (input.length >= AO3_APPROX_MAX_PAYLOAD_SIZE) {
-        exportWarnings.push('this is probably too large to post');
+        exportWarnings.push(t('ao3.exportWarning.tooLarge'));
     }
 
     // Only http(s) src survives the sanitizer, so a loopback host is the one broken URL left to catch.
@@ -295,7 +372,9 @@ export function getExportWarnings(input: string): string[] {
             const { hostname } = new URL(node.getAttribute('src')!);
             if (/^localhost(\b|$)/i.test(hostname) || /^127\.0\.0/.test(hostname)) {
                 exportWarnings.push(
-                    `a <${node.tagName.toLowerCase()}> src has a localhost URL source. it will stop working for other people`
+                    t('ao3.exportWarning.localhost', {
+                        tag: node.tagName.toLowerCase(),
+                    })
                 );
             }
         } catch {}

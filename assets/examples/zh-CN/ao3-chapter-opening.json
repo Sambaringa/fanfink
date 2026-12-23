@@ -1,0 +1,49 @@
+{
+  "example.chapterOpening.title": "AO3 · 章节开篇与场景分隔",
+  "example.chapterOpening.group.title": "章节开篇与场景分隔 · 可复用渲染器",
+  "example.chapterOpening.group.details": "详细信息",
+  "example.chapterOpening.group.yourText": "你的文本",
+
+  "example.chapterOpening.editor.title": "在此编写 · 标题：/ 题辞：· --- 场景分隔",
+  "example.chapterOpening.workskin.title": "Workskin · 颜色与间距",
+  "example.chapterOpening.compose.title": "编写 · 在此复用组件",
+  "example.chapterOpening.component.title": "ChapterOpening · 布局",
+  "example.chapterOpening.ficText.title": "FicText · 共享强调样式与段落",
+  "example.chapterOpening.helpers.title": "写作辅助工具 · 共享解析器",
+  "example.chapterOpening.settings.title": "详细信息 · 章节开篇与场景分隔",
+
+  "example.chapterOpening.help.summary": "编辑上方的详细信息，然后在此处编写正文。清空可选字段即可将其省略。",
+  "example.chapterOpening.help.example.paragraphs": "段落之间留一个空行。",
+  "example.chapterOpening.help.example.formatting": "行内格式；HTML 会被视为普通文本。",
+  "example.chapterOpening.help.example.sceneBreak": "场景分隔符（三个短横线）前后都需要留出空行。",
+  "example.chapterOpening.help.example.headers": "标题栏中的信息优先于详细信息。请在每个后续内容项的开头使用此格式。",
+
+  "example.chapterOpening.settings.chapter.label": "章节标记",
+  "example.chapterOpening.settings.attribution.label": "题辞出处",
+  "example.chapterOpening.settings.textSize.label": "文字大小",
+  "example.chapterOpening.settings.width.label": "宽度",
+  "example.chapterOpening.settings.typeface.label": "字体",
+
+  "example.chapterOpening.settings.extras": "其他选项",
+  "example.chapterOpening.settings.appearance": "外观",
+
+  "example.chapterOpening.settings.appearance.original": "默认",
+  "example.chapterOpening.settings.appearance.larger": "较大",
+  "example.chapterOpening.settings.appearance.largest": "最大",
+  "example.chapterOpening.settings.appearance.narrow": "窄",
+  "example.chapterOpening.settings.appearance.wide": "宽",
+  "example.chapterOpening.settings.appearance.serif": "衬线体",
+  "example.chapterOpening.settings.appearance.sansSerif": "无衬线体",
+  "example.chapterOpening.settings.appearance.monospace": "等宽字体",
+
+  "example.chapterOpening.settings.chapter.default": "第一章",
+  "example.chapterOpening.settings.one.title": "天地玄黄",
+  "example.chapterOpening.settings.subtitle.default": "一月一日",
+  "example.chapterOpening.settings.subtitle.example": "天地玄黄，宇宙洪荒。日月盈昃，辰宿列张。",
+  "example.chapterOpening.editor.default": "天地玄黄，宇宙洪荒。日月盈昃，辰宿列张。\n\n寒来暑往，秋收冬藏。闰余成岁，律吕调阳。\n\n---\n\n云腾致雨，露结为霜。金生丽水，玉出昆冈。\n\n剑号巨阙，珠称夜光。果珍李柰，菜重芥姜。",
+  "example.chapterOpening.settings.attribution.default": "《千字文》",
+  "example.chapterOpening.settings.title.label": "标题",
+  "example.chapterOpening.settings.subtitle.label": "副标题",
+  "example.chapterOpening.settings.epigraph.label": "题辞",
+    "example.chapterOpening.group.description": "为章节开篇排版，包含标题、题词、首字下沉和场景分隔线。"
+}

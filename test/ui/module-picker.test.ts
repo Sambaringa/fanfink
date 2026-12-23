@@ -4,8 +4,8 @@ import { act, Simulate } from 'react-dom/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const loads = vi.hoisted(() => ({ text: vi.fn(), sass: vi.fn() }));
-vi.mock('../../src/plugins', () => ({
-    MODULES: {
+vi.mock('../../src/plugins', () => {
+    const MODULES: Record<string, any> = {
         'source.text': {
             title: 'Text',
             description: 'Something you type.',
@@ -25,8 +25,14 @@ vi.mock('../../src/plugins', () => ({
             load: loads.sass,
         },
         'transform.to-blob': { title: 'To blob', description: 'Converts input.', load: vi.fn() },
-    },
-}));
+    };
+    return {
+        MODULES,
+        moduleTitle: (id: string) => MODULES[id]?.title ?? id,
+        moduleDescription: (id: string) => MODULES[id]?.description ?? '',
+        moduleInstanceDescription: () => null,
+    };
+});
 vi.mock('../../src/ui/dialogs', () => ({ showAlert: vi.fn(), showConfirm: vi.fn() }));
 // like the real popover, a dialog around its contents
 vi.mock('../../src/uikit/dir-popover', async () => {

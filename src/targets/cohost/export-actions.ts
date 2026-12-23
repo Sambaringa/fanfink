@@ -5,6 +5,7 @@ export const EXPORT_ACTIONS: SiteTargetExportAction[] = [
     {
         id: 'copy-to-clipboard',
         label: 'Copy to clipboard',
+        labelKey: 'exportActions.copyToClipboard',
         outputId: 'html',
         getWarnings: getExportWarnings,
     },

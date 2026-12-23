@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import './dialogs.css';
+import { useI18n } from '../i18n';
 
 /**
  * In-app replacements for `alert()` and `confirm()`, which some browsers and embedded views
@@ -35,10 +36,11 @@ export function showConfirm(
     message: string,
     options: { title?: string; confirmLabel?: string; danger?: boolean } = {}
 ): Promise<boolean> {
-    return request({ message, confirmLabel: 'OK', ...options });
+    return request({ message, ...options });
 }
 
 export function DialogHost() {
+    const { t } = useI18n();
     const [current, setCurrent] = useState<DialogRequest | null>(queue[0] ?? null);
     const dialog = useRef<HTMLDialogElement>(null);
     const confirmButton = useRef<HTMLButtonElement>(null);
@@ -93,11 +95,11 @@ export function DialogHost() {
                     <div className="i-buttons">
                         {current.confirmLabel && (
                             <button type="button" onClick={() => finish(false)}>
-                                Cancel
+                                {t('dialog.cancel')}
                             </button>
                         )}
                         <button ref={confirmButton} type="submit" className="is-primary">
-                            {current.confirmLabel ?? 'OK'}
+                            {current.confirmLabel ?? t('dialog.ok')}
                         </button>
                     </div>
                 </form>

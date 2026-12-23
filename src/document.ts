@@ -1,5 +1,5 @@
 import { Component, FunctionComponent } from 'react';
-import { ModuleDef, MODULES } from './plugins';
+import { ModuleDef, MODULES, moduleInstanceDescription } from './plugins';
 import type { GroupFile } from './storage/group-file';
 import { applyLinearLayout, LinearLayout, linearLayout, LinearResult } from './linear';
 
@@ -185,16 +185,37 @@ function moduleDef(id: string): ModuleDef | undefined {
 /** Text-module languages whose contents are HTML (and so can be split at block boundaries). */
 const HTML_LANGUAGES = new Set(['html', 'html-contenteditable']);
 
+type Translate = (key: string, values?: Record<string, string | number>) => string;
+
 /**
- * A module's generated name. For "All chapters" it counts the parts it reaches, so a chapter
- * unwired from it shows as "3 of 4 chapters".
+ * A module's generated name. For "All chapters" it counts the parts it reaches,
+ * so a chapter unwired from it shows as "3 of 4 chapters".
  */
-export function moduleDescription(doc: Document, module: AnyModule, partLabel: string): string {
-    if (module.id !== doc.sharedStylesModuleId) return module.plugin.description(module.data);
-    const plural = partLabel.toLowerCase() + 's';
+export function moduleDescription(
+    doc: Document,
+    module: AnyModule,
+    partLabel: string,
+    t: Translate
+): string {
+    if (module.id !== doc.sharedStylesModuleId) {
+        return (
+            moduleInstanceDescription(module.plugin.id, module.data, t) ??
+            module.plugin.description(module.data)
+        );
+    }
+
+    const isChapter = partLabel.toLowerCase() === 'chapter';
     const reach = doc.sharedStylesReach().length;
     const total = doc.parts.length;
-    return reach === total ? `All ${plural}` : `${reach} of ${total} ${plural}`;
+
+    if (reach === total) {
+        return t(isChapter ? 'sharedStyles.allChapters' : 'sharedStyles.allParts');
+    }
+
+    return t(
+        isChapter ? 'sharedStyles.partialChapters' : 'sharedStyles.partialParts',
+        { reach, total }
+    );
 }
 
 /** Whether a module outputs CSS, judged from its settings (for before it has rendered). */

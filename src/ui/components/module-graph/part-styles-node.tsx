@@ -1,6 +1,7 @@
 import { Handle, Position } from 'reactflow';
 import { useSiteTarget } from '../../../targets/context';
 import { MOD_BASE_WIDTH, MOD_HEADER_HEIGHT, MOD_OUTPUT_HEIGHT } from './consts';
+import { useI18n } from '../../../i18n';
 const HEIGHT_PROP = '--height' as any;
 
 /**
@@ -9,24 +10,41 @@ const HEIGHT_PROP = '--height' as any;
  */
 export function PartStylesNode({ data }: { data: PartStylesNode.NodeData }) {
     const { partIndex, partCount, selected, hasModule, onCreate } = data;
-    const partLabel = useSiteTarget().plugin?.partLabel ?? 'Part';
+    const target = useSiteTarget();
+    const { t } = useI18n();
+    const partLabel = target.plugin?.partLabel ?? 'Part';
+    const displayPartLabel = target.plugin?.partLabelKey
+        ? t(target.plugin.partLabelKey)
+        : partLabel;
+    const genitivePartLabel = target.plugin?.partLabelGenitiveKey
+        ? t(target.plugin.partLabelGenitiveKey)
+        : displayPartLabel;
+
     const partName =
-        partCount > 1 ? `${partLabel} ${partIndex + 1}` : `this ${partLabel.toLowerCase()}`;
-    // Named for its part rather than by its module title, which is the same for every part.
-    const title = `${partCount > 1 ? partName : partLabel} styles`;
+        partCount > 1
+            ? t('partStyles.partName.multiple', {
+                  partLabel: displayPartLabel,
+                  index: partIndex + 1,
+              })
+            : t('partStyles.partName.single', { partLabel: displayPartLabel });
+
+    const title =
+        partCount > 1
+            ? t('partStyles.title.multiple', { partName })
+            : t('partStyles.title.single', { partLabel: genitivePartLabel });
 
     if (!hasModule) {
         return (
             <button
                 className="i-docked-styles-placeholder nodrag"
                 style={{ width: MOD_BASE_WIDTH }}
-                title={`Add CSS that applies to ${partName} only`}
+                title={t('partStyles.addCssTitle', { partName })}
                 onClick={(event) => {
                     event.stopPropagation();
-                    onCreate(`${partLabel} styles`);
+                    onCreate(t('partStyles.createTitle', { partLabel: displayPartLabel }));
                 }}
             >
-                + styles
+                + {t('partStyles.styles')}
             </button>
         );
     }

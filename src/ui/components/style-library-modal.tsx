@@ -26,12 +26,27 @@ import {
 import { downloadFile } from '../../util/download';
 import { StyleSwatch } from './style-swatch';
 import './style-library-modal.css';
+import { useI18n } from '../../i18n';
+import { translatePlural } from '../../i18n/messages';
 import Checkbox from '../../uikit/checkbox';
 
 export type StyleLibraryTab = 'create' | 'import' | 'library';
 
 const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 
+type Translate = ReturnType<typeof useI18n>['t'];
+
+function getFieldCountLabel(count: number, t: Translate, locale: string): string {
+    return translatePlural(t, 'styleModal.fields', count, locale);
+}
+
+function getStyleCountLabel(count: number, t: Translate, locale: string): string {
+    return translatePlural(t, 'styleModal.import.styleCount', count, locale);
+}
+
+function getWarningCountLabel(count: number, t: Translate, locale: string): string {
+    return translatePlural(t, 'styleModal.import.warningCount', count, locale);
+}
 interface DraftStyle {
     label: string;
     description: string;
@@ -136,15 +151,38 @@ const STARTERS: Record<CssPieceKind, Omit<DraftStyle, 'author' | 'pack'>> = {
     },
 };
 
-const KIND_HINTS: Record<CssPieceKind, string> = {
-    inline: 'Wraps a word or phrase inside a paragraph (or uses an inline template).',
-    block: 'Wraps one or more paragraphs inside a styled container.',
-    template: 'Inserts a custom HTML snippet with optional fill-in fields.',
-};
+function getLocalizedStarter(
+    kind: CssPieceKind,
+    t: Translate
+): Omit<DraftStyle, 'author' | 'pack'> {
+    const starter = STARTERS[kind];
 
-function blankDraft(kind: CssPieceKind = 'inline'): DraftStyle {
+    const labelKey = `styleModal.starter.${kind}.label`;
+    const descriptionKey = `styleModal.starter.${kind}.description`;
+    const previewKey = `styleModal.starter.${kind}.previewSample`;
+
+    const label = t(labelKey);
+    const description = t(descriptionKey);
+    const previewSample = t(previewKey);
+
     return {
-        ...STARTERS[kind],
+        ...starter,
+        label: label === labelKey ? starter.label : label,
+        description: description === descriptionKey
+            ? starter.description
+            : description,
+        previewSample: previewSample === previewKey
+            ? starter.previewSample
+            : previewSample,
+    };
+}
+
+function blankDraft(
+    kind: CssPieceKind,
+    t: Translate
+): DraftStyle {
+    return {
+        ...getLocalizedStarter(kind, t),
         author: '',
         pack: '',
     };
@@ -167,11 +205,22 @@ function entryToDraft(entry: LibraryStyle): DraftStyle {
     };
 }
 
+function getPieceText(
+    piece: CssPiece,
+    part: 'label' | 'description',
+    t: Translate
+): string {
+    const key = `editor.styles.pieces.${piece.id}.${part}`;
+    const translated = t(key);
+
+    return translated === key ? piece[part] : translated;
+}
+
 /**
  * A built-in style as a starting point for your own: everything it does is ordinary style data,
  * so a copy behaves the same. Its main class gets a new name so the two don't clash.
  */
-function pieceToDraft(piece: CssPiece): DraftStyle {
+function pieceToDraft(piece: CssPiece, t: Translate): DraftStyle {
     const next = `my-${piece.className.replace(/^fx-/, '')}`;
     const pattern = new RegExp(
         `(?<![\\w-])${piece.className.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`,
@@ -179,8 +228,10 @@ function pieceToDraft(piece: CssPiece): DraftStyle {
     );
     const rename = (text = '') => text.replace(pattern, next);
     return {
-        label: `${piece.label} (copy)`,
-        description: piece.description,
+        label: t('styleModal.builtIn.copyName', {
+            name: getPieceText(piece, 'label', t),
+        }),
+        description: getPieceText(piece, 'description', t),
         kind: piece.kind,
         className: next,
         previewSample: piece.previewSample,
@@ -194,10 +245,10 @@ function pieceToDraft(piece: CssPiece): DraftStyle {
     };
 }
 
-function kindLabel(kind: CssPieceKind): string {
-    if (kind === 'inline') return 'Inline';
-    if (kind === 'block') return 'Block';
-    return 'Template';
+function kindLabel(kind: CssPieceKind, t: Translate): string {
+    if (kind === 'inline') return t('styleModal.kind.inline');
+    if (kind === 'block') return t('styleModal.kind.block');
+    return t('styleModal.kind.template');
 }
 
 export function StyleLibraryModal({
@@ -215,6 +266,7 @@ export function StyleLibraryModal({
     const [tab, setTab] = useState<StyleLibraryTab>(initialTab);
     const [entries, setEntries] = useState<LibraryStyle[]>(() => listLibraryStyles());
     const [editingId, setEditingId] = useState<string | null>(initialEditId);
+    const { t } = useI18n();
     /** A built-in copied as the start of a new style ("Copy & edit"). */
     const [seed, setSeed] = useState<DraftStyle | null>(null);
 
@@ -242,7 +294,7 @@ export function StyleLibraryModal({
         <dialog
             ref={dialogRef}
             className="eo3-style-modal"
-            aria-label="Custom styles and style packs"
+            aria-label={t('styleModal.title')}
             onCancel={(e) => {
                 e.preventDefault();
                 onClose();
@@ -255,11 +307,11 @@ export function StyleLibraryModal({
                 <div className="i-modal-shell">
                     <header className="i-modal-header">
                         <div className="i-modal-title-group">
-                            <h2>Styles &amp; packs</h2>
+                            <h2>{t('styleModal.title')}</h2>
                             <div
                                 className="i-modal-tabs"
                                 role="tablist"
-                                aria-label="Style manager views"
+                                aria-label={t('styleModal.tabs')}
                             >
                                 <button
                                     type="button"
@@ -268,7 +320,7 @@ export function StyleLibraryModal({
                                     className={tab === 'import' ? 'is-active' : ''}
                                     onClick={() => setTab('import')}
                                 >
-                                    Import pack
+                                    {t('styleModal.import')}
                                 </button>
                                 <button
                                     type="button"
@@ -277,7 +329,7 @@ export function StyleLibraryModal({
                                     className={tab === 'create' ? 'is-active' : ''}
                                     onClick={() => setTab('create')}
                                 >
-                                    {editingId ? 'Edit style' : 'Create & export'}
+                                    {editingId ? t('styleModal.edit') : t('styleModal.createExport')}
                                 </button>
                                 <button
                                     type="button"
@@ -286,7 +338,7 @@ export function StyleLibraryModal({
                                     className={tab === 'library' ? 'is-active' : ''}
                                     onClick={() => setTab('library')}
                                 >
-                                    <span>Library &amp; export</span>
+                                    <span>{t('styleModal.libraryExport')}</span>
                                     {entries.length ? (
                                         <span className="i-tab-count">{entries.length}</span>
                                     ) : null}
@@ -296,7 +348,7 @@ export function StyleLibraryModal({
                         <button
                             type="button"
                             className="i-modal-close"
-                            aria-label="Close"
+                            aria-label={t('styleModal.close')}
                             onClick={onClose}
                         >
                             ×
@@ -325,7 +377,7 @@ export function StyleLibraryModal({
                                 }}
                                 onDuplicate={(piece) => {
                                     setEditingId(null);
-                                    setSeed(pieceToDraft(piece));
+                                    setSeed(pieceToDraft(piece, t));
                                     setTab('create');
                                 }}
                                 onGoImport={() => setTab('import')}
@@ -354,12 +406,13 @@ function ImportPackTab({ onImported }: { onImported: () => void }) {
     const [dragOver, setDragOver] = useState(false);
     const [error, setError] = useState('');
     const [status, setStatus] = useState('');
+    const { t, locale } = useI18n();
 
     const loadSource = (source: string) => {
         setError('');
         setStatus('');
         try {
-            const pack = parseStylePackFile(source);
+            const pack = parseStylePackFile(source, t);
             setPendingPack(pack);
         } catch (err) {
             setPendingPack(null);
@@ -370,7 +423,7 @@ function ImportPackTab({ onImported }: { onImported: () => void }) {
     const handleFile = async (file: File | undefined) => {
         if (!file) return;
         if (file.size > MAX_IMPORT_BYTES) {
-            setError('This file is larger than 2 MiB.');
+            setError(t('styleModal.import.error.fileTooLarge'));
             return;
         }
         try {
@@ -383,8 +436,8 @@ function ImportPackTab({ onImported }: { onImported: () => void }) {
 
     const inspections = useMemo(() => {
         if (!pendingPack) return [];
-        return pendingPack.styles.map((style) => inspectStyleForAo3(style));
-    }, [pendingPack]);
+        return pendingPack.styles.map((style) => inspectStyleForAo3(style, t));
+    }, [pendingPack, t]);
 
     const anyCssWarnings = inspections.some((item) => item.cssWarnings.length > 0);
 
@@ -393,9 +446,21 @@ function ImportPackTab({ onImported }: { onImported: () => void }) {
         try {
             const result = importStylePack(pendingPack, { cleanCssForAo3: cleanCssOnImport });
             const parts: string[] = [];
-            if (result.added) parts.push(`added ${result.added}`);
-            if (result.updated) parts.push(`updated ${result.updated}`);
-            setStatus(`Imported “${pendingPack.title}” (${parts.join(', ') || 'no changes'}).`);
+
+            if (result.added) {
+                parts.push(t('styleModal.import.status.added', { count: result.added }));
+            }
+
+            if (result.updated) {
+                parts.push(t('styleModal.import.status.updated', { count: result.updated }));
+            }
+
+            setStatus(
+                t('styleModal.import.status.success', {
+                    title: pendingPack.title,
+                    details: parts.join(', ') || t('styleModal.import.status.noChanges'),
+                })
+            );
             setPendingPack(null);
             setPastedJson('');
             onImported();
@@ -407,8 +472,7 @@ function ImportPackTab({ onImported }: { onImported: () => void }) {
     return (
         <div className="i-tab-import">
             <p className="i-tab-intro">
-                Import a shared <code>.eo3styles.json</code> file. Each style is added to your{' '}
-                <strong>✦ Styles</strong> menu with its own live preview, name, and description.
+                {t('styleModal.import.intro')}
             </p>
 
             <div
@@ -436,16 +500,13 @@ function ImportPackTab({ onImported }: { onImported: () => void }) {
                         />
                     </svg>
                 </span>
-                <p>
-                    Drop a <code>.eo3styles.json</code> pack here, or choose a file from your
-                    device.
-                </p>
+                <p>{t('styleModal.import.dropFile')}</p>
                 <button
                     type="button"
                     className="i-btn is-primary"
                     onClick={() => fileInputRef.current?.click()}
                 >
-                    Choose style file…
+                    {t('styleModal.import.chooseFile')}
                 </button>
                 <input
                     ref={fileInputRef}
@@ -461,12 +522,12 @@ function ImportPackTab({ onImported }: { onImported: () => void }) {
             </div>
 
             <details className="i-paste-details">
-                <summary>Or paste style pack JSON</summary>
+                <summary>{t('styleModal.import.orPaste')}</summary>
                 <div className="i-paste-box">
                     <textarea
                         rows={5}
                         placeholder='{"eo3": "styles", "version": 1, "title": "My Pack", "styles": [...]}'
-                        aria-label="Paste style pack JSON"
+                        aria-label={t('styleModal.import.pasteLabel')}
                         value={pastedJson}
                         onChange={(e) => setPastedJson(e.target.value)}
                     />
@@ -477,7 +538,7 @@ function ImportPackTab({ onImported }: { onImported: () => void }) {
                             disabled={!pastedJson.trim()}
                             onClick={() => loadSource(pastedJson)}
                         >
-                            Preview pack
+                            {t('styleModal.import.preview')}
                         </button>
                     </div>
                 </div>
@@ -501,10 +562,12 @@ function ImportPackTab({ onImported }: { onImported: () => void }) {
                             <h3>{pendingPack.title}</h3>
                             <span className="i-kind-pill is-accent">
                                 {pendingPack.styles.length}{' '}
-                                {pendingPack.styles.length === 1 ? 'style' : 'styles'}
+                                {getStyleCountLabel(pendingPack.styles.length, t, locale)}
                             </span>
                             {pendingPack.author ? (
-                                <span className="i-pack-author">by {pendingPack.author}</span>
+                                <span className="i-pack-author">
+                                    {t('styleModal.import.byAuthor', { author: pendingPack.author })}
+                                </span>
                             ) : null}
                         </div>
                         {pendingPack.description ? (
@@ -524,26 +587,22 @@ function ImportPackTab({ onImported }: { onImported: () => void }) {
                                             <div className="i-style-card-title">
                                                 <strong>{style.label}</strong>
                                                 <span className="i-kind-pill">
-                                                    {kindLabel(style.kind)}
+                                                    {kindLabel(style.kind, t)}
                                                 </span>
                                                 {style.fields?.length ? (
                                                     <span className="i-kind-pill">
                                                         {style.fields.length}{' '}
-                                                        {style.fields.length === 1
-                                                            ? 'field'
-                                                            : 'fields'}
+                                                        {getFieldCountLabel(style.fields.length, t, locale)}
                                                     </span>
                                                 ) : null}
                                                 {warnings.length === 0 ? (
                                                     <span className="i-status-dot is-ok">
-                                                        AO3 ready
+                                                        {t('styleModal.import.ao3Ready')}
                                                     </span>
                                                 ) : (
                                                     <span className="i-status-dot is-warn">
                                                         {warnings.length}{' '}
-                                                        {warnings.length === 1
-                                                            ? 'warning'
-                                                            : 'warnings'}
+                                                        {getWarningCountLabel(warnings.length, t, locale)}
                                                     </span>
                                                 )}
                                             </div>
@@ -555,8 +614,8 @@ function ImportPackTab({ onImported }: { onImported: () => void }) {
                                             <p className="i-style-card-sub">
                                                 <code>.{style.className}</code>
                                                 {style.author && style.author !== pendingPack.author
-                                                    ? ` · by ${style.author}`
-                                                    : ''}
+                                                ? ` · ${t('styleModal.import.byAuthor', { author: style.author })}`
+                                                : ''}
                                             </p>
                                         </div>
                                     </div>
@@ -579,8 +638,7 @@ function ImportPackTab({ onImported }: { onImported: () => void }) {
                                 onChange={(checked) => setCleanCssOnImport(checked)}
                             />
                             <span>
-                                Strip AO3-unsupported CSS rules on import (recommended for AO3
-                                compatibility)
+                                {t('styleModal.import.stripUnsupportedCss')}
                             </span>
                         </label>
                     ) : null}
@@ -591,11 +649,11 @@ function ImportPackTab({ onImported }: { onImported: () => void }) {
                             className="i-btn"
                             onClick={() => setPendingPack(null)}
                         >
-                            Cancel
+                            {t('styleModal.import.cancel')}
                         </button>
                         <button type="button" className="i-btn is-primary" onClick={confirmImport}>
-                            Import {pendingPack.styles.length}{' '}
-                            {pendingPack.styles.length === 1 ? 'style' : 'styles'}
+                            {t('styleModal.import.confirm')} {pendingPack.styles.length}{' '}
+                            {getStyleCountLabel(pendingPack.styles.length, t, locale)}
                         </button>
                     </div>
                 </div>
@@ -615,8 +673,10 @@ function CreateStyleTab({
     editingEntry: LibraryStyle | null;
     onDoneEditing: () => void;
 }) {
+    const { t } = useI18n();
+
     const [draft, setDraft] = useState<DraftStyle>(() =>
-        editingEntry ? entryToDraft(editingEntry) : seed ?? blankDraft('inline')
+        editingEntry ? entryToDraft(editingEntry) : seed ?? blankDraft('inline', t)
     );
     const [classTouched, setClassTouched] = useState<boolean>(!!editingEntry || !!seed);
 
@@ -654,7 +714,7 @@ function CreateStyleTab({
                 prev.templateHtml.trim() === prevStarter.templateHtml.trim();
             if (isUnmodifiedStarter) {
                 return {
-                    ...STARTERS[nextKind],
+                    ...getLocalizedStarter(nextKind, t),
                     author: prev.author,
                     pack: prev.pack,
                 };
@@ -684,20 +744,26 @@ function CreateStyleTab({
         () => ({
             kind: draft.kind,
             className: draft.className.replace(/^\.+/, '').trim() || slugifyClassName(draft.label),
-            previewSample: draft.previewSample.trim() || draft.label.trim() || 'Sample',
+            previewSample:
+                draft.previewSample.trim() ||
+                draft.label.trim() ||
+                t('styleModal.preview.sample'),
             css: draft.css,
             templateHtml: usesTemplate ? draft.templateHtml : undefined,
             fields: usesTemplate && draft.fields.length ? draft.fields : undefined,
             previewHtml: draft.previewHtml.trim() || undefined,
             previewCss: draft.previewCss.trim() || undefined,
         }),
-        [draft, usesTemplate]
+        [draft, usesTemplate, t]
     );
 
-    const inspection = useMemo(() => inspectStyleForAo3(previewPiece), [previewPiece]);
+    const inspection = useMemo(
+        () => inspectStyleForAo3(previewPiece, t),
+        [previewPiece, t]
+    );
     const templateProblems = useMemo(
-        () => (usesTemplate ? lintStyleTemplate(draft.templateHtml, draft.fields) : []),
-        [usesTemplate, draft.templateHtml, draft.fields]
+        () => (usesTemplate ? lintStyleTemplate(draft.templateHtml, draft.fields, t) : []),
+        [usesTemplate, draft.templateHtml, draft.fields, t]
     );
     const allWarnings = [
         ...templateProblems,
@@ -708,9 +774,7 @@ function CreateStyleTab({
     const buildNormalizedStyle = (): StylePackStyle => {
         const cleanClass = draft.className.replace(/^\.+/, '').trim();
         if (cleanClass && !isValidCssClassName(cleanClass)) {
-            throw new Error(
-                'CSS class name must start with a letter, hyphen, or underscore and contain only letters, numbers, hyphens, or underscores.'
-            );
+            throw new Error(t('styleModal.error.invalidCssClass'));
         }
         return normalizeStyleEntry({
             id: editingEntry?.style.id ?? slugifyClassName(draft.label || cleanClass),
@@ -725,7 +789,7 @@ function CreateStyleTab({
             ...(draft.previewHtml.trim() ? { previewHtml: draft.previewHtml } : {}),
             ...(draft.previewCss.trim() ? { previewCss: draft.previewCss } : {}),
             ...(draft.author.trim() ? { author: draft.author.trim() } : {}),
-        });
+        }, t('styleModal.validation.style'), t);
     };
 
     const handleSave = (e: React.FormEvent) => {
@@ -739,13 +803,13 @@ function CreateStyleTab({
                     pack: draft.pack,
                     author: draft.author,
                 });
-                setStatus(`Updated “${style.label}” in your Styles menu.`);
+                setStatus(t('styleModal.status.updated', { name: style.label }));
             } else {
                 saveLibraryStyle(style, {
                     pack: draft.pack,
                     author: draft.author,
                 });
-                setStatus(`Saved “${style.label}” — it’s now ready in ✦ Styles.`);
+                setStatus(t('styleModal.status.saved', { name: style.label }));
             }
         } catch (err) {
             setError(err instanceof Error ? err.message : String(err));
@@ -769,7 +833,11 @@ function CreateStyleTab({
                 stylePackFileName(pack.title),
                 'application/json'
             );
-            setStatus(`Downloaded ${stylePackFileName(pack.title)}.`);
+            setStatus(
+                t('styleModal.status.downloaded', {
+                    filename: stylePackFileName(pack.title),
+                })
+            );
         } catch (err) {
             setError(err instanceof Error ? err.message : String(err));
         }
@@ -780,10 +848,10 @@ function CreateStyleTab({
             <div className="i-create-grid">
                 <div className="i-create-form">
                     <section className="i-form-section">
-                        <h3 className="i-section-title">Basics</h3>
+                        <h3 className="i-section-title">{t('styleModal.section.basics')}</h3>
 
                         <div className="i-field-group">
-                            <div className="i-kind-toggle" role="group" aria-label="Style type">
+                            <div className="i-kind-toggle" role="group" aria-label={t('styleModal.type')}>
                                 {(['inline', 'block', 'template'] as const).map((k) => (
                                     <button
                                         key={k}
@@ -792,23 +860,29 @@ function CreateStyleTab({
                                         onClick={() => switchKind(k)}
                                     >
                                         {k === 'inline'
-                                            ? 'Inline style'
+                                            ? t('styleModal.kind.inline')
                                             : k === 'block'
-                                            ? 'Block wrapper'
-                                            : 'HTML template'}
+                                            ? t('styleModal.kind.block')
+                                            : t('styleModal.kind.template')}
                                     </button>
                                 ))}
                             </div>
-                            <p className="i-kind-hint">{KIND_HINTS[draft.kind]}</p>
+                            <p className="i-kind-hint">
+                                {draft.kind === 'inline'
+                                    ? t('styleModal.kindHint.inline')
+                                    : draft.kind === 'block'
+                                    ? t('styleModal.kindHint.block')
+                                    : t('styleModal.kindHint.template')}
+                            </p>
                         </div>
 
                         <div className="i-two-col">
                             <label className="i-field">
-                                <span>Name</span>
+                                <span>{t('styleModal.field.name')}</span>
                                 <input
                                     type="text"
                                     required
-                                    placeholder="e.g. Parchment letter"
+                                    placeholder={t('styleModal.field.namePlaceholder')}
                                     value={draft.label}
                                     onChange={(e) => {
                                         const nextLabel = e.target.value;
@@ -826,12 +900,12 @@ function CreateStyleTab({
                             </label>
 
                             <label className="i-field">
-                                <span>CSS class</span>
+                                <span>{t('styleModal.field.cssClass')}</span>
                                 <input
                                     type="text"
                                     className="i-mono-input"
                                     required={draft.kind !== 'template'}
-                                    placeholder="e.g. fx-parchment"
+                                    placeholder={t('styleModal.field.cssClassPlaceholder')}
                                     value={draft.className}
                                     onChange={(e) => {
                                         setClassTouched(true);
@@ -842,10 +916,10 @@ function CreateStyleTab({
                         </div>
 
                         <label className="i-field">
-                            <span>Description</span>
+                            <span>{t('styleModal.field.description')}</span>
                             <input
                                 type="text"
-                                placeholder="Short explanation shown in ✦ Styles"
+                                placeholder={t('styleModal.field.descriptionPlaceholder')}
                                 value={draft.description}
                                 onChange={(e) => update('description', e.target.value)}
                             />
@@ -853,28 +927,28 @@ function CreateStyleTab({
 
                         <div className="i-three-col">
                             <label className="i-field">
-                                <span>Preview text</span>
+                                <span>{t('styleModal.field.previewText')}</span>
                                 <input
                                     type="text"
-                                    placeholder="Sample"
+                                    placeholder={t('styleModal.field.previewTextPlaceholder')}
                                     value={draft.previewSample}
                                     onChange={(e) => update('previewSample', e.target.value)}
                                 />
                             </label>
                             <label className="i-field">
-                                <span>Pack name</span>
+                                <span>{t('styleModal.field.packName')}</span>
                                 <input
                                     type="text"
-                                    placeholder="Optional · e.g. Sci-Fi HUD"
+                                    placeholder={t('styleModal.field.packNamePlaceholder')}
                                     value={draft.pack}
                                     onChange={(e) => update('pack', e.target.value)}
                                 />
                             </label>
                             <label className="i-field">
-                                <span>Author</span>
+                                <span>{t('styleModal.field.author')}</span>
                                 <input
                                     type="text"
-                                    placeholder="Optional · your handle"
+                                    placeholder={t('styleModal.field.authorPlaceholder')}
                                     value={draft.author}
                                     onChange={(e) => update('author', e.target.value)}
                                 />
@@ -884,13 +958,15 @@ function CreateStyleTab({
 
                     <section className="i-form-section">
                         <h3 className="i-section-title">
-                            {draft.kind === 'block' ? 'Work Skin CSS' : 'CSS & template'}
+                            {draft.kind === 'block'
+                                ? t('styleModal.field.workSkinCss')
+                                : t('styleModal.section.cssTemplate')}
                         </h3>
 
                         <label className="i-field">
                             <span>
-                                Work Skin CSS{' '}
-                                <em className="i-field-hint">(no #workskin needed)</em>
+                                {t('styleModal.field.workSkinCss')}{' '}
+                                <em className="i-field-hint">{t('styleModal.hint.noWorkskin')}</em>
                             </span>
                             <textarea
                                 className="i-code-input"
@@ -906,12 +982,12 @@ function CreateStyleTab({
                             <label className="i-field">
                                 <span>
                                     {draft.kind === 'template'
-                                        ? 'Template HTML'
-                                        : 'Inline template HTML (optional)'}{' '}
+                                        ? t('styleModal.field.templateHtml')
+                                        : t('styleModal.field.inlineTemplateHtml')}{' '}
                                     <em className="i-field-hint">
                                         {draft.kind === 'template'
-                                            ? '(uses {{selection}} and field keys)'
-                                            : '(inserts as one editable piece, like Translate on hover)'}
+                                            ? t('styleModal.hint.templateFields')
+                                            : t('styleModal.hint.inlineTemplate')}
                                     </em>
                                 </span>
                                 <textarea
@@ -945,27 +1021,27 @@ function CreateStyleTab({
                     </section>
 
                     <details className="i-advanced-details">
-                        <summary>Custom swatch preview (optional)</summary>
+                        <summary>{t('styleModal.field.swatchPreview')}</summary>
                         <div className="i-advanced-body">
                             <div className="i-two-col">
                                 <label className="i-field">
-                                    <span>Swatch HTML override</span>
+                                    <span>{t('styleModal.field.swatchHtml')}</span>
                                     <textarea
                                         className="i-code-input"
                                         rows={2}
                                         spellCheck={false}
-                                        placeholder="Leave blank to auto-render"
+                                        placeholder={t('styleModal.field.swatchHtmlPlaceholder')}
                                         value={draft.previewHtml}
                                         onChange={(e) => update('previewHtml', e.target.value)}
                                     />
                                 </label>
                                 <label className="i-field">
-                                    <span>Swatch CSS override</span>
+                                    <span>{t('styleModal.field.swatchCss')}</span>
                                     <textarea
                                         className="i-code-input"
                                         rows={2}
                                         spellCheck={false}
-                                        placeholder="Rules applied only inside the swatch"
+                                        placeholder={t('styleModal.field.swatchCssPlaceholder')}
                                         value={draft.previewCss}
                                         onChange={(e) => update('previewCss', e.target.value)}
                                     />
@@ -975,14 +1051,17 @@ function CreateStyleTab({
                     </details>
                 </div>
 
-                <aside className="i-create-preview" aria-label="Live preview">
+                <aside
+                    className="i-create-preview"
+                    aria-label={t('styleModal.preview.live')}
+                >
                     <div className="i-preview-section">
-                        <h4>In ✦ Styles menu</h4>
+                        <h4>{t('styleModal.preview.howItLooks')}</h4>
                         <div className="i-menu-row-preview">
                             <StyleSwatch piece={previewPiece} mode="compact" />
                             <div className="i-menu-row-meta">
                                 <span className="i-menu-row-name">
-                                    {draft.label.trim() || 'Untitled style'}
+                                    {draft.label.trim() || t('styleModal.preview.untitled')}
                                 </span>
                                 <span className="i-menu-row-desc">
                                     {draft.description.trim() || `.${previewPiece.className}`}
@@ -991,7 +1070,9 @@ function CreateStyleTab({
                                     <span className="i-menu-row-credit">
                                         {[
                                             draft.pack.trim(),
-                                            draft.author.trim() ? `by ${draft.author.trim()}` : '',
+                                            draft.author.trim()
+                                                ? t('styleModal.import.byAuthor', { author: draft.author.trim() })
+                                                : '',
                                         ]
                                             .filter(Boolean)
                                             .join(' · ')}
@@ -1002,14 +1083,16 @@ function CreateStyleTab({
                     </div>
 
                     <div className="i-preview-section">
-                        <h4>Chapter preview</h4>
+                        <h4>{t('styleModal.preview.chapter')}</h4>
                         <StyleSwatch piece={previewPiece} mode="full" />
                     </div>
 
                     <div className="i-preview-section">
-                        <h4>AO3 compatibility</h4>
+                        <h4>{t('styleModal.preview.ao3Compatibility')}</h4>
                         {allWarnings.length === 0 ? (
-                            <p className="i-ao3-ok">✓ AO3 Work Skin ready</p>
+                            <p className="i-ao3-ok">
+                                ✓ {t('styleModal.preview.workSkinReady')}
+                            </p>
                         ) : (
                             <ul className="i-warning-list">
                                 {allWarnings.map((w, i) => (
@@ -1039,18 +1122,20 @@ function CreateStyleTab({
                         className="i-btn"
                         onClick={() => {
                             onDoneEditing();
-                            setDraft(blankDraft('inline'));
+                            setDraft(blankDraft('inline', t));
                             setClassTouched(false);
                         }}
                     >
-                        New blank style
+                        {t('styleModal.create.newBlankStyle')}
                     </button>
                 ) : null}
                 <button type="button" className="i-btn" onClick={handleExportSingle}>
-                    Download .eo3styles.json
+                    {t('styleModal.create.downloadSingle')}
                 </button>
                 <button type="submit" className="i-btn is-primary">
-                    {editingEntry ? 'Update style' : 'Save to Styles'}
+                    {editingEntry
+                        ? t('styleModal.create.updateStyle')
+                        : t('styleModal.create.saveToStyles')}
                 </button>
             </div>
         </form>
@@ -1072,6 +1157,7 @@ function LibraryExportTab({
     onGoImport: () => void;
     onGoCreate: () => void;
 }) {
+    const { t, locale } = useI18n();
     const [filter, setFilter] = useState('');
     const [selectedIds, setSelectedIds] = useState<Set<string>>(
         () => new Set(entries.map((e) => e.id))
@@ -1132,7 +1218,7 @@ function LibraryExportTab({
                 packTitle.trim() ||
                 (selectedEntries.length === 1
                     ? selectedEntries[0].style.label
-                    : selectedEntries[0]?.pack || 'My style pack'),
+                    : selectedEntries[0]?.pack || t('styleModal.export.defaultPackTitle')),
             author: packAuthor.trim() || undefined,
             description: packDescription.trim() || undefined,
         });
@@ -1143,9 +1229,11 @@ function LibraryExportTab({
         const filename = stylePackFileName(pack.title);
         downloadFile(stringifyStylePackFile(pack), filename, 'application/json');
         setStatus(
-            `Exported ${pack.styles.length} ${
-                pack.styles.length === 1 ? 'style' : 'styles'
-            } to ${filename}.`
+            t('styleModal.export.status.downloaded', {
+                count: pack.styles.length,
+                styleLabel: getStyleCountLabel(pack.styles.length, t, locale),
+                filename,
+            })
         );
     };
 
@@ -1155,9 +1243,13 @@ function LibraryExportTab({
         const json = stringifyStylePackFile(pack);
         try {
             await navigator.clipboard.writeText(json);
-            setStatus(`Copied JSON for ${pack.styles.length} style(s) to clipboard.`);
+            setStatus(
+                t('styleModal.export.status.copied', {
+                    count: pack.styles.length,
+                })
+            );
         } catch {
-            setStatus('Couldn’t access clipboard — use Download instead.');
+            setStatus(t('styleModal.export.status.clipboardUnavailable'));
         }
     };
 
@@ -1165,13 +1257,14 @@ function LibraryExportTab({
         return (
             <div className="i-tab-library">
                 <div className="i-library-empty">
-                    <p>You don’t have any custom styles saved in this browser yet.</p>
+                   <p>{t('styleModal.library.empty')}</p>
                     <div className="i-row-actions">
-                        <button type="button" className="i-btn is-primary" onClick={onGoImport}>
-                            Import a style pack
+                       <button type="button" className="i-btn is-primary" onClick={onGoImport}>
+                            {t('styleModal.library.importPack')}
                         </button>
+
                         <button type="button" className="i-btn" onClick={onGoCreate}>
-                            Create a style
+                            {t('styleModal.library.createStyle')}
                         </button>
                     </div>
                 </div>
@@ -1185,9 +1278,14 @@ function LibraryExportTab({
             <section className="i-form-section">
                 <div className="i-section-head">
                     <div className="i-section-title-row">
-                        <h3 className="i-section-title">Saved styles</h3>
+                        <h3 className="i-section-title">
+                            {t('styleModal.library.savedStyles')}
+                        </h3>
                         <span className="i-section-meta">
-                            {selectedEntries.length} of {entries.length} selected
+                            {t('styleModal.library.selectionCount', {
+                                selected: selectedEntries.length,
+                                total: entries.length,
+                            })}
                         </span>
                     </div>
                     <div className="i-select-links">
@@ -1195,10 +1293,10 @@ function LibraryExportTab({
                             type="button"
                             onClick={() => setSelectedIds(new Set(entries.map((e) => e.id)))}
                         >
-                            Select all
+                            {t('styleModal.library.selectAll')}
                         </button>
                         <button type="button" onClick={() => setSelectedIds(new Set())}>
-                            None
+                           {t('styleModal.library.clearSelection')}
                         </button>
                         {packCounts.map(([packName, count]) => {
                             const packIds = entries
@@ -1215,7 +1313,7 @@ function LibraryExportTab({
                                     className={
                                         'i-pack-chip' + (allPackSelected ? ' is-selected' : '')
                                     }
-                                    title={`Select all styles from “${packName}”`}
+                                    title={t('styleModal.library.selectPack', { pack: packName })}
                                     onClick={() => {
                                         setSelectedIds(new Set(packIds));
                                         if (!packTitle.trim()) setPackTitle(packName);
@@ -1231,8 +1329,8 @@ function LibraryExportTab({
                 <div className="i-library-controls">
                     <input
                         type="search"
-                        placeholder="Filter by name, class, pack, or author…"
-                        aria-label="Filter saved custom styles"
+                        placeholder={t('styleModal.library.filterPlaceholder')}
+                        aria-label={t('styleModal.library.filterLabel')}
                         value={filter}
                         onChange={(e) => setFilter(e.target.value)}
                     />
@@ -1250,7 +1348,9 @@ function LibraryExportTab({
                                 <div className="i-style-card-main">
                                     <Checkbox
                                         checked={checked}
-                                        aria-label={`Select ${entry.style.label} for export`}
+                                        aria-label={t('styleModal.library.selectForExport', {
+                                            name: entry.style.label,
+                                        })}
                                         onChange={() => toggleId(entry.id)}
                                     />
                                     <StyleSwatch piece={entry.style} mode="compact" />
@@ -1258,14 +1358,12 @@ function LibraryExportTab({
                                         <div className="i-style-card-title">
                                             <strong>{entry.style.label}</strong>
                                             <span className="i-kind-pill">
-                                                {kindLabel(entry.style.kind)}
+                                                {kindLabel(entry.style.kind, t)}
                                             </span>
                                             {entry.style.fields?.length ? (
                                                 <span className="i-kind-pill">
                                                     {entry.style.fields.length}{' '}
-                                                    {entry.style.fields.length === 1
-                                                        ? 'field'
-                                                        : 'fields'}
+                                                    {getFieldCountLabel(entry.style.fields.length, t, locale)}
                                                 </span>
                                             ) : null}
                                             {entry.pack ? (
@@ -1281,7 +1379,9 @@ function LibraryExportTab({
                                         ) : null}
                                         <p className="i-style-card-sub">
                                             <code>.{entry.style.className}</code>
-                                            {author ? ` · by ${author}` : ''}
+                                            {author
+                                                ? ` · ${t('styleModal.import.byAuthor', { author })}`
+                                                : ''}
                                         </p>
                                     </div>
                                     <div className="i-style-card-actions">
@@ -1290,14 +1390,14 @@ function LibraryExportTab({
                                             className="i-btn-sm"
                                             onClick={() => onEdit(entry.id)}
                                         >
-                                            Edit
+                                            {t('styleModal.library.edit')}
                                         </button>
                                         <button
                                             type="button"
                                             className="i-btn-sm is-danger"
                                             onClick={() => removeLibraryStyle(entry.id)}
                                         >
-                                            Delete
+                                            {t('styleModal.library.delete')}
                                         </button>
                                     </div>
                                 </div>
@@ -1305,7 +1405,9 @@ function LibraryExportTab({
                         );
                     })}
                     {!visibleEntries.length ? (
-                        <p className="i-empty-filter">No saved styles match “{filter}”.</p>
+                        <p className="i-empty-filter">
+                            {t('styleModal.library.noMatches', { filter })}
+                        </p>
                     ) : null}
                 </div>
             </section>
@@ -1313,36 +1415,40 @@ function LibraryExportTab({
             <section className="i-form-section i-export-panel">
                 <div className="i-section-head">
                     <div className="i-section-title-row">
-                        <h4 className="i-section-title">Export pack</h4>
+                        <h4 className="i-section-title">
+                            {t('styleModal.export.title')}
+                        </h4>
                         <span className="i-kind-pill is-accent">
-                            {selectedEntries.length} selected
+                            {t('styleModal.library.selectedCount', {
+                                count: selectedEntries.length,
+                            })}
                         </span>
                     </div>
                 </div>
                 <div className="i-three-col">
                     <label className="i-field">
-                        <span>Pack title</span>
+                        <span>{t('styleModal.export.packTitle')}</span>
                         <input
                             type="text"
-                            placeholder="e.g. Cozy Fantasy Styles"
+                            placeholder={t('styleModal.export.packTitlePlaceholder')}
                             value={packTitle}
                             onChange={(e) => setPackTitle(e.target.value)}
                         />
                     </label>
                     <label className="i-field">
-                        <span>Author (optional)</span>
+                        <span>{t('styleModal.field.author')}</span>
                         <input
                             type="text"
-                            placeholder="Your handle"
+                            placeholder={t('styleModal.field.authorPlaceholder')}
                             value={packAuthor}
                             onChange={(e) => setPackAuthor(e.target.value)}
                         />
                     </label>
                     <label className="i-field">
-                        <span>Description (optional)</span>
+                        <span>{t('styleModal.field.description')}</span>
                         <input
                             type="text"
-                            placeholder="Notes for writers"
+                            placeholder={t('styleModal.export.descriptionPlaceholder')}
                             value={packDescription}
                             onChange={(e) => setPackDescription(e.target.value)}
                         />
@@ -1362,7 +1468,7 @@ function LibraryExportTab({
                         disabled={!selectedEntries.length}
                         onClick={() => void handleCopyPack()}
                     >
-                        Copy JSON
+                        {t('styleModal.export.copyJson')}
                     </button>
                     <button
                         type="button"
@@ -1370,7 +1476,9 @@ function LibraryExportTab({
                         disabled={!selectedEntries.length}
                         onClick={handleDownloadPack}
                     >
-                        Download .eo3styles.json ({selectedEntries.length})
+                        {t('styleModal.export.download', {
+                            count: selectedEntries.length,
+                        })}
                     </button>
                 </div>
             </section>
@@ -1394,6 +1502,7 @@ function StyleFieldsEditor({
     inline: boolean;
     onChange: (fields: StyleField[]) => void;
 }) {
+    const { t } = useI18n();
     const set = (i: number, changes: Partial<StyleField>) =>
         onChange(fields.map((f, j) => (j === i ? { ...f, ...changes } : f)));
     const keys = fields.map((f) => f.key);
@@ -1402,14 +1511,26 @@ function StyleFieldsEditor({
     const addField = () => {
         let n = fields.length + 1;
         while (keys.includes(`field${n}`)) n++;
-        onChange([...fields, { key: `field${n}`, label: `Field ${n}` }]);
+        onChange([
+            ...fields,
+            {
+                key: `field${n}`,
+                label: t('styleModal.fields.defaultFieldLabel', { count: n }),
+            },
+        ]);
     };
 
     return (
-        <div className="i-style-fields" role="group" aria-label="Fields writers fill in">
+        <div
+            className="i-style-fields"
+            role="group"
+            aria-label={t('styleModal.fields.groupTitle')}
+        >
             <div className="i-sf-header">
                 <div className="i-sf-title-group">
-                    <span className="i-sf-title">Fields writers fill in</span>
+                    <span className="i-sf-title">
+                        {t('styleModal.fields.groupTitle')}
+                    </span>
                     {fields.length ? <span className="i-kind-pill">{fields.length}</span> : null}
                 </div>
                 <div className="i-sf-header-actions">
@@ -1419,24 +1540,31 @@ function StyleFieldsEditor({
                             className="i-btn-sm"
                             onClick={() =>
                                 onChange([
-                                    { key: 'selection', label: 'Text', required: true },
+                                    {
+                                        key: 'selection',
+                                        label: t('styleModal.fields.selectedTextLabel'),
+                                        required: true,
+                                    },
                                     ...fields,
                                 ])
                             }
                         >
-                            + Label selection
+                            {t('styleModal.fields.labelSelection')}
                         </button>
                     ) : null}
                     <button type="button" className="i-btn-sm" onClick={addField}>
-                        + Add field
+                        {t('styleModal.fields.addField')}
                     </button>
                 </div>
             </div>
 
             <p className="i-sf-hint">
-                Fills <code>{'{{key}}'}</code> in the template (or <code>{'{{#if key}}'}</code> for
-                on/off toggles).
-                {inline ? ' Use key “selection” to relabel the selected text.' : ''}
+                {t('styleModal.fields.fillPrefix')}{' '}
+                <code>{'{{key}}'}</code>{' '}
+                {t('styleModal.fields.fillMiddle')}{' '}
+                <code>{'{{#if key}}'}</code>{' '}
+                {t('styleModal.fields.fillSuffix')}
+                {inline ? <> {t('styleModal.fields.selectionHint')}</> : null}
             </p>
 
             {fields.length ? (
@@ -1453,8 +1581,8 @@ function StyleFieldsEditor({
                                         className={'i-sf-key-wrap' + (badKey ? ' is-invalid' : '')}
                                         title={
                                             badKey
-                                                ? 'Unique key starting with a letter or underscore'
-                                                : `Template token {{${field.key || 'key'}}}`
+                                                ? t('styleModal.fields.invalidKeyTitle')
+                                                : t('styleModal.fields.templateKeyTitle')
                                         }
                                     >
                                         <span className="i-sf-braces" aria-hidden="true">
@@ -1463,7 +1591,7 @@ function StyleFieldsEditor({
                                         <input
                                             type="text"
                                             className="i-sf-key-input"
-                                            aria-label="Key"
+                                            aria-label={t('styleModal.fields.keyLabel')}
                                             value={field.key}
                                             placeholder="key"
                                             spellCheck={false}
@@ -1478,9 +1606,9 @@ function StyleFieldsEditor({
                                     <input
                                         type="text"
                                         className="i-sf-input i-sf-label-input"
-                                        aria-label="Label"
+                                        aria-label={t('styleModal.fields.labelLabel')}
                                         value={field.label}
-                                        placeholder={field.key || 'Field label'}
+                                        placeholder={field.key || t('styleModal.fields.labelPlaceholder')}
                                         onChange={(e) => set(i, { label: e.target.value })}
                                     />
 
@@ -1488,9 +1616,9 @@ function StyleFieldsEditor({
                                         <input
                                             type="text"
                                             className="i-sf-input i-sf-inline-placeholder"
-                                            aria-label="Placeholder"
+                                            aria-label={t('styleModal.fields.placeholderLabel')}
                                             value={field.placeholder ?? ''}
-                                            placeholder="Placeholder…"
+                                            placeholder={t('styleModal.fields.placeholderLabel')}
                                             onChange={(e) =>
                                                 set(i, {
                                                     placeholder: e.target.value || undefined,
@@ -1500,7 +1628,7 @@ function StyleFieldsEditor({
                                     ) : (
                                         <select
                                             className="i-sf-select"
-                                            aria-label="Type"
+                                            aria-label={t('styleModal.fields.typeLabel')}
                                             value={field.type ?? 'text'}
                                             onChange={(e) =>
                                                 set(i, {
@@ -1513,26 +1641,26 @@ function StyleFieldsEditor({
                                                 })
                                             }
                                         >
-                                            <option value="text">Text</option>
-                                            <option value="toggle">On/off</option>
+                                            <option value="text">{t('styleModal.fields.typeText')}</option>
+                                            <option value="toggle">{t('styleModal.fields.typeToggle')}</option>
                                         </select>
                                     )}
 
                                     {isToggle ? (
                                         <label
                                             className="i-sf-check"
-                                            title="Switched on by default"
+                                            title={t('styleModal.fields.toggleDefaultTitle')}
                                         >
                                             <Checkbox
                                                 checked={field.default === true}
                                                 onChange={(checked) => set(i, { default: checked })}
                                             />
-                                            <span>On</span>
+                                            <span>{t('styleModal.fields.toggleOn')}</span>
                                         </label>
                                     ) : (
                                         <label
                                             className="i-sf-check"
-                                            title="Writer must fill this in"
+                                            title={t('styleModal.fields.requiredTitle')}
                                         >
                                             <Checkbox
                                                 checked={!!field.required}
@@ -1540,15 +1668,19 @@ function StyleFieldsEditor({
                                                     set(i, { required: checked || undefined })
                                                 }
                                             />
-                                            <span>Req</span>
+                                            <span>{t('styleModal.fields.requiredShort')}</span>
                                         </label>
                                     )}
 
                                     <button
                                         type="button"
                                         className="i-sf-remove"
-                                        title={`Remove ${field.label || field.key}`}
-                                        aria-label={`Remove field ${field.label || field.key}`}
+                                        title={t('styleModal.fields.removeField', {
+                                            name: field.label || field.key,
+                                        })}
+                                        aria-label={t('styleModal.fields.removeField', {
+                                            name: field.label || field.key,
+                                        })}
                                         onClick={() => onChange(fields.filter((_, j) => j !== i))}
                                     >
                                         ×
@@ -1558,7 +1690,7 @@ function StyleFieldsEditor({
                                 {!isToggle && !isSelection ? (
                                     <div className="i-sf-extras">
                                         <label className="i-sf-mini-field">
-                                            <span>Default</span>
+                                            <span>{t('styleModal.fields.default')}</span>
                                             <input
                                                 type="text"
                                                 value={
@@ -1566,7 +1698,7 @@ function StyleFieldsEditor({
                                                         ? field.default
                                                         : ''
                                                 }
-                                                placeholder="optional"
+                                                placeholder={t('styleModal.fields.optionalPlaceholder')}
                                                 onChange={(e) =>
                                                     set(i, {
                                                         default: e.target.value || undefined,
@@ -1575,12 +1707,12 @@ function StyleFieldsEditor({
                                             />
                                         </label>
                                         <label className="i-sf-mini-field">
-                                            <span>Hint</span>
+                                            <span>{t('styleModal.fields.hint')}</span>
                                             <input
                                                 type="text"
-                                                aria-label="Placeholder"
+                                                aria-label={t('styleModal.fields.placeholderLabel')}
                                                 value={field.placeholder ?? ''}
-                                                placeholder="placeholder text"
+                                                placeholder={t('styleModal.fields.hintPlaceholder')}
                                                 onChange={(e) =>
                                                     set(i, {
                                                         placeholder: e.target.value || undefined,
@@ -1595,34 +1727,37 @@ function StyleFieldsEditor({
                     })}
                 </div>
             ) : (
-                <p className="i-sf-empty">No fill-in fields yet.</p>
+                <p className="i-sf-empty">
+                    {t('styleModal.fields.empty')}
+                </p>
             )}
         </div>
     );
 }
 
-const SYNTAX: [string, string][] = [
-    ['{{selection}}', 'Selected text (lines joined with line breaks).'],
-    ['{{selection|Starter}}', 'Starter text when nothing is selected.'],
-    ['<p>{{selection}}</p>', 'One paragraph per selected line.'],
-    ['{{key}}  {{key|Default}}', 'A field’s value (with optional fallback).'],
-    ['{{#if key}}…{{else}}…{{/if}}', 'Conditional block; use {{#if !key}} for the inverse.'],
-    ['{{#lines|A\\nB}}…{{/lines}}', 'Repeats per selected (or starter) line.'],
-    ['{{line}}  {{index}}', 'Inside {{#lines}}: full line and 1-based line number.'],
-    ['{{speaker}}  {{text}}', 'Inside {{#lines}}: splits “Name: message” lines.'],
-    ['{{alt:in|out}}', 'Inside {{#lines}}: cycles options (by speaker if named).'],
-    ['{{#if many-speakers}}', 'Inside {{#lines}}: also speaker, first, last.'],
-];
+const SYNTAX = [
+    ['{{selection}}', 'styleModal.syntax.selectedText'],
+    ['{{selection|Starter}}', 'styleModal.syntax.starterText'],
+    ['<p>{{selection}}</p>', 'styleModal.syntax.paragraphs'],
+    ['{{key}}  {{key|Default}}', 'styleModal.syntax.fieldValue'],
+    ['{{#if key}}…{{else}}…{{/if}}', 'styleModal.syntax.conditional'],
+    ['{{#lines|A\\nB}}…{{/lines}}', 'styleModal.syntax.repeatLines'],
+    ['{{line}}  {{index}}', 'styleModal.syntax.lineAndIndex'],
+    ['{{speaker}}  {{text}}', 'styleModal.syntax.speakerAndText'],
+    ['{{alt:in|out}}', 'styleModal.syntax.alternatives'],
+    ['{{#if many-speakers}}', 'styleModal.syntax.speakerFlags'],
+] as const;
 
 function TemplateSyntaxHelp() {
+    const { t } = useI18n();
     return (
         <details className="i-advanced-details i-syntax-help">
-            <summary>Template syntax reference</summary>
+            <summary>{t('styleModal.syntax.reference')}</summary>
             <div className="i-advanced-body">
                 <p className="i-field-hint">
-                    Tags work anywhere, including attributes like{' '}
-                    <code>{'class="{{alt:in|out}}"'}</code>. Values are escaped and cleaned with
-                    AO3’s HTML rules.
+                    {t('styleModal.syntax.tagsAnywhere')}{' '}
+                    <code>{'class="{{alt:in|out}}"'}</code>
+                    {t('styleModal.syntax.valuesCleaned')}
                 </p>
                 <dl className="i-syntax-grid">
                     {SYNTAX.map(([tag, meaning]) => (
@@ -1630,7 +1765,7 @@ function TemplateSyntaxHelp() {
                             <dt>
                                 <code>{tag}</code>
                             </dt>
-                            <dd>{meaning}</dd>
+                            <dd>{t(meaning)}</dd>
                         </div>
                     ))}
                 </dl>
@@ -1647,6 +1782,7 @@ function BuiltInStyles({
     onDuplicate: (piece: CssPiece) => void;
     defaultOpen?: boolean;
 }) {
+    const { t, locale } = useI18n();
     const [kindFilter, setKindFilter] = useState<'all' | CssPieceKind>('all');
     const items =
         kindFilter === 'all' ? CSS_PIECES : CSS_PIECES.filter((p) => p.kind === kindFilter);
@@ -1654,11 +1790,19 @@ function BuiltInStyles({
     return (
         <details className="i-builtins" open={defaultOpen}>
             <summary>
-                <span>Built-in styles ({CSS_PIECES.length})</span>
-                <span className="i-builtins-sub">Copy one as a starting point</span>
+                <span>
+                    {t('styleModal.builtIn.title', { count: CSS_PIECES.length })}
+                </span>
+                <span className="i-builtins-sub">
+                    {t('styleModal.builtIn.subtitle')}
+                </span>
             </summary>
             <div className="i-builtins-body">
-                <div className="i-builtins-filter" role="group" aria-label="Filter built-in styles">
+                <div
+                    className="i-builtins-filter"
+                    role="group"
+                    aria-label={t('styleModal.builtIn.filterLabel')}
+                >
                     {(['all', 'inline', 'block', 'template'] as const).map((k) => (
                         <button
                             key={k}
@@ -1666,41 +1810,50 @@ function BuiltInStyles({
                             className={kindFilter === k ? 'is-active' : ''}
                             onClick={() => setKindFilter(k)}
                         >
-                            {k === 'all' ? 'All' : kindLabel(k)}
+                            {k === 'all' ? t('styleModal.builtIn.all') : kindLabel(k, t)}
                         </button>
                     ))}
                 </div>
                 <div className="i-builtins-grid">
-                    {items.map((piece) => (
-                        <div key={piece.id} className="i-style-card is-compact">
-                            <div className="i-style-card-main">
-                                <StyleSwatch piece={piece} mode="compact" />
-                                <div className="i-style-card-info">
-                                    <div className="i-style-card-title">
-                                        <strong>{piece.label}</strong>
-                                        <span className="i-kind-pill">{kindLabel(piece.kind)}</span>
-                                        {piece.fields?.length ? (
+                    {items.map((piece) => {
+                        const label = getPieceText(piece, 'label', t);
+                        const description = getPieceText(piece, 'description', t);
+
+                        return (
+                            <div key={piece.id} className="i-style-card is-compact">
+                                <div className="i-style-card-main">
+                                    <StyleSwatch piece={piece} mode="compact" />
+                                    <div className="i-style-card-info">
+                                        <div className="i-style-card-title">
+                                            <strong>{label}</strong>
                                             <span className="i-kind-pill">
-                                                {piece.fields.length}{' '}
-                                                {piece.fields.length === 1 ? 'field' : 'fields'}
+                                                {kindLabel(piece.kind, t)}
                                             </span>
-                                        ) : null}
+                                            {piece.fields?.length ? (
+                                                <span className="i-kind-pill">
+                                                    {piece.fields.length}{' '}
+                                                    {getFieldCountLabel(piece.fields.length, t, locale)}
+                                                </span>
+                                            ) : null}
+                                        </div>
+                                        <p className="i-style-card-desc">{description}</p>
                                     </div>
-                                    <p className="i-style-card-desc">{piece.description}</p>
-                                </div>
-                                <div className="i-style-card-actions">
-                                    <button
-                                        type="button"
-                                        className="i-btn-sm"
-                                        aria-label={`Copy ${piece.label} and edit it`}
-                                        onClick={() => onDuplicate(piece)}
-                                    >
-                                        Copy &amp; edit
-                                    </button>
+                                    <div className="i-style-card-actions">
+                                        <button
+                                            type="button"
+                                            className="i-btn-sm"
+                                            aria-label={t('styleModal.builtIn.copyAria', {
+                                                name: label,
+                                            })}
+                                            onClick={() => onDuplicate(piece)}
+                                        >
+                                            {t('styleModal.builtIn.copyEdit')}
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-                    ))}
+                        );
+                    })}
                 </div>
             </div>
         </details>

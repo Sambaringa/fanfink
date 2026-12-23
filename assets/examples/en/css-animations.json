@@ -1,0 +1,14 @@
+{
+  "example.cssAnimations.title": "CSS animations",
+  "example.cssAnimations.content.title": "CSS animations available on Cohost",
+  "example.cssAnimations.content.intro": "Although you cannot define your own `@keyframes` using inline CSS on Cohost, you can still call animations that are already defined elsewhere on the page. Use them wisely…",
+  "example.cssAnimations.content.alwaysAvailable": "Always available",
+  "example.cssAnimations.content.affectsLayout": "affects layout",
+  "example.cssAnimations.content.rotated": "rotated",
+  "example.cssAnimations.content.reducedMotionDisabled": "Available only when reduced motion is disabled",
+  "example.cssAnimations.content.reducedMotionCurrently": "Reduced motion is currently:",
+  "example.cssAnimations.content.disabled": "disabled",
+  "example.cssAnimations.content.enabled": "enabled",
+  "example.cssAnimations.content.alsoSpin": "also spin",
+  "example.cssAnimations.content.spinVersatile": "spin is very versatile"
+}

@@ -25,17 +25,8 @@ import {
 import { buildScriptProgram } from './script-runtime';
 import { runScript } from './script-sandbox';
 import './settings.css';
+import { useI18n } from '../../i18n';
 import { Select } from '../../uikit/select';
-
-const TYPE_LABELS: Record<typeof SETTING_TYPES[number], string> = {
-    text: 'Short text',
-    paragraph: 'Paragraph',
-    color: 'Color',
-    number: 'Number',
-    toggle: 'On/off',
-    choice: 'Choice',
-    list: 'List (writers add entries)',
-};
 
 function SettingInput({
     field,
@@ -53,6 +44,19 @@ function SettingInput({
     id: string;
     onChange: (value: JsonValue) => void;
 }) {
+    const { t } = useI18n();
+
+    const OPTION_LABELS: Record<string, string> = {
+        Original: t('settings.option.original'),
+        Larger: t('settings.option.larger'),
+        Largest: t('settings.option.largest'),
+        Narrow: t('settings.option.narrow'),
+        Wide: t('settings.option.wide'),
+        Serif: t('settings.option.serif'),
+        'Sans serif': t('settings.option.sansSerif'),
+        Monospace: t('settings.option.monospace'),
+    };
+
     switch (settingType(field)) {
         case 'paragraph':
             return (
@@ -115,7 +119,7 @@ function SettingInput({
                 >
                     {(field.options ?? []).map((option) => (
                         <option key={option} value={option}>
-                            {option}
+                            {OPTION_LABELS[option] ?? option}
                         </option>
                     ))}
                 </Select>
@@ -160,8 +164,11 @@ function ListInput({
     onChange: (items: ListItem[]) => void;
 }) {
     const fields = itemFields(field);
+    const { t } = useI18n();
     const { min, max } = listBounds(field);
-    const label = field.itemLabel?.trim() || 'Item';
+    const label = field.itemLabelKey
+        ? t(field.itemLabelKey)
+        : field.itemLabel?.trim() || 'Item';
     const rawItems = Array.isArray(raw) ? raw : [];
     const move = (from: number, to: number) => {
         const next = items.slice();
@@ -184,10 +191,12 @@ function ListInput({
                                 const fieldId = `${id}-${i}-${fields.indexOf(f)}`;
                                 return (
                                     <div className="i-setting" key={f.key}>
-                                        <label htmlFor={fieldId}>{f.label || f.key}</label>
+                                        <label htmlFor={fieldId}>
+                                            {f.labelKey ? t(f.labelKey) : f.label || f.key}
+                                        </label>
                                         <SettingInput
                                             id={fieldId}
-                                            describedBy={f.hint ? `${fieldId}-hint` : undefined}
+                                            describedBy={f.hintKey || f.hint ? `${fieldId}-hint` : undefined}
                                             field={f}
                                             value={item[f.key]}
                                             raw={
@@ -204,23 +213,23 @@ function ListInput({
                                                 onChange(next);
                                             }}
                                         />
-                                        {f.hint ? (
+                                        {f.hintKey || f.hint ? (
                                             <div id={`${fieldId}-hint`} className="i-hint">
-                                                {f.hint}
+                                                {f.hintKey ? t(f.hintKey) : f.hint}
                                             </div>
                                         ) : null}
                                     </div>
                                 );
                             })
                         ) : (
-                            <div className="i-hint">This list has no fields yet.</div>
+                            <div className="i-hint">{t('settings.list.noFields')}</div>
                         )}
                         <div className="i-list-item-actions">
                             <button
                                 type="button"
                                 className="uikit-action is-icon"
                                 disabled={i === 0}
-                                aria-label={`Move ${label} ${i + 1} up`}
+                                aria-label={t('settings.list.moveUp', { label, index: i + 1 })}
                                 onClick={() => move(i, i - 1)}
                             >
                                 ↑
@@ -229,7 +238,7 @@ function ListInput({
                                 type="button"
                                 className="uikit-action is-icon"
                                 disabled={i === items.length - 1}
-                                aria-label={`Move ${label} ${i + 1} down`}
+                                aria-label={t('settings.list.moveDown', { label, index: i + 1 })}
                                 onClick={() => move(i, i + 1)}
                             >
                                 ↓
@@ -240,7 +249,7 @@ function ListInput({
                                 disabled={items.length <= min}
                                 onClick={() => onChange(items.filter((_, j) => j !== i))}
                             >
-                                Remove
+                                {t('settings.editor.remove')}
                             </button>
                         </div>
                     </fieldset>
@@ -252,7 +261,7 @@ function ListInput({
                 disabled={items.length >= max}
                 onClick={() => onChange([...items, listItemValue(fields, {})])}
             >
-                + Add {label.toLowerCase()}
+                {t('settings.list.addItem', { label: label.toLowerCase() })}
             </button>
         </div>
     );
@@ -269,6 +278,7 @@ export function SettingsForm({
     const id = useId();
     const values = settingsValues(data);
     const seen = new Set<string>();
+    const { t } = useI18n();
     const fields = data.fields.filter((field) => {
         if (!field.key || seen.has(field.key)) return false;
         seen.add(field.key);
@@ -277,7 +287,7 @@ export function SettingsForm({
     const renderFields = (advanced: boolean) => {
         const sections = new Map<string, SettingsField[]>();
         for (const field of fields.filter((f) => !!f.advanced === advanced)) {
-            const section = field.section?.trim() || '';
+            const section = field.sectionKey?.trim() || field.section?.trim() || '';
             sections.set(section, [...(sections.get(section) ?? []), field]);
         }
         return [...sections].map(([section, members]) => {
@@ -286,10 +296,12 @@ export function SettingsForm({
                 const isList = settingType(field) === 'list';
                 return (
                     <div className={isList ? 'i-setting i-setting-list' : 'i-setting'} key={field.key}>
-                        <label htmlFor={fieldId}>{field.label || field.key}</label>
+                        <label htmlFor={fieldId}>
+                            {field.labelKey ? t(field.labelKey) : field.label || field.key}
+                        </label>
                         <SettingInput
                             id={fieldId}
-                            describedBy={field.hint ? `${fieldId}-hint` : undefined}
+                            describedBy={field.hintKey || field.hint ? `${fieldId}-hint` : undefined}
                             field={field}
                             value={values[field.key]}
                             raw={
@@ -304,9 +316,9 @@ export function SettingsForm({
                                 })
                             }
                         />
-                        {field.hint ? (
+                        {field.hintKey || field.hint ? (
                             <div id={`${fieldId}-hint`} className="i-hint">
-                                {field.hint}
+                                {field.hintKey ? t(field.hintKey) : field.hint}
                             </div>
                         ) : null}
                     </div>
@@ -314,7 +326,9 @@ export function SettingsForm({
             });
             return section ? (
                 <fieldset className="i-settings-section" key={section}>
-                    <legend>{section}</legend>
+                    <legend>
+                        {members[0]?.sectionKey ? t(members[0].sectionKey) : section}
+                    </legend>
                     {controls}
                 </fieldset>
             ) : (
@@ -322,13 +336,13 @@ export function SettingsForm({
             );
         });
     };
-    if (!fields.length) return <div className="i-empty">No settings to show.</div>;
+    if (!fields.length) return <div className="i-empty">{t('settings.empty')}</div>;
     return (
         <div className="i-settings-form">
             {renderFields(false)}
             {fields.some((field) => field.advanced) ? (
                 <details className="i-settings-advanced">
-                    <summary>Advanced settings</summary>
+                    <summary>{t('settings.advanced')}</summary>
                     <div className="i-settings-form">{renderFields(true)}</div>
                 </details>
             ) : null}
@@ -348,19 +362,24 @@ function FieldOptions({
 }) {
     const id = useId();
     const source = fields.find((f) => f.key === field.showWhen?.key);
+    const { t } = useI18n();
     const isList = settingType(field) === 'list';
     return (
         <details className="i-field-options">
-            <summary>Options for {field.label || field.key || 'field'}</summary>
+            <summary>
+                {t('settings.field.options', {
+                    field: field.label || field.key || 'field',
+                })}
+            </summary>
             <label>
-                Help text
+                {t('settings.field.helpText')}
                 <TextField value={field.hint ?? ''} onChange={(hint) => onChange({ hint })} />
             </label>
             <label>
-                Section
+                {t('settings.field.section')}
                 <TextField
                     value={field.section ?? ''}
-                    placeholder="No section"
+                    placeholder={t('settings.field.noSection')}
                     onChange={(section) => onChange({ section })}
                 />
             </label>
@@ -369,21 +388,21 @@ function FieldOptions({
                     checked={!!field.advanced}
                     onChange={(advanced) => onChange({ advanced })}
                 />
-                Show under Advanced settings
+                {t('settings.field.showAdvanced')}
             </label>
             {isList ? (
                 <>
                     <label>
-                        One entry is called
+                        {t('settings.list.itemLabel')}
                         <TextField
                             value={field.itemLabel ?? ''}
-                            placeholder="Item"
+                            placeholder={t('settings.list.itemPlaceholder')}
                             onChange={(itemLabel) => onChange({ itemLabel })}
                         />
                     </label>
                     {(['minItems', 'maxItems'] as const).map((key) => (
                         <label key={key}>
-                            {{ minItems: 'At least (entries)', maxItems: 'At most (entries)' }[key]}
+                            {t(key === 'minItems' ? 'settings.list.minItems' : 'settings.list.maxItems')}
                             <TextField
                                 type="number"
                                 min={0}
@@ -397,7 +416,7 @@ function FieldOptions({
                         </label>
                     ))}
                     <div className="i-list-fields">
-                        <div className="i-list-fields-title">Each entry has</div>
+                        <div className="i-list-fields-title">{t('settings.list.eachEntryHas')}</div>
                         <FieldsTable
                             fields={field.fields ?? []}
                             onChange={(itemFields) => onChange({ fields: itemFields })}
@@ -405,7 +424,7 @@ function FieldOptions({
                     </div>
                 </>
             ) : null}
-            <label htmlFor={`${id}-default`}>{isList ? 'Starting entries' : 'Default value'}</label>
+            <label htmlFor={`${id}-default`}>{isList ? t('settings.list.startingEntries') : t('settings.field.defaultValue')}</label>
             <SettingInput
                 id={`${id}-default`}
                 field={field}
@@ -415,7 +434,7 @@ function FieldOptions({
             {settingType(field) === 'number'
                 ? (['min', 'max', 'step'] as const).map((key) => (
                       <label key={key}>
-                          {{ min: 'Minimum', max: 'Maximum', step: 'Step' }[key]}
+                          {{ min: t('settings.field.minimum'), max: t('settings.field.maximum'), step: t('settings.field.step') }[key]}
                           <TextField
                               type="number"
                               value={field[key] === undefined ? '' : String(field[key])}
@@ -428,7 +447,7 @@ function FieldOptions({
                   ))
                 : null}
             <label>
-                Show when
+                {t('settings.field.showWhen')}
                 <Select
                     value={field.showWhen?.key ?? ''}
                     onChange={(e) => {
@@ -446,7 +465,7 @@ function FieldOptions({
                         });
                     }}
                 >
-                    <option value="">Always</option>
+                    <option value="">{t('settings.field.always')}</option>
                     {fields
                         .filter(
                             (f) => f.key && f.key !== field.key && settingType(f) !== 'list'
@@ -460,7 +479,7 @@ function FieldOptions({
             </label>
             {field.showWhen && source ? (
                 <>
-                    <label htmlFor={`${id}-equals`}>Equals</label>
+                    <label htmlFor={`${id}-equals`}>{t('settings.field.equals')}</label>
                     <SettingInput
                         id={`${id}-equals`}
                         field={source}
@@ -476,7 +495,7 @@ function FieldOptions({
                     />
                 </>
             ) : field.showWhen ? (
-                <p>The controlling field is missing. Choose another field or Always.</p>
+                <p>{t('settings.field.missingController')}</p>
             ) : null}
         </details>
     );
@@ -493,6 +512,18 @@ function FieldsTable({
     fields: SettingsField[];
     onChange: (fields: SettingsField[], rename?: { from: string; to: string }) => void;
 }) {
+    const { t } = useI18n();
+
+    const TYPE_LABELS: Record<typeof SETTING_TYPES[number], string> = {
+        text: t('settings.type.shortText'),
+        paragraph: t('settings.type.paragraph'),
+        color: t('settings.type.color'),
+        number: t('settings.type.number'),
+        toggle: t('settings.type.toggle'),
+        choice: t('settings.type.choice'),
+        list: t('settings.type.list'),
+    };
+
     const setField = (i: number, changes: Partial<SettingsField>) => {
         const next = fields.slice();
         next[i] = { ...next[i], ...changes };
@@ -504,11 +535,11 @@ function FieldsTable({
             <table>
                 <thead>
                     <tr>
-                        <th>Name in code</th>
-                        <th>Label</th>
-                        <th>Type</th>
+                        <th>{t('settings.editor.nameInCode')}</th>
+                        <th>{t('settings.editor.label')}</th>
+                        <th>{t('settings.editor.type')}</th>
                         <th>
-                            <span hidden>Remove</span>
+                            <span hidden>{t('settings.editor.remove')}</span>
                         </th>
                     </tr>
                 </thead>
@@ -518,7 +549,7 @@ function FieldsTable({
                             <tr>
                                 <td>
                                     <TextField
-                                        aria-label="Name in code"
+                                        aria-label={t('settings.editor.nameInCode')}
                                         narrow
                                         value={field.key}
                                         aria-invalid={!field.key || keys.indexOf(field.key) !== i}
@@ -542,7 +573,7 @@ function FieldsTable({
                                 </td>
                                 <td>
                                     <TextField
-                                        aria-label="Label"
+                                        aria-label={t('settings.editor.label')}
                                         narrow
                                         value={field.label ?? ''}
                                         placeholder={field.key}
@@ -559,7 +590,7 @@ function FieldsTable({
                                 </td>
                                 <td>
                                     <Select
-                                        aria-label="Type"
+                                        aria-label={t('settings.editor.type')}
                                         value={settingType(field)}
                                         onChange={(e) =>
                                             setField(i, {
@@ -577,7 +608,9 @@ function FieldsTable({
                                 <td>
                                     <button
                                         className="uikit-action is-icon i-remove-field"
-                                        aria-label={`remove ${field.label || field.key || 'field'}`}
+                                        aria-label={t('settings.editor.removeField', {
+                                            field: field.label || field.key || 'field',
+                                        })}
                                         onClick={() => onChange(fields.filter((_, j) => j !== i))}
                                     >
                                         ×
@@ -606,7 +639,7 @@ function FieldsTable({
                     onChange([...fields, { key: `field${n}` }]);
                 }}
             >
-                add field
+                {t('settings.editor.addField')}
             </button>
         </>
     );
@@ -686,6 +719,7 @@ export default fields;
 
 /** Fields written as TypeScript or JavaScript, run in the script sandbox on Apply. */
 function FieldsCode({ data, onChange }: ModulePluginProps<SettingsData>) {
+    const { t } = useI18n();
     const [code, setCode] = useState(() => data.fieldsCode ?? fieldsCodeTemplate(data.fields));
     const [status, setStatus] = useState<{ error?: string; applied?: boolean; running?: boolean }>(
         {}
@@ -702,7 +736,7 @@ function FieldsCode({ data, onChange }: ModulePluginProps<SettingsData>) {
             if (!result.ok) throw new Error(result.error);
             if (result.kind !== 'json') {
                 throw new Error(
-                    'The default export should be a list of fields (or a function returning one).'
+                    t('settings.fieldsCode.invalidExport')
                 );
             }
             const fields = parseSettingsFields(JSON.parse(result.value));
@@ -714,12 +748,12 @@ function FieldsCode({ data, onChange }: ModulePluginProps<SettingsData>) {
     };
     return (
         <details className="i-fields-code">
-            <summary>Write the fields as code</summary>
+            <summary>{t('settings.fieldsCode.summary')}</summary>
             <p className="i-hint">
-                TypeScript or JavaScript whose default export is the list of fields, or a function
-                that returns it, so you can build fields with loops. <b>Apply</b> runs it in a
-                sandbox and replaces the fields above; what writers entered is kept.
-            </p>
+    {t('settings.fieldsCode.description.beforeApply')}{' '}
+    <b>{t('settings.fieldsCode.apply')}</b>{' '}
+    {t('settings.fieldsCode.description.afterApply')}
+</p>
             <CodeEditor
                 value={code}
                 onChange={(next) => {
@@ -735,9 +769,9 @@ function FieldsCode({ data, onChange }: ModulePluginProps<SettingsData>) {
                     onClick={apply}
                     disabled={status.running}
                 >
-                    {status.running ? 'Running…' : 'Apply'}
+                    {status.running ? t('settings.fieldsCode.running') : t('settings.fieldsCode.apply')}
                 </button>
-                {status.applied ? <span role="status">Fields updated.</span> : null}
+                {status.applied ? <span role="status">{t('settings.fieldsCode.updated')}</span> : null}
             </div>
             {status.error ? (
                 <pre className="i-fields-code-error" role="alert">
@@ -749,10 +783,11 @@ function FieldsCode({ data, onChange }: ModulePluginProps<SettingsData>) {
 }
 
 function FieldsEditor(props: ModulePluginProps<SettingsData>) {
+    const { t } = useI18n();
     const { data, onChange } = props;
     return (
         <details className="i-fields-editor">
-            <summary>Fields ({data.fields.length})</summary>
+            <summary>{t('settings.fields', { count: data.fields.length })}</summary>
             <FieldsTable
                 fields={data.fields}
                 onChange={(fields, rename) =>
@@ -774,6 +809,7 @@ function FieldsEditor(props: ModulePluginProps<SettingsData>) {
 }
 
 function SettingsEditor(props: ModulePluginProps<SettingsData>) {
+
     return (
         <div className="plugin-settings-editor">
             <SettingsForm data={props.data} onChange={props.onChange} />

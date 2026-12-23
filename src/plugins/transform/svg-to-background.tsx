@@ -11,19 +11,21 @@ import { optimize } from 'svgo/dist/svgo.browser';
 import Checkbox from '../../uikit/checkbox';
 import { Form, FormItem } from '../../uikit/form';
 import { ModuleStatus } from '../../ui/components/module-status';
+import { useI18n } from '../../i18n';
 
 export type SvgToBackgroundData = {
     useSvgo: boolean;
 };
 
 function SvgToBackground({ data, onChange, userData }: ModulePluginProps<SvgToBackgroundData>) {
+    const { t } = useI18n();
     const useSvgoId = Math.random().toString(36);
 
     return (
         <Form>
             <FormItem
-                label="Use SVG Optimizer"
-                description="Optimizes the SVG before inlining it. May cause slight artifacts."
+                label={t('svgToBackground.useOptimizer')}
+                description={t('svgToBackground.useOptimizer.description')}
                 itemId={useSvgoId}
             >
                 <Checkbox
@@ -35,8 +37,7 @@ function SvgToBackground({ data, onChange, userData }: ModulePluginProps<SvgToBa
             <ModuleStatus>
                 {typeof userData.svgCount === 'number' ? (
                     <>
-                        converted {userData.svgCount.toString()} &lt;svg&gt; element
-                        {userData.svgCount === 1 ? '' : 's'}
+                        {t(userData.svgCount === 1 ? 'svgToBackground.status.converted' : 'svgToBackground.status.converted.plural', { count: userData.svgCount })}
                     </>
                 ) : null}
             </ModuleStatus>

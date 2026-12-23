@@ -44,190 +44,202 @@ async function openEditor(page) {
     await page.getByRole('button', { name: /^Simple Each chapter/ }).click();
 }
 
-const sidebar = (page) => page.getByRole('complementary', { name: 'Works and settings' });
-const labels = ['Work Library', 'Example Templates', 'Import & Export', 'Info'];
-const disclosure = (page, title) =>
-    sidebar(page)
-        .locator('details.i-sidebar-section')
-        .filter({
-            has: page.locator('summary.i-sidebar-summary').getByText(title, { exact: true }),
-        });
-const summary = (page, title) => disclosure(page, title).locator(':scope > summary');
-const legal = (page) => disclosure(page, 'Info').getByRole('navigation', { name: 'Legal' });
+const sidebar = (page) => page.locator('.application-sidebar');
+const documents = (page) => page.getByRole('group', { name: 'Local Documents' });
+const settings = (page) => sidebar(page).locator('details.i-settings');
+const legal = (page) => page.getByRole('navigation', { name: 'Legal' });
+const examples = (page) =>
+    page.getByRole('group', { name: 'Examples and Templates' });
 
-async function assertDefaultSidebar(page) {
-    await expect(sidebar(page).getByRole('heading', { name: 'fanf.ink', level: 1 })).toBeVisible();
-    await expect(sidebar(page).getByRole('heading', { name: 'Works and settings' })).toHaveCount(0);
-    const summaries = sidebar(page).locator('details.i-sidebar-section > summary');
-    await expect(summaries).toHaveText(labels);
-    const icons = await summaries
-        .locator('svg[aria-hidden="true"] path')
-        .evaluateAll((paths) => paths.map((path) => path.getAttribute('d')));
-    expect(new Set(icons).size).toBe(4);
-    await expect(
-        disclosure(page, 'Work Library').getByRole('group', { name: 'Local works' })
-    ).toBeVisible();
-    for (const label of labels.slice(1)) {
-        await expect(disclosure(page, label)).not.toHaveAttribute('open');
-    }
-}
-
-test('sidebar disclosures place library, examples, import/export and info in task order', async ({
+test('documents and examples remain available alongside the new Settings section', async ({
     page,
 }) => {
-    await page.setViewportSize({ width: 1500, height: 900 });
-    await openEditor(page);
-    await assertDefaultSidebar(page);
+    await page.setViewportSize({ width: 1536, height: 900 });
+    await page.goto(origin + '/?example=default.toml');
+    await page.getByRole('button', { name: /^Simple Each chapter/ }).click();
 
-    const library = disclosure(page, 'Work Library');
+    const sidebar = page.locator('.i-sidebar.is-open .application-sidebar');
+
+    await expect(sidebar.locator('h1.i-title')).toHaveText('fanf.ink');
+    await expect(documents(page)).toBeVisible();
+    await expect(settings(page)).toBeVisible();
+    await expect(examples(page)).toBeVisible();
+
     const editor = page.locator('.tiptap.ProseMirror').first();
     await editor.click();
     await editor.press('End');
     await editor.pressSequentially(' sidebar library check');
-    const saved = library.getByRole('button', { name: /^Welcome to fanf\.ink/ });
+
+    const saved = documents(page).getByRole('button', {
+        name: /^Welcome to fanf\.ink/,
+    });
     await expect(saved).toBeVisible();
     await saved.click();
     await expect(editor).toContainText('sidebar library check');
 
-    // Both keys operate a disclosure natively; closing it keeps focus and skips hidden controls.
-    const examplesHeading = summary(page, 'Example Templates');
-    await summary(page, 'Work Library').focus();
+    // Settings is a native disclosure; its legal links are hidden when it is closed.
+    const summary = settings(page).locator(':scope > summary');
+    await expect(summary).toHaveText('Settings');
+    await expect(summary.locator('svg')).toHaveAttribute('aria-hidden', 'true');
+
+    await summary.focus();
     await page.keyboard.press('Space');
-    await expect(library.getByRole('group', { name: 'Local works' })).toBeHidden();
-    await page.keyboard.press('Tab');
-    await expect(examplesHeading).toBeFocused();
+    await expect(legal(page)).toBeHidden();
+
     await page.keyboard.press('Enter');
-    await expect(examplesHeading).toBeFocused();
-    const example = disclosure(page, 'Example Templates').getByRole('group', {
+    await expect(legal(page)).toBeVisible();
+
+    // The new section order keeps documents first, settings second and examples last.
+    expect(
+        await sidebar(page).evaluate((element) => {
+            const files = element.querySelector('.i-files');
+            const settings = element.querySelector('.i-settings');
+            const examples = element.querySelector('.i-examples');
+
+            return Boolean(
+                files &&
+                    settings &&
+                    examples &&
+                    (files.compareDocumentPosition(settings) &
+                        Node.DOCUMENT_POSITION_FOLLOWING) !==
+                        0 &&
+                    (settings.compareDocumentPosition(examples) &
+                        Node.DOCUMENT_POSITION_FOLLOWING) !==
+                        0
+            );
+        })
+    ).toBe(true);
+
+    const textMessages = examples(page).getByRole('group', {
         name: 'Text messages',
         exact: true,
     });
-    await example.getByRole('button', { name: 'open', exact: true }).click();
+    await textMessages.getByRole('button', { name: 'open', exact: true }).click();
     await expect(page.getByRole('tab', { name: /Text messages/ })).toBeVisible();
-    await expect(library).not.toHaveAttribute('open');
-
-    const tools = disclosure(page, 'Import & Export');
-    await summary(page, 'Import & Export').click();
-    const capture = page.waitForEvent('download');
-    await tools.getByRole('button', { name: 'Download work file' }).click();
-    const work = await capture;
-    expect(work.suggestedFilename()).toMatch(/\.toml$/);
-    const chooseWork = page.waitForEvent('filechooser');
-    await tools.getByRole('button', { name: 'Import a file' }).click();
-    await (await chooseWork).setFiles(await work.path());
-    await expect(page.getByRole('tab', { name: /Text messages/ })).toBeVisible();
-
-    await tools.getByRole('button', { name: 'create shareable URL', exact: true }).click();
-    const share = page.getByRole('dialog', { name: 'Create shareable URL' });
-    const hosted = 'https://example.test/saved-work.toml';
-    await share.getByRole('textbox', { name: 'Uploaded work URL' }).fill(hosted);
-    const generated = await share
-        .getByRole('textbox', { name: 'Shareable URL', exact: true })
-        .inputValue();
-    expect(new URL(generated).searchParams.get('open-url')).toBe(hosted);
-    await page.keyboard.press('Escape');
-    await expect(share).toBeHidden();
-
-    const backups = tools.getByRole('group', { name: 'Backups' });
-    const captureBackup = page.waitForEvent('download');
-    await backups.getByRole('button', { name: 'download backup', exact: true }).click();
-    const backup = await captureBackup;
-    expect(backup.suggestedFilename()).toMatch(/^eo3-backup-.+\.json$/);
-    const chooseBackup = page.waitForEvent('filechooser');
-    await backups.getByRole('button', { name: /^import backup/i }).click();
-    await (await chooseBackup).setFiles(await backup.path());
-    await expect(backups.getByText(/nothing you have now is replaced or removed/)).toBeVisible();
-    await backups.getByRole('button', { name: 'add copies', exact: true }).click();
-    await expect(backups.getByText(/Added \d+ works? from the backup/)).toBeVisible();
 });
 
-test('Info keeps editor status, guides and legal links available without replacing the open work', async ({
-    page,
-}) => {
+test('work export, library backup, share URL and help remain functional', async ({ page }) => {
     await page.setViewportSize({ width: 1500, height: 900 });
     await openEditor(page);
-    const info = disclosure(page, 'Info');
-    await expect(info.getByText('Offline editor', { exact: true })).toBeHidden();
-    await summary(page, 'Info').click();
-    await expect(info.getByText('Offline editor', { exact: true })).toBeVisible();
-    const help = info.getByRole('button', { name: 'help & guides' });
-    await help.click();
-    const dialog = page.getByRole('dialog', { name: 'Help', exact: true });
-    await expect(dialog.getByRole('navigation', { name: 'Guides' })).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(dialog).toBeHidden();
-    await expect(help).toBeFocused();
 
     const editor = page.locator('.tiptap.ProseMirror').first();
     await editor.click();
     await editor.press('End');
-    await editor.pressSequentially(' policy reader draft');
-    const capture = page.waitForEvent('popup');
-    const privacyLink = legal(page).getByRole('link', { name: 'Privacy Policy' });
-    await expect(privacyLink).toHaveAttribute('rel', 'noopener noreferrer');
-    await privacyLink.click();
-    const privacy = await capture;
-    await expect(privacy).toHaveURL(origin + '/privacy/');
-    await expect(privacy.getByRole('heading', { name: 'Privacy Policy' })).toBeVisible();
-    await expect(privacy.getByText(/Cloudflare traffic logs for 30 days/)).toBeVisible();
-    expect(await privacy.evaluate(() => window.opener === null)).toBe(true);
-    await privacy.close();
-    await expect(page).toHaveURL(origin + '/?example=default.toml');
-    await expect(editor).toContainText('policy reader draft');
-    await expect(legal(page).getByRole('link', { name: 'Terms of Service' })).toHaveAttribute(
-        'href',
-        '/terms/'
+    await editor.pressSequentially(' settings workflow check');
+
+    const saved = documents(page).getByRole('button', {
+        name: /^Welcome to fanf\.ink/,
+    });
+    await expect(saved).toBeVisible();
+
+    // Export a single work from its document actions.
+    const fileRow = documents(page)
+        .locator('.i-file')
+        .filter({ hasText: 'Welcome to fanf.ink' })
+        .first();
+
+    const workDownload = page.waitForEvent('download');
+    await fileRow.getByRole('button', { name: 'File options' }).click();
+    await page.getByRole('button', { name: 'save', exact: true }).click();
+
+    const work = await workDownload;
+    expect(work.suggestedFilename()).toMatch(/\.toml$/);
+
+    const backupGroup = settings(page).getByRole('group', { name: 'Backups' });
+    await expect(backupGroup).toBeVisible();
+
+    // Download and restore the library as copies.
+    const backupDownload = page.waitForEvent('download');
+    await backupGroup.getByRole('button', { name: 'download backup', exact: true }).click();
+
+    const backup = await backupDownload;
+    expect(backup.suggestedFilename()).toMatch(/^eo3-backup-.+\.json$/);
+
+    const chooseBackup = page.waitForEvent('filechooser');
+    await backupGroup.getByRole('button', { name: /^import backup/i }).click();
+    await (await chooseBackup).setFiles(await backup.path());
+
+    await expect(
+        backupGroup.getByText(/nothing you have now is replaced or removed/)
+    ).toBeVisible();
+
+    await backupGroup.getByRole('button', { name: 'add copies', exact: true }).click();
+    await expect(backupGroup.getByRole('status')).toContainText(
+        /Added \d+ works? from the backup as copies/
     );
+
+    // The share dialog and both text fields must have accessible names.
+    const tools = settings(page).getByRole('list', { name: 'Editor tools' });
+    await tools.getByRole('button', { name: 'create shareable URL', exact: true }).click();
+
+    const share = page.getByRole('dialog', { name: 'Create Shareable URL' });
+    const hosted = 'https://example.test/saved-work.toml';
+
+    await share.getByRole('textbox', { name: 'Uploaded work URL' }).fill(hosted);
+
+    const generated = await share
+        .getByRole('textbox', { name: 'Shareable URL', exact: true })
+        .inputValue();
+
+    expect(new URL(generated).searchParams.get('open-url')).toBe(hosted);
+
+    await page.keyboard.press('Escape');
+    await expect(share).toBeHidden();
+
+    // Help remains available from the Settings tools.
+    const help = tools.getByRole('button', { name: 'help & guides' });
+    await help.click();
+
+    const dialog = page.getByRole('dialog', { name: 'Help', exact: true });
+    await expect(dialog.getByRole('navigation', { name: 'Guides' })).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
 });
 
-test('the four disclosures, share popover and both policies fit a narrow phone', async ({
+test('Settings and both static policies fit a phone without replacing the open work', async ({
     page,
     request,
 }) => {
-    const width = 320;
-    await page.setViewportSize({ width, height: 760 });
+    const width = 390;
+    await page.setViewportSize({ width, height: 844 });
     await openEditor(page);
-    const opener = page.getByRole('button', { name: 'Open Works and settings' });
-    await opener.click();
-    await assertDefaultSidebar(page);
-    await expect(page.getByRole('button', { name: 'Close Works and settings' })).toHaveAttribute(
-        'aria-expanded',
-        'true'
-    );
-    for (const label of labels) {
-        const heading = summary(page, label);
-        const bounds = await heading.boundingBox();
-        expect(bounds.x).toBeGreaterThanOrEqual(0);
-        expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
-        expect(bounds.height).toBeGreaterThanOrEqual(44);
-    }
-    await summary(page, 'Example Templates').click();
-    await expect(
-        disclosure(page, 'Example Templates')
-            .getByRole('button', { name: 'open', exact: true })
-            .first()
-    ).toBeVisible();
-    await summary(page, 'Example Templates').click();
-    await summary(page, 'Import & Export').click();
-    const tools = disclosure(page, 'Import & Export');
-    await expect(tools.getByRole('group', { name: 'Backups' })).toBeVisible();
-    await tools.getByRole('button', { name: 'create shareable URL', exact: true }).click();
-    const share = page.getByRole('dialog', { name: 'Create shareable URL' });
-    const result = share.getByRole('textbox', { name: 'Shareable URL', exact: true });
-    await expect(result).toBeVisible();
-    const field = await result.boundingBox();
-    expect(field.x).toBeGreaterThanOrEqual(0);
-    expect(field.x + field.width).toBeLessThanOrEqual(width);
-    await page.keyboard.press('Escape');
-    await expect(share).toBeHidden();
-    await summary(page, 'Import & Export').click();
-    await summary(page, 'Info').click();
+
+    await page.getByRole('toolbar').getByRole('button', { name: 'Show sidebar', exact: true }).click();
+    await expect(settings(page)).toBeVisible();
+
     for (const link of await legal(page).getByRole('link').all()) {
         await link.scrollIntoViewIfNeeded();
         const bounds = await link.boundingBox();
         expect(bounds.x).toBeGreaterThanOrEqual(0);
         expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
     }
+
+    const editor = page.locator('.tiptap.ProseMirror').first();
+    await editor.click();
+    await editor.press('End');
+    await editor.pressSequentially(' policy reader draft');
+
+    const capture = page.waitForEvent('popup');
+    const privacyLink = legal(page).getByRole('link', { name: 'Privacy Policy' });
+
+    await expect(privacyLink).toHaveAttribute('rel', 'noopener noreferrer');
+    await privacyLink.click();
+
+    const privacy = await capture;
+    await expect(privacy).toHaveURL(origin + '/privacy/');
+    await expect(privacy.getByRole('heading', { name: 'Privacy Policy' })).toBeVisible();
+    await expect(privacy.getByText(/Cloudflare traffic logs for 30 days/)).toBeVisible();
+    expect(await privacy.evaluate(() => window.opener === null)).toBe(true);
+
+    await privacy.close();
+    await expect(page).toHaveURL(origin + '/?example=default.toml');
+    await expect(editor).toContainText('policy reader draft');
+
+    await expect(legal(page).getByRole('link', { name: 'Terms of Service' })).toHaveAttribute(
+        'href',
+        '/terms/'
+    );
 
     for (const [path, title] of [
         ['privacy', 'Privacy Policy'],
@@ -236,6 +248,7 @@ test('the four disclosures, share popover and both policies fit a narrow phone',
         const response = await request.get(origin + '/' + path + '/');
         expect(response.status()).toBe(200);
         expect(response.headers()['content-type']).toContain('text/html');
+
         await page.goto(origin + '/' + path + '/');
         await expect(page.getByRole('heading', { name: title })).toBeVisible();
         await expect(page.getByText('December 18, 2026')).toBeVisible();
@@ -244,6 +257,7 @@ test('the four disclosures, share popover and both policies fit a narrow phone',
             'href',
             'mailto:support@vineyard.science'
         );
+
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
             width
         );

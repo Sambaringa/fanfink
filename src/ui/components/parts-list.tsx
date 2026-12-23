@@ -4,6 +4,8 @@ import { Ao3Import } from './ao3-import';
 import { ActionMenu } from './action-menu';
 import { partActions } from './part-actions';
 import './parts-list.css';
+import { useI18n } from '../../i18n';
+import { translatePlural } from '../../i18n/messages';
 
 /**
  * The work's parts (chapters, posts) in order. Selecting a part shows it in the preview; each
@@ -16,10 +18,13 @@ export function PartsList({
     onSelectPart,
     onSelectModule,
     removesContent = false,
-    showList = true,
 }: PartsList.Props) {
     const target = useSiteTarget();
-    const label = target.plugin?.partLabel ?? 'Part';
+    const { t, locale } = useI18n();
+    const label = target.plugin?.partLabel ?? t('partsList.partLabel');
+    const displayLabel = target.plugin?.partLabelKey
+        ? t(target.plugin.partLabelKey)
+        : label;
     const parts = document.parts;
     const selectedId = parts.find((p) => p.id === partId)?.id ?? parts[0].id;
     // e.g. a detached part-styles module whose part was removed
@@ -31,108 +36,109 @@ export function PartsList({
     );
 
     const addPart = async () => {
-        const part = await document.addPartWithText(`${label} text`);
+        const part = await document.addPartWithText(
+            t('partsList.defaultTextTitle', { label: displayLabel })
+        );
         onSelectPart(part.id);
     };
 
-    if (!showList && !unsentStyles.length && target.id !== 'ao3') return null;
-
     return (
-        <section className="parts-list" aria-label={showList ? label + 's' : 'Chapter tools'}>
-            {showList && (
-                <>
-                    <header className="i-heading">
-                        <h2>{label}s</h2>
-                        <button className="i-add" onClick={addPart}>
-                            + add {label.toLowerCase()}
-                        </button>
-                    </header>
-                    <ol className="i-parts">
-                        {parts.map((part, i) => {
-                            const name = `${label} ${i + 1}`;
-                            const elsewhere = Object.keys(part.postedTo)
-                                .filter((id) => id !== target.id)
-                                .map(targetTitle);
-                            return (
-                                <li
-                                    key={part.id}
-                                    className={
-                                        'i-part' + (part.id === selectedId ? ' is-selected' : '')
-                                    }
-                                    onClick={() => onSelectPart(part.id)}
+        <section className="parts-list" aria-label={t('partsList.heading')}>
+            <header className="i-heading">
+                <h2>{t('partsList.heading')}</h2>
+                <button className="i-add" onClick={addPart}>
+                    {t('partsList.add')}
+                </button>
+            </header>
+            <ol className="i-parts">
+                {parts.map((part, i) => {
+                    const elsewhere = Object.keys(part.postedTo)
+                        .filter((id) => id !== target.id)
+                        .map(targetTitle);
+
+                    const postedElsewhere = elsewhere.length
+                        ? t('partsList.status.alsoPosted', {
+                              elsewhere: elsewhere.join(', '),
+                          })
+                        : '';
+
+                    return (
+                        <li
+                            key={part.id}
+                            className={'i-part' + (part.id === selectedId ? ' is-selected' : '')}
+                            onClick={() => onSelectPart(part.id)}
+                        >
+                            <button
+                                className="i-select"
+                                aria-pressed={part.id === selectedId}
+                                aria-label={t('partsList.preview', { number: i + 1 })}
+                                onClick={() => onSelectPart(part.id)}
+                            >
+                                {i + 1}
+                            </button>
+                            <input
+                                className="i-title"
+                                placeholder={t('partsList.titlePlaceholder', {
+                                    number: i + 1,
+                                })}
+                                aria-label={t('partsList.titlePlaceholder', {
+                                    number: i + 1,
+                                })}
+                                value={part.title}
+                                onFocus={() => onSelectPart(part.id)}
+                                onChange={(e) =>
+                                    document.updatePart(part.id, { title: e.target.value })
+                                }
+                            />
+                            {part.postedTo[target.id] ? (
+                                <span
+                                    className="i-badge"
+                                    title={t('partsList.status.postedTitle', {
+                                        date: part.postedTo[target.id].at,
+                                        elsewhere: postedElsewhere,
+                                    })}
                                 >
-                                    <button
-                                        className="i-select"
-                                        aria-pressed={part.id === selectedId}
-                                        aria-label={`Preview ${name}`}
-                                        onClick={() => onSelectPart(part.id)}
-                                    >
-                                        {i + 1}
-                                    </button>
-                                    <input
-                                        className="i-title"
-                                        placeholder={`${name} title`}
-                                        aria-label={`${name} title`}
-                                        value={part.title}
-                                        onFocus={() => onSelectPart(part.id)}
-                                        onChange={(e) =>
-                                            document.updatePart(part.id, { title: e.target.value })
-                                        }
-                                    />
-                                    {part.postedTo[target.id] ? (
-                                        <span
-                                            className="i-badge"
-                                            title={
-                                                `Marked as posted on ${
-                                                    part.postedTo[target.id].at
-                                                }` +
-                                                (elsewhere.length
-                                                    ? `; also on ${elsewhere.join(', ')}`
-                                                    : '')
-                                            }
-                                        >
-                                            posted
-                                        </span>
-                                    ) : copiedParts.includes(copiedKey(target.id, part.id)) ? (
-                                        <span
-                                            className="i-badge is-warning"
-                                            title="Copied but not marked as posted; mark it in the preview once it is up"
-                                        >
-                                            not marked
-                                        </span>
-                                    ) : elsewhere.length ? (
-                                        <span
-                                            className="i-badge"
-                                            title={`Marked as posted on ${elsewhere.join(', ')}`}
-                                        >
-                                            on {elsewhere.join(', ')}
-                                        </span>
-                                    ) : null}
-                                    <ActionMenu
-                                        label={`${name} actions`}
-                                        actions={partActions({
-                                            document,
-                                            part,
-                                            index: i,
-                                            label,
-                                            removesContent,
-                                            onSelectPart,
-                                            onOpenModule: onSelectModule,
-                                        })}
-                                    />
-                                </li>
-                            );
-                        })}
-                    </ol>
-                </>
-            )}
+                                    {t('partsList.status.posted')}
+                                </span>
+                            ) : copiedParts.includes(copiedKey(target.id, part.id)) ? (
+                                <span
+                                    className="i-badge is-warning"
+                                    title={t('partsList.status.notMarkedTitle')}
+                                >
+                                    {t('partsList.status.notMarked')}
+                                </span>
+                            ) : elsewhere.length ? (
+                                <span
+                                    className="i-badge"
+                                    title={t('partsList.status.onTitle', {
+                                        elsewhere: elsewhere.join(', '),
+                                    })}
+                                >
+                                    {t('partsList.status.on', {
+                                        elsewhere: elsewhere.join(', '),
+                                    })}
+                                </span>
+                            ) : null}
+                            <ActionMenu
+                                label={t('partsList.actions', { number: i + 1 })}
+                                actions={partActions({
+                                    document,
+                                    part,
+                                    index: i,
+                                    label: displayLabel,
+                                    removesContent,
+                                    onSelectPart,
+                                    onOpenModule: onSelectModule,
+                                    t,
+                                })}
+                            />
+                        </li>
+                    );
+                })}
+            </ol>
             {unsentStyles.length > 0 && (
                 <p className="i-unsent">
-                    {unsentStyles.length === 1
-                        ? `A styles module isn’t connected to any ${label.toLowerCase()}, so it does nothing:`
-                        : `${
-                              unsentStyles.length
-                          } styles modules aren’t connected to any ${label.toLowerCase()}, so they do nothing:`}{' '}
+                    {translatePlural(t, 'partsList.unsentStyles', unsentStyles.length, locale)}{' '}
                     {unsentStyles.map((mod) => (
                         <button key={mod.id} onClick={() => onSelectModule(mod.id)}>
                             {mod.title || 'CSS'}
@@ -164,7 +170,5 @@ namespace PartsList {
          * modules would have nowhere to show.
          */
         removesContent?: boolean;
-        /** Compact view uses the toolbar picker instead, but keeps AO3 import and detached styles. */
-        showList?: boolean;
     }
 }

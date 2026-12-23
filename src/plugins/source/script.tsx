@@ -22,6 +22,7 @@ import { buildScriptProgram, ScriptLanguage, ScriptModule } from './script-runti
 import { runScript } from './script-sandbox';
 import './script.css';
 import { Select } from '../../uikit/select';
+import { useI18n } from '../../i18n';
 
 /** The output types offered by name; any other MIME type can be typed in. */
 export const SCRIPT_OUTPUT_TYPES: { mime: string; label: string }[] = [
@@ -61,12 +62,13 @@ export default function (): string {
 
 function OutputControls({ data, onChange }: ModulePluginProps<ScriptPluginData>) {
     const id = useId();
+    const { t } = useI18n();
     const mime = canonicalMime(data.outputType) ?? 'text/plain';
     const custom = !SCRIPT_OUTPUT_TYPES.some((t) => t.mime === mime);
     return (
         <>
             <span className="i-script-control">
-                <label htmlFor={`${id}-language`}>Language: </label>
+                <label htmlFor={`${id}-language`}>{t('script.language')}: </label>
                 <Select
                     narrow
                     id={`${id}-language`}
@@ -80,7 +82,7 @@ function OutputControls({ data, onChange }: ModulePluginProps<ScriptPluginData>)
                 </Select>
             </span>
             <span className="i-script-control">
-                <label htmlFor={`${id}-output`}>Output as: </label>
+                <label htmlFor={`${id}-output`}>{t('script.outputAs')}: </label>
                 <Select
                     narrow
                     id={`${id}-output`}
@@ -92,17 +94,23 @@ function OutputControls({ data, onChange }: ModulePluginProps<ScriptPluginData>)
                         })
                     }
                 >
-                    {SCRIPT_OUTPUT_TYPES.map((t) => (
-                        <option key={t.mime} value={t.mime}>
-                            {t.label}
+                    {SCRIPT_OUTPUT_TYPES.map((output) => (
+                        <option key={output.mime} value={output.mime}>
+                            {output.mime === 'application/javascript'
+                                ? t('script.output.javascriptModule')
+                                : output.mime === 'svelte-component'
+                                ? t('script.output.svelteComponent')
+                                : output.mime === 'text/plain'
+                                ? t('script.output.plainText')
+                                : output.label}
                         </option>
                     ))}
-                    <option value="">Other MIME type…</option>
+                    <option value="">{t('script.otherMimeType')}</option>
                 </Select>
             </span>
             {custom ? (
                 <span className="i-script-control">
-                    <label htmlFor={`${id}-mime`}>MIME type: </label>
+                    <label htmlFor={`${id}-mime`}>{t('script.mimeType')}: </label>
                     <TextField
                         id={`${id}-mime`}
                         narrow
@@ -114,17 +122,56 @@ function OutputControls({ data, onChange }: ModulePluginProps<ScriptPluginData>)
             ) : null}
             {mime === 'svelte-component' ? (
                 <span className="i-script-control">
-                    <label htmlFor={`${id}-name`}>Component name: </label>
+                    <label htmlFor={`${id}-name`}>{t('script.componentName')}: </label>
                     <TextField
                         id={`${id}-name`}
                         narrow
                         value={data.name ?? ''}
-                        placeholder="Component"
+                        placeholder={t('script.componentPlaceholder')}
                         onChange={(name) => onChange({ ...data, name })}
                     />
                 </span>
             ) : null}
         </>
+    );
+}
+
+function ScriptInputsHelp({ imports }: { imports: ScriptImports | undefined }) {
+    const { t } = useI18n();
+
+    return (
+        <details className="i-script-inputs">
+            <summary>{t('script.inputs.summary')}</summary>
+            <p>
+                {t('script.inputs.description.beforeAsync')}{' '}
+                <code>async</code>
+                {t('script.inputs.description.afterAsync')}{' '}
+                <code>./&lt;name&gt;</code>
+                {t('script.inputs.description.afterImport')}
+            </p>
+            {imports?.length ? (
+                <ul>
+                    {imports.map(({ name, type }) => (
+                        <li key={name}>
+                            <pre>
+                                <code>
+                                    {`import ${identifier(name)} from ${JSON.stringify(
+                                        './' + name
+                                    )};\n// ${identifier(name)}: ${type.replace(
+                                        /\n/g,
+                                        '\n// '
+                                    )}`}
+                                </code>
+                            </pre>
+                        </li>
+                    ))}
+                </ul>
+            ) : imports ? (
+                <p>{t('script.inputs.empty')}</p>
+            ) : (
+                <p>{t('script.inputs.notRun')}</p>
+            )}
+        </details>
     );
 }
 
@@ -159,38 +206,7 @@ class ScriptEditor extends PureComponent<ModulePluginProps<ScriptPluginData>> {
                     extensions={this.extensions}
                     footer={footer}
                 />
-                <details className="i-script-inputs">
-                    <summary>Inputs and how to use them</summary>
-                    <p>
-                        The default export is the output: text, or a function (it may be{' '}
-                        <code>async</code>) that returns it. Modules sent here as named inputs can
-                        be imported as <code>./&lt;name&gt;</code>, and are also passed to that
-                        function by name. Types are removed, not checked. Scripts run in a sandbox,
-                        with no access to fanf.ink or your library, and are stopped after 5 seconds.
-                    </p>
-                    {imports?.length ? (
-                        <ul>
-                            {imports.map(({ name, type }) => (
-                                <li key={name}>
-                                    <pre>
-                                        <code>
-                                            {`import ${identifier(name)} from ${JSON.stringify(
-                                                './' + name
-                                            )};\n// ${identifier(name)}: ${type.replace(
-                                                /\n/g,
-                                                '\n// '
-                                            )}`}
-                                        </code>
-                                    </pre>
-                                </li>
-                            ))}
-                        </ul>
-                    ) : imports ? (
-                        <p>Nothing is sent to this script yet.</p>
-                    ) : (
-                        <p>This script hasn’t run yet, so its inputs aren’t known.</p>
-                    )}
-                </details>
+                <ScriptInputsHelp imports={imports} />
             </div>
         );
     }

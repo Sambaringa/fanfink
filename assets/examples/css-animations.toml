@@ -1,14 +1,14 @@
 version = 1
-title = 'CSS Animations'
+title = '{{t:example.cssAnimations.title}}'
 
 [[modules]]
 plugin = 'source.text'
 data.language = 'html'
 data.contents = '''
-## CSS animations available on Cohost
-While you cannot define your own `@keyframes` with inline CSS on Cohost, you can still call existing animations defined elsewhere on the page. Use them wisely…
+## {{t:example.cssAnimations.content.title}}
+{{t:example.cssAnimations.content.intro}}
 
-### Always available
+### {{t:example.cssAnimations.content.alwaysAvailable}}
 
 <ul class="demos">
   <li>
@@ -35,7 +35,7 @@ While you cannot define your own `@keyframes` with inline CSS on Cohost, you can
   <li style="min-height: 8em">
     <code>go651618207</code>
     <div class="demo-box" style="animation: go651618207 2s infinite"></div>
-    <small>(affects layout)</small>
+    <small>({{t:example.cssAnimations.content.affectsLayout}})</small>
   </li>
 
   <li>
@@ -44,7 +44,7 @@ While you cannot define your own `@keyframes` with inline CSS on Cohost, you can
   </li>
   <li>
     <code>go463499852</code>
-    <div class="demo-box" style="animation: go463499852 2s infinite">(rotated)</div>
+    <div class="demo-box" style="animation: go463499852 2s infinite">({{t:example.cssAnimations.content.rotated}})</div>
   </li>
   <li>
     <code>go1268368563</code>
@@ -54,13 +54,13 @@ While you cannot define your own `@keyframes` with inline CSS on Cohost, you can
 
 </details>
 
-### Available only when reduced motion is <span style="color: #07f">disabled</span>
+### {{t:example.cssAnimations.content.reducedMotionDisabled}}
 
 <div>
-  Reduced motion is currently: <span class="reduced-motion-check">
+  {{t:example.cssAnimations.content.reducedMotionCurrently}} <span class="reduced-motion-check">
     <span class="a">
-      disabled
-      <span class="b">enabled</span>
+      {{t:example.cssAnimations.content.disabled}}
+      <span class="b">{{t:example.cssAnimations.content.enabled}}</span>
     </span>
   </span>
 </div>
@@ -72,19 +72,19 @@ While you cannot define your own `@keyframes` with inline CSS on Cohost, you can
   </li>
   <li>
     <code>spin</code>
-    <div class="demo-box" style="animation: spin 1s infinite alternate; transform: translateY(2em) rotate(20deg)">also spin</div>
+    <div class="demo-box" style="animation: spin 1s infinite alternate; transform: translateY(2em) rotate(20deg)">{{t:example.cssAnimations.content.alsoSpin}}</div>
   </li>
   <li>
     <code>spin</code>
     <div style="perspective: 400px; background: none; display: grid; place-content: center">
       <div style="transform-style: preserve-3d; animation: spin 5s infinite alternate; transform: translateX(-100%) rotate(180deg)">
-        <div class="demo-box" style="background: #777; animation: spin 2s infinite alternate; transform: rotateX(180deg)">spin is very versatile</div>
+        <div class="demo-box" style="background: #777; animation: spin 2s infinite alternate; transform: rotateX(180deg)">{{t:example.cssAnimations.content.spinVersatile}}</div>
       </div>
     </div>
   </li>
 </ul>
 
-### Available only when reduced motion is <span style="color: #7a0">enabled</span>
+### {{t:example.cssAnimations.content.reducedMotionEnabled}}
 <ul class="demos">
   <li>
     <code>pulse</code>

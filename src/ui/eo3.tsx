@@ -1,11 +1,11 @@
 import { createRef, PureComponent } from 'react';
 import { SplitPanel } from './components/split-panel';
-import { ModuleList } from './components/module-list';
+import { ModuleList, type ModuleListHandle } from './components/module-list';
 import { partListing, revealSimpleItem, SimpleEditor } from './components/simple-editor';
 import type { EditorView } from './editor-view';
 import { PartsList } from './components/parts-list';
 import { ModuleGraph, EdgeId } from './components/module-graph';
-import { Preview, type CompactPreviewNavigation, type CompactPane } from './components/preview';
+import { Preview } from './components/preview';
 import { Document, ModuleId, RenderOutput, RenderState } from '../document';
 import { RenderContext } from './render-context';
 import { EditorCanvasContext, type EditorCanvasContextValue } from './editor-canvas-context';
@@ -16,6 +16,7 @@ import { SiteTargetProvider } from '../targets/context';
 // @ts-ignore
 import { homepage as sourceLink } from '../../package.json';
 import './eo3.scss';
+import { useI18n } from '../i18n/context';
 
 interface Eo3State {
     render: RenderState;
@@ -29,13 +30,15 @@ interface Eo3State {
     copiedParts: string[];
     /** Phone-sized viewport: show one pane at a time instead of split panels. */
     compact: boolean;
-    compactToolbar: HTMLDivElement | null;
+    /** Desktop-wide preview toolbar mount point. */
     desktopToolbar: HTMLDivElement | null;
     /** The pane shown in compact mode. */
     pane: CompactPane;
     /** In Simple view on desktop: whether the left technical panel is expanded. */
     simplePanelOpen: boolean;
 }
+
+type CompactPane = 'edit' | 'preview' | 'graph';
 
 const compactQuery = window.matchMedia('(max-width: 700px)');
 
@@ -55,7 +58,6 @@ export class Eo3 extends PureComponent<Eo3.Props, Eo3State> {
         partId: null,
         copiedParts: [] as string[],
         compact: compactQuery.matches,
-        compactToolbar: null as HTMLDivElement | null,
         desktopToolbar: null as HTMLDivElement | null,
         pane: (this.props.view === 'simple' ? 'preview' : 'edit') as CompactPane,
         simplePanelOpen: false,
@@ -229,8 +231,11 @@ export class Eo3 extends PureComponent<Eo3.Props, Eo3State> {
         renderNow: () => this.renderNow(),
     };
 
-    moduleList = createRef<ModuleList>();
+    moduleList = createRef<ModuleListHandle>();
     leftPanelNode = createRef<HTMLDivElement>();
+    setDesktopToolbar = (desktopToolbar: HTMLDivElement | null) => {
+        if (desktopToolbar) this.setState({ desktopToolbar });
+    };
     toggleSimplePanel = () => this.setState((s) => ({ simplePanelOpen: !s.simplePanelOpen }));
     openSimplePanel = () => {
         if (!this.state.simplePanelOpen) this.setState({ simplePanelOpen: true });
@@ -270,7 +275,6 @@ export class Eo3 extends PureComponent<Eo3.Props, Eo3State> {
                     copiedParts={this.state.copiedParts}
                     onSelectModule={(selected) => this.setState({ selected })}
                     removesContent={this.props.view === 'simple'}
-                    showList={!this.state.compact}
                 />
                 {this.props.view === 'simple' ? (
                     <SimpleEditor
@@ -291,13 +295,14 @@ export class Eo3 extends PureComponent<Eo3.Props, Eo3State> {
         );
     }
 
-    previewPane(compact?: CompactPreviewNavigation) {
+    previewPane() {
         const isSimpleView = this.props.view === 'simple';
         return (
             <Preview
                 document={this.props.document}
-                compact={compact}
-                desktopToolbar={compact ? undefined : this.state.desktopToolbar ?? undefined}
+                desktopToolbar={
+                    this.state.compact ? undefined : this.state.desktopToolbar ?? undefined
+                }
                 render={this.state.render}
                 partId={this.state.partId}
                 onPartChange={(partId) => this.setState({ partId })}
@@ -365,42 +370,31 @@ export class Eo3 extends PureComponent<Eo3.Props, Eo3State> {
         );
     }
 
-    setCompactToolbar = (compactToolbar: HTMLDivElement | null) => {
-        if (compactToolbar) this.setState({ compactToolbar });
-    };
-
-    setDesktopToolbar = (desktopToolbar: HTMLDivElement | null) => {
-        if (desktopToolbar) this.setState({ desktopToolbar });
-    };
-
-    /** The phone's top toolbar switches between the mounted editor panes. */
+    /** Phone layout: one full-size pane at a time, switched from a bottom tab bar. */
     compactLayout() {
         const graphOpen = this.props.view === 'nodes';
         const current = this.state.pane === 'graph' && !graphOpen ? 'edit' : this.state.pane;
+        const panes: CompactPane[] = graphOpen ? ['edit', 'preview', 'graph'] : ['edit', 'preview'];
         const pane = (id: CompactPane, contents: React.ReactNode) => (
-            <div className={'i-pane' + (current === id ? ' is-active' : '')}>{contents}</div>
+            <div
+                className={'i-pane' + (current === id ? ' is-active' : '')}
+                role="tabpanel"
+                id={`eo3-pane-${id}`}
+            >
+                {contents}
+            </div>
         );
 
         return (
             <div className="eo3-compact">
-                <div
-                    className={
-                        'compact-preview-toolbar' +
-                        (current === 'preview' ? ' has-preview-options' : '')
-                    }
-                    ref={this.setCompactToolbar}
-                />
                 {pane('edit', this.leftPanel())}
-                {pane(
-                    'preview',
-                    this.previewPane({
-                        toolbar: this.state.compactToolbar,
-                        pane: current,
-                        graphOpen,
-                        onPaneChange: (pane) => this.setState({ pane }),
-                    })
-                )}
+                {pane('preview', this.previewPane())}
                 {graphOpen ? pane('graph', this.graphPane()) : null}
+                <CompactPaneTabs
+                    panes={panes}
+                    current={current}
+                    onSelect={(id) => this.setState({ pane: id })}
+                />
             </div>
         );
     }
@@ -444,6 +438,7 @@ export class Eo3 extends PureComponent<Eo3.Props, Eo3State> {
                                         className="desktop-preview-toolbar"
                                         ref={this.setDesktopToolbar}
                                     />
+
                                     <SplitPanel
                                         initialPos={Math.min(
                                             0.7,
@@ -468,6 +463,42 @@ export class Eo3 extends PureComponent<Eo3.Props, Eo3State> {
         );
     }
 }
+
+function CompactPaneTabs({
+    panes,
+    current,
+    onSelect,
+}: {
+    panes: CompactPane[];
+    current: CompactPane;
+    onSelect: (pane: CompactPane) => void;
+}) {
+    const { t } = useI18n();
+
+    const labels: Record<CompactPane, string> = {
+        edit: t('eo3.pane.edit'),
+        preview: t('eo3.pane.preview'),
+        graph: t('eo3.pane.graph'),
+    };
+
+    return (
+        <nav className="i-pane-tabs" role="tablist">
+            {panes.map((id) => (
+                <button
+                    key={id}
+                    role="tab"
+                    aria-selected={current === id}
+                    aria-controls={`eo3-pane-${id}`}
+                    className={'i-pane-tab' + (current === id ? ' is-active' : '')}
+                    onClick={() => onSelect(id)}
+                >
+                    {labels[id]}
+                </button>
+            ))}
+        </nav>
+    );
+}
+
 namespace Eo3 {
     export interface Props {
         document: Document;
@@ -477,6 +508,8 @@ namespace Eo3 {
 }
 
 function DocumentSettings({ doc }: { doc: Document }) {
+    const { t } = useI18n();
+
     return (
         <div className="eo3-document-settings">
             <div className="i-doc-title">
@@ -491,8 +524,8 @@ function DocumentSettings({ doc }: { doc: Document }) {
                 </div>
                 <textarea
                     className="i-textarea"
-                    placeholder="title"
-                    aria-label="Project name"
+                    placeholder={t('eo3.document.title.placeholder')}
+                    aria-label={t('eo3.document.title.ariaLabel')}
                     rows={1}
                     maxLength={140}
                     value={doc.title}

@@ -45,6 +45,7 @@ import {
     updateTextModuleContents,
     writeEditableSlot,
 } from './inline-template-helpers';
+import { useI18n } from '../../i18n';
 
 export interface InlinePreviewIslandProps {
     document: Document;
@@ -295,6 +296,7 @@ export const InlinePreviewIsland = memo(function InlinePreviewIsland({
     onMoveDown,
     onRemove,
 }: InlinePreviewIslandProps) {
+    const { t } = useI18n();
     const { renderNow } = useContext(RenderContext);
     const [popoverOpen, setPopoverOpen] = useState(false);
     const [inlineEditing, setInlineEditing] = useState(false);
@@ -337,6 +339,15 @@ export const InlinePreviewIsland = memo(function InlinePreviewIsland({
         [rawHtml]
     );
 
+    const lastNonEmptyPreviewHtmlRef = useRef('');
+
+    if (previewHtml) {
+        lastNonEmptyPreviewHtmlRef.current = previewHtml;
+    }
+
+    const displayedPreviewHtml =
+        previewHtml || lastNonEmptyPreviewHtmlRef.current;
+
     // Keep latest props available to imperative DOM event handlers without re-binding listeners.
     const docRef = useRef(doc);
     docRef.current = doc;
@@ -356,7 +367,7 @@ export const InlinePreviewIsland = memo(function InlinePreviewIsland({
         }
         if (activeEditRef.current || handoffInProgressRef.current) return;
 
-        const htmlChanged = lastAppliedHtmlRef.current !== previewHtml;
+        const htmlChanged = lastAppliedHtmlRef.current !== displayedPreviewHtml;
         const tickChanged = lastSyncTickRef.current !== syncTick;
         if (!htmlChanged && !tickChanged) return;
 
@@ -365,8 +376,8 @@ export const InlinePreviewIsland = memo(function InlinePreviewIsland({
                 clearTimeout(updatingTimeoutRef.current);
                 updatingTimeoutRef.current = null;
             }
-            container.innerHTML = previewHtml;
-            lastAppliedHtmlRef.current = previewHtml;
+            container.innerHTML = displayedPreviewHtml;
+            lastAppliedHtmlRef.current = displayedPreviewHtml;
         }
         lastSyncTickRef.current = syncTick;
         annotateInteractivePreview(container, docRef.current, groupRef.current, moduleRef.current);
@@ -397,7 +408,7 @@ export const InlinePreviewIsland = memo(function InlinePreviewIsland({
                 pendingFocusRef.current = null;
             }
         }
-    }, [previewHtml, syncTick, doc, group, module]);
+    }, [displayedPreviewHtml, syncTick, doc, group, module]);
 
     // Keep the line toolbar beside its line and in step with the line's choices.
     useEffect(() => {
@@ -1556,7 +1567,7 @@ export const InlinePreviewIsland = memo(function InlinePreviewIsland({
                 ref={lineBarRef}
                 className="eo3-line-bar"
                 role="toolbar"
-                aria-label={`Line ${barLine.index + 1}`}
+                aria-label={t('inlinePreview.lineLabel', { number: barLine.index + 1 })}
                 style={{ top: barPos.top, left: barPos.left }}
                 onMouseDown={(e) => {
                     // Buttons keep the caret where it is; drop-downs need focus to open.
@@ -1580,7 +1591,7 @@ export const InlinePreviewIsland = memo(function InlinePreviewIsland({
                         >
                             {known ? null : (
                                 <option value={choice.value}>
-                                    {choice.value || '—'} (not in the list)
+                                    {choice.value || '—'} {t('inlinePreview.optionNotListed')}
                                 </option>
                             )}
                             {choice.options.map((option) => (
@@ -1593,16 +1604,16 @@ export const InlinePreviewIsland = memo(function InlinePreviewIsland({
                 })}
                 <button
                     type="button"
-                    title="Add a line below"
-                    aria-label="Add a line below"
+                    title={t('inlinePreview.addLineBelow')}
+                    aria-label={t('inlinePreview.addLineBelow')}
                     onClick={addLineBelow}
                 >
                     +
                 </button>
                 <button
                     type="button"
-                    title="Move line up"
-                    aria-label="Move line up"
+                    title={t('inlinePreview.moveLineUp')}
+                    aria-label={t('inlinePreview.moveLineUp')}
                     disabled={barLine.index <= 0}
                     onClick={() => moveLine(-1)}
                 >
@@ -1610,8 +1621,8 @@ export const InlinePreviewIsland = memo(function InlinePreviewIsland({
                 </button>
                 <button
                     type="button"
-                    title="Move line down"
-                    aria-label="Move line down"
+                    title={t('inlinePreview.moveLineDown')}
+                    aria-label={t('inlinePreview.moveLineDown')}
                     disabled={barLine.index >= lineCount - 1}
                     onClick={() => moveLine(1)}
                 >
@@ -1619,8 +1630,8 @@ export const InlinePreviewIsland = memo(function InlinePreviewIsland({
                 </button>
                 <button
                     type="button"
-                    title="Remove line"
-                    aria-label="Remove line"
+                    title={t('inlinePreview.removeLine')}
+                    aria-label={t('inlinePreview.removeLine')}
                     onClick={removeLine}
                 >
                     ×
@@ -1636,7 +1647,7 @@ export const InlinePreviewIsland = memo(function InlinePreviewIsland({
         >
             <div
                 className="eo3-island-bar"
-                aria-label={`${name} block controls`}
+                aria-label={t('inlinePreview.blockControls', { name })}
                 onMouseDown={preventBlurOnBarMouseDown}
             >
                 <span className="eo3-island-label">{name}</span>
@@ -1648,14 +1659,14 @@ export const InlinePreviewIsland = memo(function InlinePreviewIsland({
                     onClick={openPopover}
                 >
                     <EditIcon />
-                    <span>Edit</span>
+                    <span>{t('inlinePreview.edit')}</span>
                 </button>
                 {showReorder ? (
                     <>
                         <button
                             type="button"
-                            title="Move up"
-                            aria-label={`Move ${name} up`}
+                            title={t('inlinePreview.moveUp')}
+                            aria-label={t('inlinePreview.moveNamedUp', { name })}
                             disabled={!canMoveUp}
                             onClick={handleMoveUp}
                         >
@@ -1663,8 +1674,8 @@ export const InlinePreviewIsland = memo(function InlinePreviewIsland({
                         </button>
                         <button
                             type="button"
-                            title="Move down"
-                            aria-label={`Move ${name} down`}
+                            title={t('inlinePreview.moveDown')}
+                            aria-label={t('inlinePreview.moveNamedDown', { name })}
                             disabled={!canMoveDown}
                             onClick={handleMoveDown}
                         >
@@ -1674,14 +1685,14 @@ export const InlinePreviewIsland = memo(function InlinePreviewIsland({
                 ) : null}
                 <button
                     type="button"
-                    title="Remove"
-                    aria-label={`Remove ${name}`}
+                    title={t('inlinePreview.remove')}
+                    aria-label={t('inlinePreview.removeNamed', { name })}
                     onClick={handleRemove}
                 >
                     ×
                 </button>
             </div>
-            {previewHtml ? (
+            {displayedPreviewHtml ? (
                 <div
                     ref={previewRef}
                     className="eo3-island-preview"
@@ -1702,7 +1713,7 @@ export const InlinePreviewIsland = memo(function InlinePreviewIsland({
                 />
             ) : (
                 <div className="eo3-island-empty" onClick={() => setPopoverOpen(true)}>
-                    <span>{name}</span> — click Edit to fill in
+                    <span>{name}</span> {t('inlinePreview.clickEditToFill')}
                 </div>
             )}
             {lineBar}
@@ -1749,7 +1760,7 @@ export const InlinePreviewIsland = memo(function InlinePreviewIsland({
                             <button
                                 type="button"
                                 className="eo3-popover-close"
-                                aria-label={`Close ${name} editor`}
+                                aria-label={t('inlinePreview.closeEditor', { name })}
                                 onClick={() => setPopoverOpen(false)}
                             >
                                 ×
@@ -1797,6 +1808,7 @@ function InlineDraftEditor({
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const revertedRef = useRef(false);
+    const { t } = useI18n();
     const closedRef = useRef(false);
 
     const flush = useCallback((): boolean => {
@@ -1888,7 +1900,7 @@ function InlineDraftEditor({
             <textarea
                 ref={textareaRef}
                 className="eo3-inline-draft-textarea"
-                aria-label={`Edit ${label}`}
+                aria-label={t('inlinePreview.editLabel', { label })}
                 value={value}
                 onChange={handleChange}
                 onKeyDown={handleKeyDown}
@@ -1906,12 +1918,12 @@ function InlineDraftEditor({
                         <span className="eo3-inline-draft-summary">{help.summary}</span>
                     ) : (
                         <span className="eo3-inline-draft-summary">
-                            Ctrl+Enter to finish · Esc to cancel
+                            {t('inlinePreview.draftKeyboardHint')}
                         </span>
                     )}
                 </div>
                 <button type="button" className="eo3-inline-draft-done" onClick={commitAndClose}>
-                    Done
+                    {t('inlinePreview.done')}
                 </button>
             </div>
         </div>

@@ -1,10 +1,9 @@
-// @vitest-environment jsdom
+﻿// @vitest-environment jsdom
 import { createElement } from 'react';
 import { act } from 'react-dom/test-utils';
 import { createRoot, Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { parse } from '@ltd/j-toml';
-import fs from 'node:fs';
+import { parseWorkskinExample } from '../helpers/workskins';
 import { Document, instantiateGroupFile, Module, RenderOutput } from '../../src/document';
 import { EXAMPLE_GROUPS } from '../../src/groups/examples';
 import { MODULES } from '../../src/plugins';
@@ -278,7 +277,7 @@ describe('InlineChapterEditor inline CSS template editing', () => {
         const doc = new Document();
         await doc.ensureSharedStyles();
 
-        const letterFile = EXAMPLE_GROUPS.find((g) => g.title === 'Personal letter')!;
+        const letterFile = EXAMPLE_GROUPS.find((g) => g.title.startsWith('Personal letter'))!;
         const inst = await instantiateGroupFile(letterFile);
         const lin = doc.linear;
         if ('layout' in lin) {
@@ -294,10 +293,7 @@ describe('InlineChapterEditor inline CSS template editing', () => {
         }
 
         // Render the real Personal letter HTML using the repo's workskin renderer
-        const letterToml = parse(fs.readFileSync('assets/examples/ao3-letter.toml', 'utf8'), {
-            joiner: '\n',
-            bigint: false,
-        }) as any;
+        const letterToml = parseWorkskinExample('ao3-letter.toml');
         const { html: renderedLetterHtml } = await renderWorkskinDocument(letterToml);
         const composeModId = inst.modules[2].id;
         const settingsModId = inst.modules[6].id;
@@ -410,8 +406,8 @@ describe('InlineChapterEditor inline CSS template editing', () => {
         const doc = new Document();
         await doc.ensureSharedStyles();
 
-        const caseFile = EXAMPLE_GROUPS.find((g) => g.title === 'Case file')!;
-        const extrasFile = EXAMPLE_GROUPS.find((g) => g.title === 'Collapsible extras')!;
+        const caseFile = EXAMPLE_GROUPS.find((g) => g.title.startsWith('Case file'))!;
+        const extrasFile = EXAMPLE_GROUPS.find((g) => g.title.startsWith('Collapsible extras'))!;
         const caseInst = await instantiateGroupFile(caseFile);
         const extrasInst = await instantiateGroupFile(extrasFile);
 
@@ -434,14 +430,8 @@ describe('InlineChapterEditor inline CSS template editing', () => {
             );
         }
 
-        const caseToml = parse(fs.readFileSync('assets/examples/ao3-case-file.toml', 'utf8'), {
-            joiner: '\n',
-            bigint: false,
-        }) as any;
-        const extrasToml = parse(
-            fs.readFileSync('assets/examples/ao3-collapsible-notes.toml', 'utf8'),
-            { joiner: '\n', bigint: false }
-        ) as any;
+        const caseToml = parseWorkskinExample('ao3-case-file.toml');
+        const extrasToml = parseWorkskinExample('ao3-collapsible-notes.toml');
         const [{ html: caseHtml }, { html: extrasHtml }] = await Promise.all([
             renderWorkskinDocument(caseToml),
             renderWorkskinDocument(extrasToml),
@@ -504,10 +494,7 @@ describe('InlineChapterEditor inline CSS template editing', () => {
     it('annotates every bundled AO3 workskin and starter HTML+CSS block for inline editing with clean AO3 export', async () => {
         // All 14 AO3 workskins
         for (const item of catalog) {
-            const toml = parse(fs.readFileSync(`assets/examples/${item.file}`, 'utf8'), {
-                joiner: '\n',
-                bigint: false,
-            }) as any;
+            const toml = parseWorkskinExample(item.file);
             const { html } = await renderWorkskinDocument(toml);
             const preview = renderAo3Preview(html).html;
             expect(preview, item.title).toContain('data-edit-input="draft"');
@@ -640,7 +627,7 @@ describe('InlineChapterEditor inline CSS template editing', () => {
         const doc = new Document();
         await doc.ensureSharedStyles();
 
-        const letterFile = EXAMPLE_GROUPS.find((g) => g.title === 'Personal letter')!;
+        const letterFile = EXAMPLE_GROUPS.find((g) => g.title.startsWith('Personal letter'))!;
         const inst = await instantiateGroupFile(letterFile);
         const lin = doc.linear;
         if ('layout' in lin) {
@@ -655,10 +642,7 @@ describe('InlineChapterEditor inline CSS template editing', () => {
             );
         }
 
-        const letterToml = parse(fs.readFileSync('assets/examples/ao3-letter.toml', 'utf8'), {
-            joiner: '\n',
-            bigint: false,
-        }) as any;
+        const letterToml = parseWorkskinExample('ao3-letter.toml');
         const { html: renderedLetterHtml } = await renderWorkskinDocument(letterToml);
         const composeModId = inst.modules[2].id;
         const renderNow = vi.fn();

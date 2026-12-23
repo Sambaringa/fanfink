@@ -1,4 +1,4 @@
-import { createElement } from 'react';
+﻿import { createElement } from 'react';
 import { createRoot, Root } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -54,7 +54,7 @@ describe('startup error screen', () => {
         render(storage);
 
         const labels = [...container.querySelectorAll('button')].map((node) => node.textContent);
-        expect(labels).toEqual(['Reload', 'Download backup', 'Delete all fanf.ink data…']);
+        expect(labels).toEqual(['Reload', 'Download backup', 'Delete all fanf.ink data...']);
         // the raw error is there for a bug report, but not the first thing a writer reads
         expect(container.querySelector('details pre')?.textContent).toContain('VersionError');
 
@@ -63,7 +63,7 @@ describe('startup error screen', () => {
         const [json, name] = vi.mocked(downloadFile).mock.calls[0];
         expect(JSON.parse(json as string).works[0].title).toBe('My story');
         expect(name).toMatch(/^eo3-backup-\d{4}-\d\d-\d\d\.json$/);
-        expect(container.querySelector('[role="status"]')?.textContent).toContain('1 work');
+        expect(container.querySelector('[role="status"]')?.textContent).toContain('Saved works: 1');
     });
 
     it('warns against deleting when the works cannot be backed up', async () => {
@@ -74,7 +74,7 @@ describe('startup error screen', () => {
         await click('Download backup');
         expect(downloadFile).not.toHaveBeenCalled();
         const status = container.querySelector('[role="status"]')!;
-        expect(status.textContent).toContain('couldn’t be made');
+        expect(status.textContent).toContain("couldn't be created");
         expect(status.textContent).toContain('database is closed');
         expect(status.className).toContain('is-failed');
     });
@@ -83,8 +83,7 @@ describe('startup error screen', () => {
         const storage = new MemoryStorage();
         const close = vi.spyOn(storage, 'close');
         render(storage);
-
-        await click('Delete all fanf.ink data…');
+        await click('Delete all fanf.ink data...');
         expect(showConfirm).toHaveBeenCalledTimes(1);
         expect(close).not.toHaveBeenCalled();
     });

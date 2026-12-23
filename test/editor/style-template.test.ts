@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+﻿import { describe, expect, it } from 'vitest';
 import { Editor } from '@tiptap/core';
 import { CSS_PIECES, findPieceById, type CssPiece } from '../../src/editor/css-pieces';
 import { createEo3Extensions } from '../../src/editor/extensions';
@@ -75,12 +75,12 @@ describe('style templates', () => {
 
     it('tells authors about template mistakes', () => {
         expect(lintStyleTemplate('{{#if x}}a', [{ key: 'x', label: 'x' }])).toEqual([
-            '{{#if}} is never closed.',
+            'The “if” block is not closed.',
         ]);
         expect(lintStyleTemplate('<p>{{note}} {{speaker}} {{alt:a|b}}</p>')).toEqual([
-            '{{note}} isn’t a field of this style. Add a field called “note”.',
-            '{{speaker}} only works inside {{#lines}}…{{/lines}}.',
-            '{{alt:…}} only works inside {{#lines}}…{{/lines}}.',
+            '“note” isn’t a field of this style. Add a field with that name.',
+            '“speaker” only works inside a #lines block.',
+            'The “alt” tag can only be used inside a #lines block.',
         ]);
         expect(lintStyleTemplate(findPieceById('chat')!.templateHtml!)).toEqual([]);
     });

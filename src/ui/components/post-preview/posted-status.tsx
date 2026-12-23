@@ -2,12 +2,14 @@ import { PartPosting } from '../../../targets/types';
 import { useState } from 'react';
 import './posted-status.css';
 import Checkbox from '../../../uikit/checkbox';
+import { useI18n } from '../../../i18n';
 
 /**
  * "Mark as posted" for the part on screen. Marking is explicit; copying a part without marking
  * it, or changing a posted part, shows a reminder.
  */
 export function PostedStatus({ posting, partName }: { posting: PartPosting; partName: string }) {
+    const { t } = useI18n();
     const { posted, copiedUnmarked, changedSincePosted, skinDiff, unusedStyles } = posting;
     const [selectedProtected, setSelectedProtected] = useState<string[]>([]);
     const skinChanged = !!skinDiff && (skinDiff.added > 0 || skinDiff.removed > 0);
@@ -15,13 +17,12 @@ export function PostedStatus({ posting, partName }: { posting: PartPosting; part
         <>
             {skinChanged && (
                 <span className="i-note is-warning">
-                    Work Skin changes: {skinDiff.added} styles added, {skinDiff.removed} removed.
-                    Check them before copying it.
+                    {t('postedStatus.skinChanges', { added: skinDiff.added, removed: skinDiff.removed })}
                 </span>
             )}
             {!!unusedStyles?.length && (
                 <details className="skin-cleanup">
-                    <summary>{unusedStyles.length} recorded styles no posted part uses</summary>
+                    <summary>{t('postedStatus.unusedStylesCount', { count: unusedStyles.length })}</summary>
                     <ul>
                         {unusedStyles.map(({ className, css }) => (
                             <li key={className}>
@@ -31,18 +32,17 @@ export function PostedStatus({ posting, partName }: { posting: PartPosting; part
                         ))}
                     </ul>
                     <button className="button-appearance" onClick={posting.cleanupUnusedStyles}>
-                        clean up unused styles
+                        {t('postedStatus.cleanupUnusedStyles')}
                     </button>
                 </details>
             )}
             {!!posting.protectedStyles?.length && (
                 <details className="skin-cleanup">
                     <summary>
-                        {posting.protectedStyles.length} styles protected for imported chapters
+                        {t('postedStatus.protectedStylesCount', { count: posting.protectedStyles.length })}
                     </summary>
                     <p>
-                        These may be used by chapters you have not imported. Select rules to remove
-                        them from the imported skin and release their protection.
+                        {t('postedStatus.protectedStylesDescription')}
                     </p>
                     <ul>
                         {posting.protectedStyles.map(({ className, css }) => (
@@ -72,7 +72,7 @@ export function PostedStatus({ posting, partName }: { posting: PartPosting; part
                             setSelectedProtected([]);
                         }}
                     >
-                        remove selected styles
+                        {t('postedStatus.removeSelectedStyles')}
                     </button>
                 </details>
             )}
@@ -84,20 +84,19 @@ export function PostedStatus({ posting, partName }: { posting: PartPosting; part
             <div className="posted-status is-posted">
                 {changedSincePosted ? (
                     <span className="i-note is-warning">
-                        {partName} changed since you marked it posted on {posted.at}. Post the new
-                        version, then mark it again.
+                        {t('postedStatus.changedSincePosted', { partName, date: posted.at })}
                     </span>
                 ) : (
-                    <span className="i-note">Posted {posted.at}</span>
+                    <span className="i-note">{t('postedStatus.postedAt', { date: posted.at })}</span>
                 )}
                 {(changedSincePosted || skinChanged) && (
                     <button className="button-appearance" onClick={posting.markPosted}>
-                        mark as posted again
+                        {t('postedStatus.markAgain')}
                     </button>
                 )}
                 {skinDetails}
                 <button className="i-link" onClick={posting.unmarkPosted}>
-                    unmark
+                    {t('postedStatus.unmark')}
                 </button>
             </div>
         );
@@ -107,12 +106,11 @@ export function PostedStatus({ posting, partName }: { posting: PartPosting; part
         <div className="posted-status">
             {copiedUnmarked && (
                 <span className="i-note is-warning">
-                    You copied {partName} but haven’t marked it as posted. Mark it once it’s up, so
-                    fanf.ink can tell you when it changes and keep the styles it uses.
+                    {t('postedStatus.copiedUnmarked', { partName })}
                 </span>
             )}
             <button className="button-appearance" onClick={posting.markPosted}>
-                mark as posted
+                {t('postedStatus.markPosted')}
             </button>
             {skinDetails}
         </div>

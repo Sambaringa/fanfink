@@ -475,33 +475,42 @@ test.describe('phone', () => {
     });
 });
 
-test('desktop: new, load, export and versions stay directly available in that order', async ({
+test('desktop: new, load, download and history stay directly available in that order', async ({
     page,
 }) => {
     await page.goto(origin + '/?example=default.toml');
-    await page.getByRole('button', { name: /^Simple Each chapter/ }).click();
+
+    // Dismiss the first-visit editor view welcome dialog.
+    const welcome = page.locator('dialog.editor-view-welcome');
+    await expect(welcome).toBeVisible();
+    await welcome.locator('button.i-choice').first().click();
+    await expect(welcome).toBeHidden();
+
     const top = toolbar(page);
+    const viewSwitch = top.getByRole('radiogroup', { name: 'Editor view' });
+    const simpleRadio = viewSwitch.getByRole('radio', { name: 'Simple', exact: true });
+
     const tool = (name) => top.getByRole('button', { name, exact: true });
+
     await expect(
-        top.locator('.i-buttons > button').filter({ hasText: /^(new|load|export|versions)$/ })
-    ).toHaveText(['new', 'load', 'export', 'versions']);
-    for (const name of ['new', 'load', 'export', 'versions', 'undo', 'redo']) {
+        top.locator('.i-buttons > button').filter({ hasText: /^(new|load|download|history)$/ })
+    ).toHaveText(['new', 'load', 'download', 'history']);
+
+    for (const name of ['new', 'load', 'download', 'history', 'Undo', 'Redo']) {
         await expect(tool(name)).toBeVisible();
     }
-    await expect(top.getByText('File', { exact: true })).toHaveCount(0);
-    await expect(tool('help')).toHaveCount(0);
-    await expect(top.getByRole('switch', { name: 'Editor mode: Nodes' })).toHaveText('Simple');
+
+    await expect(top.getByText('File', { exact: true })).toBeVisible();
+    await expect(tool('help')).toBeVisible();
+    await expect(simpleRadio).toHaveAttribute('aria-checked', 'true');
     await expect(tool('More work actions')).toBeHidden();
 
-    const sidebar = page.getByRole('complementary', { name: 'Works and settings' });
-    await expect(
-        sidebar.getByRole('heading', { name: 'fanf.ink', exact: true, level: 1 })
-    ).toBeVisible();
-    await expect(sidebar.getByText('Work Library', { exact: true })).toBeVisible();
-    await expect(top.getByRole('tablist', { name: 'Open works' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Post', exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Edit sections', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Preview Chapter 1' })).toBeVisible();
+    const sidebar = page.locator('.i-sidebar.is-open .application-sidebar');
+    await expect(sidebar.locator('h1.i-title')).toHaveText('fanf.ink');
+    await expect(sidebar.locator('.application-files .i-title')).toBeVisible();
+    await expect(page.locator('.application-tabs')).toBeVisible();
+    await page.getByRole('button', { name: 'Panel', exact: true }).click();
+    await expect(page.locator('.parts-list')).toBeVisible();
 
     await tool('new').focus();
     await page.keyboard.press('Enter');
@@ -512,27 +521,27 @@ test('desktop: new, load, export and versions stay directly available in that or
     await editor(page).click();
     await page.keyboard.type('Desktop toolbar proof');
     await expect(top.getByRole('status')).toHaveText(/^Saved(?: on this device)?$/);
-    await tool('versions').click();
+    await tool('history').click();
     const versions = page.getByRole('dialog', { name: 'Version history' });
     await expect(versions).toBeVisible();
     await versions.getByRole('button', { name: 'Close', exact: true }).click();
     await expect(versions).toBeHidden();
 
     const capture = page.waitForEvent('download');
-    await tool('export').click();
+    await tool('download').click();
     const exported = await capture;
     expect(exported.suggestedFilename()).toMatch(/\.toml$/);
     const source = await readFile(await exported.path());
     expect(source.toString('utf8')).toContain('Desktop toolbar proof');
 
-    await tool('export').click({ modifiers: ['Alt'] });
+    await tool('download').click({ modifiers: ['Alt'] });
     const picker = page.getByRole('dialog').filter({ hasText: 'Pick Format' });
     await expect(picker).toBeVisible();
     const jsonCapture = page.waitForEvent('download');
     await picker.getByRole('button', { name: 'JSON' }).click();
     expect((await jsonCapture).suggestedFilename()).toMatch(/\.json$/);
     await expect(picker).toBeHidden();
-    await expect(tool('export')).toHaveText('export');
+    await expect(tool('download')).toHaveText('download');
 
     await tool('new').click();
     await expect(editor(page)).not.toContainText('Desktop toolbar proof');
@@ -553,15 +562,15 @@ test('desktop: work-wide preview toolbar keeps its order and manual update slot'
 }) => {
     await page.goto(origin + '/?example=default.toml');
     await page.getByRole('button', { name: /^Simple Each chapter/ }).click();
-    const bar = page.getByRole('group', { name: 'Preview controls' });
-    const sections = bar.getByRole('button', { name: 'Edit sections' });
+    const bar = active(page).locator('.desktop-preview-toolbar > .preview-header');
+    const sections = bar.getByRole('button', { name: 'Panel', exact: true });
     const chapters = bar.getByRole('combobox', { name: 'Chapter to preview' });
     const output = bar.getByRole('combobox', { name: 'What to preview' });
     const site = bar.getByRole('combobox', { name: 'Site to preview for' });
     const add = bar.getByRole('button', { name: '+ Chapter', exact: true });
     const live = bar.getByRole('checkbox', { name: 'Live update' });
     const updateSlot = bar.locator('.render-button');
-    const update = bar.getByRole('button', { name: 'Update', exact: true });
+    const update = bar.getByRole('button', { name: 'Update preview', exact: true });
     const exportButton = bar.getByRole('button', { name: 'Post', exact: true });
     const bounds = () =>
         bar.evaluate((layout) => {
@@ -614,14 +623,14 @@ test('desktop: work-wide preview toolbar keeps its order and manual update slot'
                 )
             )
     ).toEqual([
-        'Edit sections',
+        'Panel',
         'Chapter to preview',
         '+ Chapter',
         'Post',
         'What to preview',
         'Site to preview for',
-        'Live update',
-        'Update',
+        'Live Update',
+        'Update preview',
     ]);
     await expect(update).toHaveCount(0);
     await expect(updateSlot).toHaveCSS('visibility', 'hidden');
@@ -658,10 +667,10 @@ test('desktop: work-wide preview toolbar keeps its order and manual update slot'
     expect(await checkFit(true)).toEqual(wide);
 
     await page.setViewportSize({ width: 701, height: 850 });
-    const sidebar = toolbar(page).getByRole('button', { name: 'Close Works and settings' });
+    const sidebar = toolbar(page).getByRole('button', { name: 'Hide sidebar' });
     await sidebar.click();
     await checkFit(true);
-    await toolbar(page).getByRole('button', { name: 'Open Works and settings' }).click();
+    await toolbar(page).getByRole('button', { name: 'Show sidebar' }).click();
     await checkFit(false);
     await sidebar.click();
     await sections.click();
@@ -682,11 +691,12 @@ test('desktop: work-wide preview toolbar keeps its order and manual update slot'
 
     await live.uncheck();
     await add.click();
-    await expect(page.getByText('Update the preview to see the selected chapter.')).toBeVisible();
+    const selectedChapterNotice = page.locator('.i-preview-click-to-render .i-description');
+    await expect(selectedChapterNotice).toContainText('The selected chapter has changed. Updating preview\u2026');
     await expect(exportButton).toBeDisabled();
     await update.click();
     await expect(exportButton).toBeEnabled();
-    await expect(page.getByText('Update the preview to see the selected chapter.')).toBeHidden();
+    await expect(selectedChapterNotice).toBeHidden();
     await live.check();
     await expect(updateSlot).toHaveCSS('visibility', 'hidden');
 
@@ -698,7 +708,7 @@ test('desktop: work-wide preview toolbar keeps its order and manual update slot'
     await expect(chapters).toBeVisible();
     await expect(sections).toBeEnabled();
 
-    await toolbar(page).getByRole('switch', { name: 'Editor mode: Nodes' }).click();
+    await toolbar(page).getByRole('radio', { name: 'Nodes', exact: true }).click();
     await expect(sections).toHaveCount(0);
     await expect(bar.locator('.panel-toggle-button')).toHaveCount(0);
     await expect(chapters).toBeEnabled();

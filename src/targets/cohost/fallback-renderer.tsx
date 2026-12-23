@@ -63,8 +63,10 @@ export interface ErrorMessage {
     props: { [k: string]: any };
 }
 
+type Translate = import('../../i18n/context').I18nContextValue['t'];
+
 export const ERRORS = {
-    'strip-element'({ node, isFirstOfType }: { node: Element } & ErrProps) {
+    'strip-element'({ node, isFirstOfType, t }: { node: Element; t: Translate } & ErrProps) {
         let tagName = '???';
         if (node instanceof HTMLElement || node instanceof SVGElement) {
             tagName = node.tagName.toLowerCase();
@@ -72,30 +74,34 @@ export const ERRORS = {
 
         return (
             <div>
-                Element will be removed: &lt;{tagName}&gt;
-                {isFirstOfType && (
-                    <div className="quick-help">This element type is not supported in posts.</div>
-                )}
-            </div>
-        );
-    },
-    'input-to-checkbox'({ type, isFirstOfType }: { type: string } & ErrProps) {
-        return (
-            <div>
-                An input of type <code>{type}</code> will be converted to a checkbox.
-                {isFirstOfType && (
-                    <div className="quick-help">Cohost does this for some reason.</div>
-                )}
-            </div>
-        );
-    },
-    'user-content-id'({ id, isFirstOfType }: { id: string } & ErrProps) {
-        return (
-            <div>
-                The ID <code>{id}</code> will be renamed to <code>user-content-{id}</code>.
+                {t('cohost.errors.stripElement', { tagName })}
                 {isFirstOfType && (
                     <div className="quick-help">
-                        A reference to this element ID elsewhere will be broken.
+                        {t('cohost.errors.stripElementHelp')}
+                    </div>
+                )}
+            </div>
+        );
+    },
+    'input-to-checkbox'({ type, isFirstOfType, t }: { type: string; t: Translate } & ErrProps) {
+        return (
+            <div>
+                {t('cohost.errors.inputToCheckbox', { type })}
+                {isFirstOfType && (
+                    <div className="quick-help">
+                        {t('cohost.errors.inputToCheckboxHelp')}
+                    </div>
+                )}
+            </div>
+        );
+    },
+    'user-content-id'({ id, isFirstOfType, t }: { id: string; t: Translate } & ErrProps) {
+        return (
+            <div>
+                {t('cohost.errors.userContentId', { id })}
+                {isFirstOfType && (
+                    <div className="quick-help">
+                        {t('cohost.errors.userContentIdHelp')}
                     </div>
                 )}
             </div>
@@ -104,13 +110,14 @@ export const ERRORS = {
     'strip-css-variable'({
         name,
         isFirstOfType,
-    }: { name: string; node: HTMLElement | SVGElement } & ErrProps) {
+        t,
+    }: { name: string; node: HTMLElement | SVGElement; t: Translate } & ErrProps) {
         return (
             <div>
-                CSS variable will be removed: <code>{name}</code>
+                {t('cohost.errors.stripCssVariable', { name })}
                 {isFirstOfType && (
                     <div className="quick-help">
-                        CSS variable declarations are not supported in posts.
+                        {t('cohost.errors.stripCssVariableHelp')}
                     </div>
                 )}
             </div>
@@ -120,68 +127,70 @@ export const ERRORS = {
         protocol,
         url,
         isFirstOfType,
-    }: { protocol: string; url: string } & ErrProps) {
+        t,
+    }: { protocol: string; url: string; t: Translate } & ErrProps) {
         return (
             <div>
-                <code>{protocol}</code> image source will be removed:{' '}
+                {t('cohost.errors.stripImgSrcProtocol', { protocol })}{' '}
                 <code>
                     {url.substring(0, 100)}
                     {url.length > 100 ? '…' : ''}
                 </code>
                 {isFirstOfType && (
                     <div className="quick-help">
-                        Things like <code>data:</code> URLs work in CSS background images, but they
-                        don’t work in regular images.
+                        {t('cohost.errors.stripImgSrcProtocolHelp')}
                     </div>
                 )}
             </div>
         );
     },
-    'img-load-failed'({ url, isFirstOfType }: { url: string } & ErrProps) {
+    'img-load-failed'({ url, isFirstOfType, t }: { url: string; t: Translate } & ErrProps) {
         return (
             <div>
-                Could not load image resource:{' '}
+                {t('cohost.errors.imgLoadFailed')}{' '}
                 <code>
                     {url.substring(0, 100)}
                     {url.length > 100 ? '…' : ''}
                 </code>
                 {isFirstOfType && (
                     <div className="quick-help">
-                        Check your URL maybe…
-                        <br />
-                        To include an image in a post, you can upload it to cohost in a draft post
-                        and copy the image address, or inline it as a data: URL if your image is
-                        small (see examples).
+                        {t('cohost.errors.imgLoadFailedHelp')}
                     </div>
                 )}
             </div>
         );
     },
-    'invalid-css'({ message, isFirstOfType }: { message: string } & ErrProps) {
+    'invalid-css'({ message, isFirstOfType, t }: { message: string; t: Translate } & ErrProps) {
         return (
             <div>
-                The CSS could not be parsed, so none of it was inlined: <code>{message}</code>
+                {t('cohost.errors.invalidCss')} <code>{message}</code>
                 {isFirstOfType && (
                     <div className="quick-help">
-                        Fix the syntax error in your CSS source and it’ll be applied again.
+                        {t('cohost.errors.invalidCssHelp')}
                     </div>
                 )}
             </div>
         );
     },
-    'position-fixed'({ node, selector }: { node?: HTMLElement; selector?: string }) {
+    'position-fixed'({
+        node,
+        selector,
+        t,
+    }: { node?: HTMLElement; selector?: string; t: Translate }) {
         return (
             <div>
-                <code>position: fixed</code> will be removed
+                <code>position: fixed</code> {t('cohost.errors.positionFixed')}
                 {node ? (
                     <>
                         {' '}
-                        on a <code>{node.tagName.toLowerCase()}</code> element
+                        {t('cohost.errors.positionFixedOnElement', {
+                            tagName: node.tagName.toLowerCase(),
+                        })}
                     </>
                 ) : selector ? (
                     <>
                         {' '}
-                        in <code>{selector}</code>
+                        {t('cohost.errors.positionFixedInSelector')} <code>{selector}</code>
                     </>
                 ) : null}
             </div>
@@ -319,7 +328,7 @@ export function renderMarkdown(
 }
 
 export const COHOST_APPROX_MAX_PAYLOAD_SIZE = 200000;
-export function getExportWarnings(input: string): string[] {
+export function getExportWarnings(input: string, t: Translate): string[] {
     const doc = new DOMParser().parseFromString(
         ['<!doctype html><html><head></head><body>', input, '</body></html>'].join(''),
         'text/html'
@@ -328,7 +337,7 @@ export function getExportWarnings(input: string): string[] {
     const exportWarnings: string[] = [];
 
     if (input.length >= COHOST_APPROX_MAX_PAYLOAD_SIZE) {
-        exportWarnings.push('this is probably too large to post');
+        exportWarnings.push(t('cohost.exportWarning.tooLarge'));
     }
 
     const isUrlLoopback = (url: URL) => {
@@ -345,11 +354,11 @@ export function getExportWarnings(input: string): string[] {
             const parsedUrl = new URL(url);
             if (parsedUrl.protocol === 'blob:') {
                 exportWarnings.push(
-                    `a <${node.tagName.toLowerCase()}> src has a blob: URL source. it will stop working on cohost`
+                    t('cohost.exportWarning.srcBlob', { tagName: node.tagName.toLowerCase() })
                 );
             } else if (isUrlLoopback(parsedUrl)) {
                 exportWarnings.push(
-                    `a <${node.tagName.toLowerCase()}> src has a localhost URL source. it will stop working for other people`
+                    t('cohost.exportWarning.srcLocalhost', { tagName: node.tagName.toLowerCase() })
                 );
             }
         } catch {}
@@ -362,11 +371,11 @@ export function getExportWarnings(input: string): string[] {
                     const parsedUrl = new URL(url);
                     if (parsedUrl.protocol === 'blob:') {
                         exportWarnings.push(
-                            `a <${node.tagName.toLowerCase()}> background-image has a blob: URL source. it will stop working on cohost`
+                            t('cohost.exportWarning.backgroundBlob', { tagName: node.tagName.toLowerCase() })
                         );
                     } else if (isUrlLoopback(parsedUrl)) {
                         exportWarnings.push(
-                            `a <${node.tagName.toLowerCase()}> background-image has a localhost URL source. it will stop working for other people`
+                            t('cohost.exportWarning.backgroundLocalhost', { tagName: node.tagName.toLowerCase() })
                         );
                     }
                 } catch {}

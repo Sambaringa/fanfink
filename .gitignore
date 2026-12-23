@@ -10,3 +10,13 @@ eo3-logo_thingy.af~lock~
 eo3-logo.af
 eo3-logo.af~lock~
 /.claude
+
+/node_modules_backup_before_pnpm/
+/english-key-usage.csv
+/review-diff.txt
+/translation-audit.txt
+/translation-source-audit-latin.txt
+/translation-source-audit.cjs
+/translation-source-audit.txt
+/assets/examples/*.before-i18n.bak
+/src/ui/components/*.tsx.bak

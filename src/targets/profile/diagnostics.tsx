@@ -1,6 +1,15 @@
 /** Everything a custom-profile site will change about a post, as reported by ./target.tsx. */
 
-interface ErrProps {
+import type { Locale } from '../../i18n/language';
+import type { Translate } from '../types';
+import { translatePlural } from '../../i18n/messages';
+
+interface DiagnosticProps {
+    t: Translate;
+    locale: Locale;
+}
+
+interface ErrProps extends DiagnosticProps {
     isFirstOfType: boolean;
 }
 
@@ -13,69 +22,81 @@ export const ERRORS = {
         node,
         removedContents,
         isFirstOfType,
+        t,
     }: { node: Element; removedContents: boolean } & ErrProps) {
         return (
             <div>
                 {removedContents ? (
-                    <>Element and its contents will be removed: &lt;{tagNameOf(node)}&gt;</>
+                    <>{t('profileDiagnostics.stripElement.removedWithContents')} &lt;{tagNameOf(node)}&gt;</>
                 ) : (
-                    <>Tag will be removed (its contents are kept): &lt;{tagNameOf(node)}&gt;</>
+                    <>{t('profileDiagnostics.stripElement.removedTagOnly')} &lt;{tagNameOf(node)}&gt;</>
                 )}
                 {isFirstOfType && (
                     <div className="quick-help">
-                        This site’s profile only allows the elements listed in it.
+                        {t('profileDiagnostics.stripElement.help')}
                     </div>
                 )}
             </div>
         );
     },
-    'strip-attribute'({ node, attr }: { node: Element; attr: string }) {
+    'strip-attribute'({
+        node,
+        attr,
+        t,
+    }: { node: Element; attr: string } & DiagnosticProps) {
         return (
             <div>
-                Attribute will be removed: <code>{attr}</code> on &lt;{tagNameOf(node)}&gt;
+                {t('profileDiagnostics.stripAttribute.removed')} <code>{attr}</code>{' '}
+                {t('profileDiagnostics.stripAttribute.onElement')} &lt;{tagNameOf(node)}&gt;
             </div>
         );
     },
-    'css-property-dropped'({ property, isFirstOfType }: { property: string } & ErrProps) {
+    'css-property-dropped'({
+        property,
+        isFirstOfType,
+        t,
+    }: { property: string } & ErrProps) {
         return (
             <div>
-                CSS property not allowed on this site: <code>{property}</code>
+                {t('profileDiagnostics.cssPropertyDropped')} <code>{property}</code>
                 {isFirstOfType && (
                     <div className="quick-help">
-                        The profile lists which CSS properties the site keeps; others are removed.
+                        {t('profileDiagnostics.cssPropertyDroppedHelp')}
                     </div>
                 )}
             </div>
         );
     },
-    'styling-dropped'({ count }: { count: number }) {
+    'styling-dropped'({ count, t, locale }: { count: number } & DiagnosticProps) {
+        const formattedCount = new Intl.NumberFormat(locale).format(count);
+
         return (
             <div>
-                This site takes no styling, so {count} {count === 1 ? 'style was' : 'styles were'}{' '}
-                left out.
+                {translatePlural(t, 'profileDiagnostics.stylingDropped', count, locale, {
+                    count: formattedCount,
+                })}
             </div>
         );
     },
-    'invalid-css'({ message }: { message: string }) {
+    'invalid-css'({ message, t }: { message: string } & DiagnosticProps) {
         return (
             <div>
-                Some CSS couldn’t be read and was left out: <code>{message}</code>
+                {t('profileDiagnostics.invalidCss')} <code>{message}</code>
             </div>
         );
     },
-    'class-collision'({ className }: { className: string }) {
+    'class-collision'({ className, t }: { className: string } & DiagnosticProps) {
         return (
             <div>
-                Two different inline styles got the same class name <code>{className}</code>.
-                Changing either style slightly avoids this.
+                {t('profileDiagnostics.classCollision.prefix')} <code>{className}</code>.
+                {' '}{t('profileDiagnostics.classCollision.suffix')}
             </div>
         );
     },
-    'cross-part-css-conflict'({ selector }: { selector: string }) {
+    'cross-part-css-conflict'({ selector, t }: { selector: string } & DiagnosticProps) {
         return (
             <div>
-                <code>{selector}</code> is styled differently in different parts; the site applies
-                both everywhere.
+                <code>{selector}</code> {t('profileDiagnostics.crossPartCssConflict.suffix')}
             </div>
         );
     },

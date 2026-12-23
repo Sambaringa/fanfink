@@ -1,11 +1,21 @@
+import { getMessages, translate } from '../../i18n/messages';
+import type { Translate } from '../types';
+
+export type { Translate } from '../types';
+
+const englishMessages = getMessages('en');
+
+const defaultTranslate: Translate = (key, values) =>
+    translate(englishMessages, key, values);
+
 /** How a site accepts styling; see docs/design/publishing-model.md ("Delivery strategies"). */
 export type DeliveryStrategyId = 'shared-stylesheet' | 'inline' | 'embedded-style' | 'plain';
 
 export const DELIVERY_STRATEGIES: Record<DeliveryStrategyId, string> = {
-    'shared-stylesheet': 'One stylesheet shared by every part (like an AO3 Work Skin)',
-    inline: 'Inline style attributes only (like cohost)',
-    'embedded-style': 'A <style> block inside each post',
-    plain: 'No styling at all',
+    'shared-stylesheet': 'profileEditor.delivery.sharedStylesheet',
+    inline: 'profileEditor.delivery.inline',
+    'embedded-style': 'profileEditor.delivery.embeddedStyle',
+    plain: 'profileEditor.delivery.plain',
 };
 
 /**
@@ -41,30 +51,33 @@ export interface TargetProfile {
 }
 
 /** Checks untrusted JSON (an imported profile) and fills defaults; returns an error message instead. */
-export function parseProfile(value: unknown): TargetProfile | string {
+export function parseProfile(
+    value: unknown,
+    t: Translate = defaultTranslate
+): TargetProfile | string {
     if (!value || typeof value !== 'object' || Array.isArray(value))
-        return 'A profile must be a JSON object.';
+        return 	t('profileValidation.jsonObject');
     const v = value as Record<string, unknown>;
     const strings = (x: unknown) => Array.isArray(x) && x.every((s) => typeof s === 'string');
     const stringLists = (x: unknown) =>
         !!x && typeof x === 'object' && !Array.isArray(x) && Object.values(x).every(strings);
 
     if (typeof v.id !== 'string' || !/^[\w-]+$/.test(v.id)) {
-        return '"id" must be letters, digits, dashes or underscores.';
+        return t('profileValidation.idFormat');
     }
-    if (typeof v.title !== 'string' || !v.title.trim()) return '"title" is required.';
+    if (typeof v.title !== 'string' || !v.title.trim()) return t('profileValidation.titleRequired');
     if (
         typeof v.delivery !== 'string' ||
         !Object.prototype.hasOwnProperty.call(DELIVERY_STRATEGIES, v.delivery)
     ) {
-        return `"delivery" must be one of: ${Object.keys(DELIVERY_STRATEGIES).join(', ')}.`;
+        return t('profileValidation.deliveryInvalid', { values: Object.keys(DELIVERY_STRATEGIES).join(', ') });
     }
-    if (!strings(v.elements)) return '"elements" must be a list of element names.';
+    if (!strings(v.elements)) return t('profileValidation.elementsInvalid');
     if (v.attributes !== undefined && !stringLists(v.attributes)) {
-        return '"attributes" must map element names to lists of attribute names.';
+        return t('profileValidation.attributesInvalid');
     }
     if (v.protocols !== undefined && !stringLists(v.protocols)) {
-        return '"protocols" must map "element.attribute" to lists of protocols.';
+        return t('profileValidation.protocolsInvalid');
     }
     for (const key of [
         'cssProperties',
@@ -72,7 +85,7 @@ export function parseProfile(value: unknown): TargetProfile | string {
         'removeContents',
         'whitespaceElements',
     ]) {
-        if (v[key] !== undefined && !strings(v[key])) return `"${key}" must be a list of names.`;
+        if (v[key] !== undefined && !strings(v[key])) return t('profileValidation.listInvalid', { key });
     }
     if (
         v.partMaxChars !== undefined &&
@@ -82,7 +95,7 @@ export function parseProfile(value: unknown): TargetProfile | string {
             v.partMaxChars > 0
         )
     ) {
-        return '"partMaxChars" must be a positive number.';
+        return t('profileValidation.partMaxCharsInvalid');
     }
     return {
         id: v.id,

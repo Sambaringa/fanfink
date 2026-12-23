@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { DirPopover } from '../../uikit/dir-popover';
 import './name-popover.css';
+import { useI18n } from '../../i18n';
 
 /**
  * Asks for a name in a popover. Used instead of `window.prompt()`, which some browsers and
@@ -23,6 +24,7 @@ export function NamePopover({
     onSubmit: (name: string) => void;
     onClose: () => void;
 }) {
+    const { t } = useI18n();
     const [name, setName] = useState(initial);
     const input = useRef<HTMLInputElement>(null);
     useEffect(() => {
@@ -55,7 +57,7 @@ export function NamePopover({
                 </label>
                 <div className="i-buttons">
                     <button type="button" onClick={onClose}>
-                        Cancel
+                        {t('common.cancel')}
                     </button>
                     <button type="submit" className="is-primary" disabled={!name.trim()}>
                         {submitLabel}

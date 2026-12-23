@@ -6,41 +6,19 @@ import { SaveController, SaveState } from '../../storage/save-controller';
 import { showConfirm } from '../dialogs';
 import { downloadFile, safeFileName } from '../../util/download';
 import { workWordCount } from '../../util/word-count';
+import { useI18n } from '../../i18n';
+import { translatePlural } from '../../i18n/messages';
 import './save-recovery.css';
+import { localizeVersionError } from '../../storage/versions/localize-error';
 import Checkbox from '../../uikit/checkbox';
 
 const STATUS_LABELS: Record<SaveState['status'], [short: string, long: string]> = {
-    unsaved: ['Not saved yet', 'Edit this work to keep it in this browser.'],
-    pending: ['Edited', 'Your latest changes are about to be saved.'],
-    saving: ['Saving…', 'Saving your latest changes.'],
-    saved: ['Saved on this device', 'Everything is saved in this browser.'],
-    // unlike "Not saved yet", this one is a failure, so it must not read like it
-    error: ['Couldn’t save', 'Your latest changes couldn’t be saved.'],
+    unsaved: ['save.status.unsaved', 'save.description.unsaved'],
+    pending: ['save.status.pending', 'save.description.pending'],
+    saving: ['save.status.saving', 'save.description.saving'],
+    saved: ['save.status.saved', 'save.description.saved'],
+    error: ['save.status.error', 'save.description.error'],
 };
-
-function saveFeedback(state: SaveState, memoryOnly: boolean) {
-    const [label, description] =
-        state.status === 'saved' && memoryOnly
-            ? [
-                  'Saved in memory',
-                  'Browser storage is unavailable, so this work disappears when you close fanf.ink.',
-              ]
-            : STATUS_LABELS[state.status];
-    return { label, description, problem: state.status === 'error' || !!state.recoveryError };
-}
-
-export function SaveCaption({ state, memoryOnly }: { state: SaveState; memoryOnly: boolean }) {
-    const { label, description, problem } = saveFeedback(state, memoryOnly);
-    return (
-        <span
-            className={'i-save-caption' + (problem ? ' has-problem' : '')}
-            role="status"
-            title={description}
-        >
-            {label}
-        </span>
-    );
-}
 
 /**
  * The toolbar's save indicator for the work on screen. Autosave runs on its own; this only
@@ -55,11 +33,19 @@ export function SaveStatus({
     memoryOnly: boolean;
     onOpenHistory: () => void;
 }) {
-    const { label, description, problem } = saveFeedback(state, memoryOnly);
+    const { t } = useI18n();
+    let [label, description] = STATUS_LABELS[state.status];
+        label = t(label);
+        description = t(description);
+    if (state.status === 'saved' && memoryOnly) {
+        label = t('save.status.savedMemory');
+        description = t('save.description.memoryOnly');
+    }
+    const problem = state.status === 'error' || !!state.recoveryError;
     return (
         <button
             className={'save-status is-' + state.status + (problem ? ' has-problem' : '')}
-            title={`${description} Click for version history.`}
+            title={`${description} ${t('save.clickHistory')}`}
             onClick={onOpenHistory}
         >
             <span className="i-dot" aria-hidden="true" />
@@ -78,17 +64,21 @@ export function SaveErrorBanner({
     controller: SaveController;
     work: Document;
 }) {
+    const { t } = useI18n();
     const [busy, setBusy] = useState(false);
-    if (!state.error && !state.recoveryError && !state.conflict) return null;
+    const errorMessage = (error: unknown) =>
+    localizeVersionError(error, t) ??
+    (error instanceof Error ? error.message : String(error));
     const conflictMessage =
         state.conflict === 'deleted'
-            ? 'The original work was deleted in another tab. Your edits are in a separate copy.'
-            : 'The original work changed in another tab. Your edits are in a separate copy.';
+            ? t('save.conflict.deleted')
+            : state.conflict === 'changed'
+              ? t('save.conflict.changed')
+              : null;
+    if (!state.error && !state.recoveryError && !conflictMessage) return null;
     return (
         <div className="save-error-banner" role="alert">
-            <span className="i-message">
-                {state.error ?? state.recoveryError ?? conflictMessage}
-            </span>
+            <span className="i-message">{conflictMessage ?? errorMessage(state.error ?? state.recoveryError)}</span>
             {state.error && (
                 <>
                     <button
@@ -101,14 +91,14 @@ export function SaveErrorBanner({
                                 .finally(() => setBusy(false));
                         }}
                     >
-                        Retry save
+                        {t('save.retry')}
                     </button>
                     <button
                         onClick={() =>
                             downloadFile(serialize(work, 'toml'), safeFileName(work.title, 'toml'))
                         }
                     >
-                        Download work
+                        {t('save.download')}
                     </button>
                 </>
             )}
@@ -116,16 +106,21 @@ export function SaveErrorBanner({
     );
 }
 
-function formatWhen(at: string, now = new Date()): string {
+function formatWhen(
+    at: string,
+    now = new Date(),
+    t: (key: string) => string,
+    locale: string
+): string {
     const date = new Date(at);
-    const time = date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    const time = date.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
     const days = Math.round(
         (new Date(now.toDateString()).getTime() - new Date(date.toDateString()).getTime()) /
             86_400_000
     );
-    if (days === 0) return `Today, ${time}`;
-    if (days === 1) return `Yesterday, ${time}`;
-    return `${date.toLocaleDateString(undefined, {
+    if (days === 0) return `${t('history.today')}, ${time}`;
+    if (days === 1) return `${t('history.yesterday')}, ${time}`;
+    return `${date.toLocaleDateString(locale, {
         month: 'short',
         day: 'numeric',
         ...(date.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}),
@@ -133,11 +128,11 @@ function formatWhen(at: string, now = new Date()): string {
 }
 
 /** How much editing a version comes after; a tooltip, since what changed says more. */
-function formatEditing(ms: number): string {
+function formatEditing(ms: number, t: (key: string) => string): string {
     const minutes = Math.floor(ms / 60_000);
-    if (minutes < 1) return 'Saved when version history started';
-    if (minutes < 60) return `Saved after ${minutes} min of editing`;
-    return `Saved after ${Math.floor(minutes / 60)} h ${minutes % 60} min of editing`;
+    if (minutes < 1) return t('history.savedAtStart');
+    if (minutes < 60) return `${t('history.savedAfter')} ${minutes} ${t('history.minutes')}`;
+    return `${t('history.savedAfter')} ${Math.floor(minutes / 60)} ${t('history.hours')} ${minutes % 60} ${t('history.minutes')}`;
 }
 
 /** What a writer would compare two versions by; null when the version can't be read. */
@@ -194,40 +189,73 @@ function useVersionSummaries(
     return summaries;
 }
 
-const count = (n: number, word: string) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`;
+
+/** "1,200 words": the plural form comes from the language's own rules (one/few/many/other). */
+function plural(
+    t: (key: string, values?: Record<string, string | number>) => string,
+    base: string,
+    n: number,
+    locale: string
+): string {
+    return translatePlural(t, base, n, locale, {
+        count: n.toLocaleString(locale),
+    });
+}
 
 /** What changed in a version since the one before it, e.g. "+85 words · 1 chapter added". */
 export function describeVersion(
     version: VersionSummary | undefined,
-    previous: VersionSummary | undefined
+    previous: VersionSummary | undefined,
+    t: (key: string, values?: Record<string, string | number>) => string,
+    locale = 'en'
 ): string {
     if (version === undefined) return '';
-    if (version === null) return 'can’t be read';
-    if (!previous) return `${count(version.words, 'word')} · ${count(version.chapters, 'chapter')}`;
+    if (version === null) return t('history.unreadable');
+
+    if (!previous) {
+        return [
+            plural(t, 'history.wordsCount', version.words, locale),
+            plural(t, 'history.chaptersCount', version.chapters, locale),
+        ].join(' · ');
+    }
+
     const changes = [];
     const words = version.words - previous.words;
-    if (words) changes.push(`${words > 0 ? '+' : '−'}${count(Math.abs(words), 'word')}`);
-    const chapters = version.chapters - previous.chapters;
-    if (chapters) {
+    if (words) {
         changes.push(
-            `${count(Math.abs(chapters), 'chapter')} ${chapters > 0 ? 'added' : 'removed'}`
+            `${words > 0 ? '+' : '−'}${plural(t, 'history.wordsCount', Math.abs(words), locale)}`
         );
     }
-    return changes.join(' · ') || 'same word count';
+
+    const chapters = version.chapters - previous.chapters;
+    if (chapters) {
+        const base = chapters > 0 ? 'history.chaptersAdded' : 'history.chaptersRemoved';
+        changes.push(plural(t, base, Math.abs(chapters), locale));
+    }
+
+    return changes.join(' · ') || t('history.sameWordCount');
 }
 
 /** A version's contents, read on demand; damaged history reports its error instead. */
 function readVersion(
     entries: Checkpoint[],
     state: SaveState['recovery'],
-    id: string
-): { source: string; work: Document } | { error: string } {
-    if (!entries.some((entry) => entry.id === id)) return { error: 'This version is gone.' };
+    id: string,
+    t: (key: string, values?: Record<string, string | number>) => string
+): { source: string; work: Document } | { error: 'gone' | 'unknown'; details?: string } {
+    if (!entries.some((entry) => entry.id === id)) {
+        return { error: 'gone' };
+    }
     try {
         const source = checkpointSource(state, id);
         return { source, work: deserialize(source) };
     } catch (error) {
-        return { error: String(error) };
+        const localizedError = localizeVersionError(error, t);
+
+        return {
+            error: 'unknown',
+            details: localizedError ?? String(error),
+        };
     }
 }
 
@@ -248,15 +276,19 @@ export function VersionHistory({
     controller: SaveController;
     memoryOnly: boolean;
 }) {
+    const { t, locale } = useI18n();
     const [selected, setSelected] = useState('');
     const [message, setMessage] = useState('');
     const [busy, setBusy] = useState(false);
     const dialog = useRef<HTMLDialogElement>(null);
+    const errorMessage = (error: unknown) =>
+    localizeVersionError(error, t) ??
+    (error instanceof Error ? error.message : String(error));
     useEffect(() => {
         if (open && !dialog.current?.open) {
             dialog.current?.showModal();
             setMessage('');
-            void controller.refreshRecovery().catch((error) => setMessage(String(error)));
+            void controller.refreshRecovery().catch((error) => setMessage(errorMessage(error)));
         }
         if (!open && dialog.current?.open) dialog.current.close();
     }, [open]);
@@ -267,7 +299,7 @@ export function VersionHistory({
         try {
             await action();
         } catch (error) {
-            setMessage(String(error));
+            setMessage(errorMessage(error));
         } finally {
             setBusy(false);
         }
@@ -281,11 +313,13 @@ export function VersionHistory({
             entry,
             change: describeVersion(
                 versionSummaries.get(entry.id),
-                i > 0 ? versionSummaries.get(entries[i - 1].id) : null
+                i > 0 ? versionSummaries.get(entries[i - 1].id) : null,
+                t,
+                locale
             ),
         }))
         .reverse();
-    const version = selected ? readVersion(entries, state.recovery, selected) : null;
+    const version = selected ? readVersion(entries, state.recovery, selected, t) : null;
 
     return (
         <dialog
@@ -298,19 +332,17 @@ export function VersionHistory({
             }}
         >
             <header className="i-heading">
-                <h2 id="version-history-title">Version history</h2>
-                <button className="i-close" onClick={onClose} aria-label="Close">
+                <h2 id="version-history-title">{t('history.title')}</h2>
+                <button className="i-close" onClick={onClose} aria-label={t('history.close')}>
                     ×
                 </button>
             </header>
             <p className="i-intro">
-                fanf.ink saves your work in this browser as you type. Version history also keeps
-                earlier versions, so you can go back if something goes wrong.
+                {t('history.intro')}
             </p>
             {memoryOnly && (
                 <p className="i-warning">
-                    Browser storage is unavailable, so this history disappears when you close the
-                    page. Download your work to keep it.
+                    {t('history.memoryWarning')}
                 </p>
             )}
             <label className="i-toggle">
@@ -326,15 +358,17 @@ export function VersionHistory({
                     }}
                 />
                 <span>
-                    <strong>Keep versions of this work</strong>
+                    <strong>{t('history.keepVersions')}</strong>
                     <small>
-                        A version is saved for every minute you spend editing. The newest{' '}
-                        {MAX_CHECKPOINTS} are kept. Turning this off keeps the versions you already
-                        have.
-                    </small>
+						{t('history.keepDescriptionBefore')} {MAX_CHECKPOINTS} {t('history.keepDescriptionAfter')}
+					</small>
                 </span>
             </label>
-            {state.recoveryError && <p className="i-warning">{state.recoveryError}</p>}
+            {state.recoveryError && (
+                <p className="i-warning">
+                    {errorMessage(state.recoveryError)}
+                </p>
+            )}
             {message && (
                 <p className="i-message" role="status">
                     {message}
@@ -342,17 +376,17 @@ export function VersionHistory({
             )}
             {entries.length ? (
                 <div className="i-browser">
-                    <ul className="i-versions" aria-label="Saved versions">
+                    <ul className="i-versions" aria-label={t('history.savedVersions')}>
                         {newestFirst.map(({ entry, change }, i) => (
                             <li key={entry.id}>
                                 <button
                                     aria-pressed={entry.id === selected}
-                                    title={formatEditing(entry.activeMs)}
+                                    title={formatEditing(entry.activeMs, t)}
                                     onClick={() => setSelected(entry.id)}
                                 >
-                                    <span className="i-when">{formatWhen(entry.at)}</span>
+                                    <span className="i-when">{formatWhen(entry.at, new Date(), t, locale)}</span>
                                     <span className="i-detail">
-                                        {[i === 0 ? 'latest' : '', change]
+                                        {[i === 0 ? t('history.latest') : '', change]
                                             .filter(Boolean)
                                             .join(' · ')}
                                     </span>
@@ -362,16 +396,20 @@ export function VersionHistory({
                     </ul>
                     <div className="i-version">
                         {!version ? (
-                            <p className="i-empty">Pick a version to see it.</p>
+                            <p className="i-empty">{t('history.pickVersion')}</p>
                         ) : 'error' in version ? (
-                            <p className="i-warning">{version.error}</p>
+                            <p className="i-warning">
+                                {version.error === 'gone'
+                                    ? t('history.versionGone')
+                                    : version.details}
+                            </p>
                         ) : (
                             <>
-                                <h3>{version.work.title || 'Untitled'}</h3>
+                                <h3>{version.work.title || t('history.untitled')}</h3>
                                 <p>
-                                    {plural(version.work.parts.length, 'chapter')} ·{' '}
-                                    {plural(version.work.modules.length, 'module')}
-                                    {version.work.author ? ` · by ${version.work.author}` : ''}
+                                    {plural(t, 'history.chaptersCount', version.work.parts.length, locale)}{' · '}
+                                    {plural(t, 'history.modulesCount', version.work.modules.length, locale)}
+                                    {version.work.author ? ` · ${t('history.by')} ${version.work.author}` : ''}
                                 </p>
                                 <div className="i-actions">
                                     <button
@@ -381,13 +419,11 @@ export function VersionHistory({
                                             void run(async () => {
                                                 await controller.restore(selected);
                                                 await controller.flush();
-                                                setMessage(
-                                                    'Restored. Your previous version was saved too, and Undo brings it back.'
-                                                );
+                                                setMessage(t('history.restored'));
                                             })
                                         }
                                     >
-                                        Restore this version
+                                        {t('history.restore')}
                                     </button>
                                     <button
                                         disabled={busy}
@@ -398,11 +434,11 @@ export function VersionHistory({
                                             )
                                         }
                                     >
-                                        Download
+                                        {t('history.download')}
                                     </button>
                                 </div>
                                 <details>
-                                    <summary>Show the saved file</summary>
+                                    <summary>{t('history.showFile')}</summary>
                                     <pre>{version.source}</pre>
                                 </details>
                             </>
@@ -412,8 +448,8 @@ export function VersionHistory({
             ) : (
                 <p className="i-empty">
                     {enabled
-                        ? 'No versions yet.'
-                        : 'Turn on version history to start keeping versions.'}
+                        ? t('history.noVersions')
+                        : t('history.deleteAll')}
                 </p>
             )}
             {entries.length > 0 && (
@@ -424,24 +460,22 @@ export function VersionHistory({
                         onClick={() =>
                             void run(async () => {
                                 const yes = await showConfirm(
-                                    'Delete every saved version of this work? Your current work stays saved.',
-                                    { confirmLabel: 'Delete versions', danger: true }
-                                );
+									t('history.confirmDelete'),
+									{ confirmLabel: t('history.confirmDeleteButton'), danger: true }
+								);
                                 if (!yes) return;
                                 await controller.clearHistory();
                                 setSelected('');
                             })
                         }
                     >
-                        Delete all versions…
+                        {t('history.deleteAllVersions')}
                     </button>
                     <span className="i-hint">
-                        Library backups in the sidebar include version history.
-                    </span>
+						{t('history.libraryHint')}
+					</span>
                 </footer>
             )}
         </dialog>
     );
 }
-
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;

@@ -243,7 +243,7 @@
             max-width: 20em;
 
             &:empty::before {
-                content: 'No errors. Everything is ok!';
+                content: attr(data-empty-label);
                 padding: 1em;
                 text-align: center;
             }

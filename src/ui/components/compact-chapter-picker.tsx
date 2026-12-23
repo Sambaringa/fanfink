@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { Document, ModuleId, Part } from '../../document';
+import { useI18n } from '../../i18n';
 import { TextField } from '../../uikit/text-field';
 import { CompactChoice, CompactPopover, EllipsisIcon } from '../compact-popover';
 import { showAlert } from '../dialogs';
@@ -8,6 +9,7 @@ import { partActions } from './part-actions';
 interface PickerProps {
     document: Document;
     label: string;
+    pluralLabel: string;
     selected: Part;
     onNew(): void;
     onSelect(id: string): void;
@@ -21,6 +23,7 @@ const partName = (label: string, part: Part, index: number) =>
 
 export function CompactChapterPicker(props: PickerProps) {
     const { document, label, selected } = props;
+
     return (
         <CompactPopover
             label={label}
@@ -35,6 +38,7 @@ export function CompactChapterPicker(props: PickerProps) {
 function PickerContents({
     document,
     label,
+    pluralLabel,
     selected,
     onSelect,
     onPartChange,
@@ -42,6 +46,7 @@ function PickerContents({
     removesContent,
     close,
 }: PickerProps & { close(afterClose?: () => void): void }) {
+    const { t } = useI18n();
     const [actionId, setActionId] = useState<string | null>(null);
     const returningTo = useRef<string | null>(null);
     const backButton = useRef<HTMLButtonElement>(null);
@@ -60,8 +65,13 @@ function PickerContents({
 
     if (actionPart) {
         const index = document.parts.indexOf(actionPart);
+
         return (
-            <div className="i-part-action-items" aria-label={label + ' actions'} role="group">
+            <div
+                className="i-part-action-items"
+                aria-label={t('partsList.actions', { number: index + 1 })}
+                role="group"
+            >
                 <button
                     ref={backButton}
                     type="button"
@@ -77,16 +87,19 @@ function PickerContents({
                     >
                         <path d="M16 10H4m5-5-5 5 5 5" />
                     </svg>
-                    Back to {label.toLowerCase()}s
+                    {t('compact.backToParts', { label: pluralLabel })}
                 </button>
+
                 <h3>{partName(label, actionPart, index)}</h3>
+
                 <label>
-                    <span>{label} title</span>
+                    <span>{t('compact.partTitle')}</span>
                     <TextField
                         value={actionPart.title}
                         onChange={(title) => document.updatePart(actionPart.id, { title })}
                     />
                 </label>
+
                 {partActions({
                     document,
                     part: actionPart,
@@ -94,10 +107,10 @@ function PickerContents({
                     label,
                     removesContent,
                     onSelectPart: (id) => {
-                        // Splitting a different chapter must not take the active chapter away.
                         if (actionPart.id === selected.id) onPartChange(id);
                     },
                     onOpenModule,
+                    t,
                 }).map((action) => (
                     <CompactChoice
                         key={action.label}
@@ -105,13 +118,12 @@ function PickerContents({
                         disabled={action.disabled}
                         onClick={() =>
                             close(() => {
-                                // Remember the active chapter ID before a change to the chapter order.
                                 onPartChange(selected.id);
                                 Promise.resolve()
                                     .then(action.run)
                                     .catch((error) =>
                                         showAlert(String(error), {
-                                            title: "Couldn't complete the action",
+                                            title: t('compact.actionError'),
                                         })
                                     );
                             })
@@ -134,6 +146,7 @@ function PickerContents({
                     >
                         {partName(label, part, index)}
                     </CompactChoice>
+
                     <button
                         type="button"
                         ref={(node) => {
@@ -141,13 +154,7 @@ function PickerContents({
                             else rowActions.current.delete(part.id);
                         }}
                         className="compact-choice is-ellipsis"
-                        aria-label={
-                            label +
-                            ' ' +
-                            (index + 1) +
-                            ' actions' +
-                            (part.title ? ': ' + part.title : '')
-                        }
+                        aria-label={t('partsList.actions', { number: index + 1 })}
                         onClick={() => {
                             returningTo.current = part.id;
                             setActionId(part.id);

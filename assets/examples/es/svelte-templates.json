@@ -1,0 +1,5 @@
+{
+  "example.svelteTemplating.title": "Plantillas de Svelte",
+  "example.svelteTemplating.content.hello": "Hola",
+  "example.svelteTemplating.content.world": "¡mundo!"
+}

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Document } from '../../src/document';
 import { MemoryStorage } from '../../src/storage';
 import { showAlert } from '../../src/ui/dialogs';
+import { t } from '../helpers/t';
 
 vi.mock('../../src/ui/eo3', () => ({
     Eo3: ({ document }: { document: Document }) =>
@@ -171,7 +172,9 @@ describe('application save lifecycle', () => {
         });
 
         expect(container.querySelector('input[aria-label="Work title"]')).toBe(editing);
-        expect(container.textContent).toContain('Your edits are in a separate copy.');
+        expect(container.querySelector('.save-error-banner')?.textContent).toContain(
+            t('save.conflict.changed')
+        );
         const copyId = (await storage.listAllDocumentIds()).find((id) => id !== 'work')!;
         expect((await storage.getDocument(copyId))?.title).toBe('Local changes');
         await changeTitle('Keep typing in the copy');

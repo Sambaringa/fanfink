@@ -1,0 +1,49 @@
+{
+  "example.chapterOpening.title": "AO3 · Начало главы и разделители сцен",
+  "example.chapterOpening.group.title": "Начало главы и разделители сцен · повторно используемый рендерер",
+  "example.chapterOpening.group.details": "Сведения",
+  "example.chapterOpening.group.yourText": "Ваш текст",
+
+  "example.chapterOpening.editor.title": "Пишите здесь · Title: / Epigraph: · --- разделитель сцен",
+  "example.chapterOpening.workskin.title": "Workskin · цвета и интервалы",
+  "example.chapterOpening.compose.title": "Сборка · повторное использование компонента",
+  "example.chapterOpening.component.title": "ChapterOpening · макет",
+  "example.chapterOpening.ficText.title": "FicText · общее форматирование и абзацы",
+  "example.chapterOpening.helpers.title": "Вспомогательные функции · общий парсер",
+  "example.chapterOpening.settings.title": "Сведения · начало главы и разделители сцен",
+
+  "example.chapterOpening.help.summary": "Сначала отредактируйте сведения выше, затем пишите здесь. Очистите необязательные поля, чтобы не выводить их.",
+  "example.chapterOpening.help.example.paragraphs": "Оставляйте пустую строку между абзацами.",
+  "example.chapterOpening.help.example.formatting": "Встроенное форматирование; HTML воспринимается как обычный текст.",
+  "example.chapterOpening.help.example.sceneBreak": "Для разделителя сцен оставьте пустые строки до и после трёх дефисов.",
+  "example.chapterOpening.help.example.headers": "Заголовки имеют приоритет над сведениями. Используйте их в начале каждого последующего элемента.",
+
+  "example.chapterOpening.settings.chapter.label": "Обозначение главы",
+  "example.chapterOpening.settings.attribution.label": "Автор эпиграфа",
+  "example.chapterOpening.settings.textSize.label": "Размер текста",
+  "example.chapterOpening.settings.width.label": "Ширина",
+  "example.chapterOpening.settings.typeface.label": "Гарнитура",
+
+  "example.chapterOpening.settings.extras": "Дополнительно",
+  "example.chapterOpening.settings.appearance": "Внешний вид",
+
+  "example.chapterOpening.settings.appearance.original": "Исходный",
+  "example.chapterOpening.settings.appearance.larger": "Крупнее",
+  "example.chapterOpening.settings.appearance.largest": "Самый крупный",
+  "example.chapterOpening.settings.appearance.narrow": "Уже",
+  "example.chapterOpening.settings.appearance.wide": "Шире",
+  "example.chapterOpening.settings.appearance.serif": "С засечками",
+  "example.chapterOpening.settings.appearance.sansSerif": "Без засечек",
+  "example.chapterOpening.settings.appearance.monospace": "Моноширинный",
+
+  "example.chapterOpening.settings.chapter.default": "Глава 01",
+  "example.chapterOpening.settings.one.title": "Пример заголовка",
+  "example.chapterOpening.settings.subtitle.default": "1 января",
+  "example.chapterOpening.settings.subtitle.example": "Съешь ещё этих мягких французских булок да выпей чаю.",
+  "example.chapterOpening.editor.default": "В начале каждой истории есть нечто, что заставляет читателя остановиться и прислушаться. Иногда это едва заметная деталь, иногда — целый мир, ожидающий своего открытия.\n\nПусть слова складываются в предложения, предложения — в абзацы, а абзацы ведут читателя всё дальше, открывая новые подробности и смыслы.\n\n---\n\nВремя шло, и события постепенно принимали иной оборот. То, что прежде казалось простым и понятным, теперь обретало новые очертания, заставляя взглянуть на происходящее иначе.\n\nИ даже когда история подходит к концу, в памяти остаются её образы, голоса и чувства, которые ещё долго не отпускают читателя.",
+  "example.chapterOpening.settings.attribution.default": "Персона А",
+  "example.chapterOpening.settings.title.label": "Заголовок",
+  "example.chapterOpening.settings.subtitle.label": "Подзаголовок",
+  "example.chapterOpening.settings.epigraph.label": "Эпиграф",
+  "example.chapterOpening.group.description": "Оформляет начало главы: заголовок, эпиграф, буквицу и разделитель между сценами."
+}

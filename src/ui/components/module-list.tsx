@@ -19,6 +19,8 @@ import './module-list.css';
 import { TextField } from '../../uikit/text-field';
 import { EditIcon } from './icons';
 import { useSiteTarget } from '../../targets/context';
+import { useI18n } from '../../i18n';
+import { moduleTitle, moduleInstanceDescription } from '../../plugins';
 import { Select } from '../../uikit/select';
 
 type ModuleSelection = {
@@ -66,7 +68,26 @@ function setsEqual(a: Set<string>, b: Set<string>): boolean {
     return true;
 }
 
-export class ModuleList extends PureComponent<ModuleList.Props, ModuleListState> {
+export interface ModuleListProps {
+    document: Document;
+    selected: ModuleId | null;
+    onSelect: (m: ModuleId | null) => void;
+    userData?: Map<ModuleId, UserData>;
+}
+
+export type ModuleListHandle = ModuleListInner;
+
+export const ModuleList = React.forwardRef<ModuleListInner, ModuleListProps>(
+    function ModuleList(props, ref) {
+        const { t } = useI18n();
+        return <ModuleListInner {...props} t={t} ref={ref} />;
+    }
+);
+
+class ModuleListInner extends PureComponent<
+    ModuleListProps & { t: ReturnType<typeof useI18n>['t'] },
+    ModuleListState
+> {
     state = {
         selection: NONE_SELECTION,
         focusedMove: null,
@@ -132,7 +153,7 @@ export class ModuleList extends PureComponent<ModuleList.Props, ModuleListState>
         this.layoutItems();
     }
 
-    componentDidUpdate(prevProps: ModuleList.Props) {
+    componentDidUpdate(prevProps: ModuleListProps) {
         if (this.props.document !== prevProps.document) {
             prevProps.document.removeEventListener('change', this.onDocumentChange);
             this.props.document.addEventListener('change', this.onDocumentChange);
@@ -169,8 +190,8 @@ export class ModuleList extends PureComponent<ModuleList.Props, ModuleListState>
         this.props.onSelect(id);
     };
 
-    handleChange = (m: AnyModule) => {
-        this.props.document.insertModule(m);
+    handleChange = (module: AnyModule) => {
+        this.props.document.insertModule(module);
     };
 
     handleRemove = (id: ModuleId) => {
@@ -383,8 +404,7 @@ export class ModuleList extends PureComponent<ModuleList.Props, ModuleListState>
             }
         }
 
-        // Precompute named input keys for every module in one O(M) pass and preserve Set
-        // identity when unchanged so untouched ModuleItems skip re-rendering.
+        // Собираем именованные входы по целевым модулям за один проход.
         const namedKeysByTarget = new Map<ModuleId, Set<string>>();
         for (const mod of document.modules) {
             for (const [targetId, names] of mod.namedSends) {
@@ -396,25 +416,35 @@ export class ModuleList extends PureComponent<ModuleList.Props, ModuleListState>
                 for (const name of names) set.add(name);
             }
         }
+
         const getNamedInputKeys = (id: ModuleId): Set<string> => {
             const next = namedKeysByTarget.get(id);
             if (!next || !next.size) {
                 this.namedInputKeyCache.delete(id);
                 return EMPTY_NAMED_KEYS;
             }
-            const prev = this.namedInputKeyCache.get(id);
-            if (prev && setsEqual(prev, next)) return prev;
+
+            const previous = this.namedInputKeyCache.get(id);
+            if (previous && setsEqual(previous, next)) return previous;
+
             this.namedInputKeyCache.set(id, next);
             return next;
         };
 
-        // Changes only when module/part labels, order, or topology change — not on text edits.
+        // Ключ меняется при изменении названий, порядка или структуры модулей и частей.
         const targetsKey =
             document.modules
-                .map((m) => `${m.id}\0${m.title}\0${m.plugin.id}\0${m.plugin.description(m.data)}`)
+                .map((module) =>
+                    String(module.id) + '\0' +
+                    String(module.title) + '\0' +
+                    module.plugin.id + '\0' +
+                    module.plugin.description(module.data)
+                )
                 .join('\x01') +
             '\x02' +
-            document.parts.map((p) => `${p.id}\0${p.title}`).join('\x01') +
+            document.parts
+                .map((part) => String(part.id) + '\0' + String(part.title))
+                .join('\x01') +
             '\x02' +
             document.sharedStylesReach().length;
 
@@ -424,7 +454,7 @@ export class ModuleList extends PureComponent<ModuleList.Props, ModuleListState>
         const moduleCount = document.modules.length;
 
         return (
-            <div className="module-list-container" aria-label="Modules">
+            <div className="module-list-container" aria-label={this.props.t('moduleList.ariaLabel')}>
                 <div className="module-list" ref={this.list} role="list">
                     <div style={{ height: this.listHeight }} className="module-list-height" />
                     {document.modules.map((module, i) => {
@@ -432,6 +462,7 @@ export class ModuleList extends PureComponent<ModuleList.Props, ModuleListState>
                         const offsetTop = itemState.offsetTop;
                         const offsetLoc = itemState.position.value - offsetTop;
                         const translateY = Math.abs(offsetLoc) > 0.5 ? offsetLoc : 0;
+
                         return (
                             <ModuleItem
                                 key={module.id}
@@ -455,6 +486,7 @@ export class ModuleList extends PureComponent<ModuleList.Props, ModuleListState>
                                 isDraggingAny={isDraggingAny}
                                 onRemove={this.handleRemove}
                                 userData={this.props.userData?.get(module.id)}
+                                t={this.props.t}
                             />
                         );
                     })}
@@ -473,15 +505,6 @@ export class ModuleList extends PureComponent<ModuleList.Props, ModuleListState>
     }
 }
 
-namespace ModuleList {
-    export interface Props {
-        document: Document;
-        selected: ModuleId | null;
-        onSelect: (m: ModuleId | null) => void;
-        userData?: Map<ModuleId, UserData>;
-    }
-}
-
 function AddModule({
     onAdd,
     onAddGroup,
@@ -489,12 +512,17 @@ function AddModule({
     onAdd: (m: AnyModule) => void;
     onAddGroup: (file: GroupFile) => Promise<void>;
 }) {
+    const { t } = useI18n();
     const [open, setOpen] = useState(false);
     const button = useRef<HTMLElement>();
 
     return (
         <div className="add-module">
-            <button ref={button as any} onClick={() => setOpen(true)} aria-label="add module" />
+            <button
+                ref={button as any}
+                onClick={() => setOpen(true)}
+                aria-label={t('moduleList.add')}
+            />
             <ModulePicker
                 anchor={button.current}
                 open={open}
@@ -549,6 +577,7 @@ class ModuleItem extends PureComponent<ModuleItem.Props> {
 
     onMoveKeyDown = (e: React.KeyboardEvent) => {
         const { module, index, onMove } = this.props;
+
         if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
             e.preventDefault();
             onMove(module, index, 'delta', -1);
@@ -559,21 +588,21 @@ class ModuleItem extends PureComponent<ModuleItem.Props> {
     };
 
     onEditorChange = (data: JsonValue) => {
-        const mod = this.props.module.shallowClone();
-        mod.data = data;
-        this.props.onChange(mod);
+        const module = this.props.module.shallowClone();
+        module.data = data;
+        this.props.onChange(module);
     };
 
     onSendsChange = (sends: ModuleId[]) => {
-        const newModule = this.props.module.shallowClone();
-        newModule.sends = sends;
-        this.props.onChange(newModule);
+        const module = this.props.module.shallowClone();
+        module.sends = sends;
+        this.props.onChange(module);
     };
 
     onNamedSendsChange = (namedSends: NamedSends) => {
-        const newModule = this.props.module.shallowClone();
-        newModule.namedSends = namedSends;
-        this.props.onChange(newModule);
+        const module = this.props.module.shallowClone();
+        module.namedSends = namedSends;
+        this.props.onChange(module);
     };
 
     render() {
@@ -593,6 +622,7 @@ class ModuleItem extends PureComponent<ModuleItem.Props> {
             isBeingDragged,
             isDraggingAny,
             userData,
+            t,
         } = this.props;
         const Editor = module.plugin.component as React.FunctionComponent<
             ModulePluginProps<JsonValue>
@@ -605,7 +635,7 @@ class ModuleItem extends PureComponent<ModuleItem.Props> {
         if (isBeingDragged) className += ' is-being-dragged';
         if (this.state.collapsed || isDraggingAny) className += ' is-collapsed';
 
-        const transform = translateY ? `translateY(${translateY}px)` : '';
+        const transform = translateY ? 'translateY(' + translateY + 'px)' : '';
 
         return (
             <div
@@ -618,12 +648,12 @@ class ModuleItem extends PureComponent<ModuleItem.Props> {
                 style={{ top: offsetTop, transform }}
                 ref={this.node}
             >
-                <div className="i-header" ref={this.header} role="group" aria-label="header">
+                <div className="i-header" ref={this.header} role="group" aria-label={t('moduleList.header')}>
                     <div className="i-title">
                         <button
                             className="i-remove"
                             onClick={this.onRemoveClick}
-                            aria-label="remove this module"
+                            aria-label={t('moduleList.remove')}
                         />
                         <span className="i-label" id={this.labelNodeId}>
                             <span className="i-index">{index + 1}</span>
@@ -638,14 +668,12 @@ class ModuleItem extends PureComponent<ModuleItem.Props> {
                         <button
                             className="i-drag-button"
                             ref={this.moveButton}
-                            aria-label="move this module"
+                            aria-label={t('moduleList.move')}
                             role="slider"
                             aria-valuemin={1}
                             aria-valuenow={index + 1}
                             aria-valuemax={moduleCount}
-                            aria-valuetext={`${index + 1}${
-                                [null, 'st', 'nd', 'rd'][(index + 1) % 10] || 'th'
-                            }`}
+                            aria-valuetext={t('moduleList.position', { position: index + 1 })}
                             onFocus={() => onMove(module, index, 'focus', null)}
                             onBlur={() => onMove(module, index, 'blur', null)}
                             onKeyDown={this.onMoveKeyDown}
@@ -675,7 +703,7 @@ class ModuleItem extends PureComponent<ModuleItem.Props> {
                             className="i-collapse-button"
                             aria-expanded={!this.state.collapsed}
                             aria-controls={this.nodeId}
-                            aria-label="show contents"
+                            aria-label={t('moduleList.showContents')}
                             onClick={() => this.setState({ collapsed: !this.state.collapsed })}
                         >
                             {this.state.collapsed ? '▶' : '▼'}
@@ -692,7 +720,11 @@ class ModuleItem extends PureComponent<ModuleItem.Props> {
                         userData={userData || EMPTY_USER_DATA}
                     />
                 </div>
-                <div className="i-footer" role="group" aria-label="Connections">
+                <div
+                    className="i-footer"
+                    role="group"
+                    aria-label={t('moduleList.connections')}
+                >
                     <ModuleSends
                         document={document}
                         sends={module.sends}
@@ -718,7 +750,7 @@ namespace ModuleItem {
         module: AnyModule;
         namedInputKeys: Set<string>;
         onSelect: (id: ModuleId) => void;
-        onChange: (m: AnyModule) => void;
+        onChange: (module: AnyModule) => void;
         onMove: (module: AnyModule, index: number, action: string, data: any) => void;
         offsetTop: number;
         translateY: number;
@@ -730,6 +762,7 @@ namespace ModuleItem {
         isSendingToSelected: boolean;
         isReceivingSelected: boolean;
         userData?: UserData;
+        t: ReturnType<typeof useI18n>['t'];
     }
 }
 
@@ -743,8 +776,16 @@ function ModuleTitle({
     onChange: (m: AnyModule) => void;
 }) {
     const [editing, setEditing] = useState(false);
-    const partLabel = useSiteTarget().plugin?.partLabel ?? 'Part';
-    const description = moduleDescription(document, module, partLabel);
+    const { t } = useI18n();
+    const partLabel = useSiteTarget().plugin?.partLabel ?? t('moduleList.partLabel');
+
+    const description = moduleDescription(document, module, partLabel, t);
+
+    const displayTitle =
+        moduleInstanceDescription(module.plugin.id, module.data, t) ??
+        (module.id === document.sharedStylesModuleId || module.plugin.id === 'source.text'
+            ? description
+            : moduleTitle(module.plugin.id, t));
 
     const textField = useRef<TextField>(null);
     useEffect(() => {
@@ -759,7 +800,7 @@ function ModuleTitle({
             <TextField
                 ref={textField}
                 className="i-title is-editing"
-                placeholder={description}
+                placeholder={displayTitle}
                 value={module.title}
                 onChange={(title) => {
                     const m = module.shallowClone();
@@ -786,7 +827,7 @@ function ModuleTitle({
             <div className="i-title has-custom is-static">
                 <div className="i-display-title" onClick={() => setEditing(true)}>
                     {module.title}
-                    <button className="i-edit-icon" aria-label="edit name">
+                    <button className="i-edit-icon" aria-label={t('moduleList.editName')}>
                         <EditIcon />
                     </button>
                 </div>
@@ -798,8 +839,8 @@ function ModuleTitle({
     return (
         <div className="i-title is-static">
             <div className="i-display-title" onClick={() => setEditing(true)}>
-                {description}
-                <button className="i-edit-icon" aria-label="edit name">
+                {displayTitle}
+                <button className="i-edit-icon" aria-label={t('moduleList.editName')}>
                     <EditIcon />
                 </button>
             </div>
@@ -808,7 +849,12 @@ function ModuleTitle({
 }
 
 function ModuleSends({ document, sends, onChange }: ModuleSends.Props) {
-    const partLabel = useSiteTarget().plugin?.partLabel ?? 'Part';
+    const { t } = useI18n();
+    const target = useSiteTarget();
+    const partLabel = target.plugin?.partLabel ?? t('moduleList.partLabel');
+    const displayPartLabel = target.plugin?.partLabelKey
+        ? t(target.plugin.partLabelKey)
+        : partLabel;
     const makeModuleSelect = (
         key: string,
         value: ModuleId | null,
@@ -822,7 +868,7 @@ function ModuleSends({ document, sends, onChange }: ModuleSends.Props) {
                 value={value || ''}
                 onChange={(e) => onChange((e.target as HTMLSelectElement).value)}
             >
-                <option value="" aria-label="nothing">
+                <option value="" aria-label={t('moduleList.noTarget')}>
                     —
                 </option>
                 {document.modules
@@ -830,7 +876,7 @@ function ModuleSends({ document, sends, onChange }: ModuleSends.Props) {
                         if (!mod.plugin.acceptsInputs) return null;
 
                         const label = `${i + 1}. ${
-                            mod.title || moduleDescription(document, mod, partLabel)
+                            mod.title || moduleDescription(document, mod, partLabel, t)
                         }`;
                         return (
                             <option key={i} value={mod.id}>
@@ -842,8 +888,8 @@ function ModuleSends({ document, sends, onChange }: ModuleSends.Props) {
                 {document.parts.map((part, i) => (
                     <option key={part.id} value={part.outputId}>
                         {document.parts.length > 1
-                            ? `${partLabel} ${i + 1}${part.title ? `: ${part.title}` : ''}`
-                            : 'output'}
+                            ? `${displayPartLabel} ${i + 1}${part.title ? `: ${part.title}` : ''}`
+                            : t('moduleList.output')}
                     </option>
                 ))}
             </Select>
@@ -852,7 +898,7 @@ function ModuleSends({ document, sends, onChange }: ModuleSends.Props) {
 
     return (
         <div className="i-sends">
-            <div className="i-label">Send to</div>
+            <div className="i-label">{t('moduleList.sendTo')}</div>
             <ul className="i-list">
                 {sends.map((target, i) => (
                     <li key={i} className="i-send-target">
@@ -885,7 +931,8 @@ namespace ModuleSends {
 }
 
 function ModuleNamedSends({ document, namedSends, onChange }: ModuleNamedSends.Props) {
-    const partLabel = useSiteTarget().plugin?.partLabel ?? 'Part';
+    const { t } = useI18n();
+    const partLabel = useSiteTarget().plugin?.partLabel ?? t('moduleList.partLabel');
     const makeModuleSelect = (
         key: string,
         value: ModuleId | null,
@@ -899,7 +946,7 @@ function ModuleNamedSends({ document, namedSends, onChange }: ModuleNamedSends.P
                 value={value || ''}
                 onChange={(e) => onChange((e.target as HTMLSelectElement).value)}
             >
-                <option value="" aria-label="nothing">
+                <option value="" aria-label={t('moduleList.noTarget')}>
                     —
                 </option>
                 {document.modules
@@ -907,7 +954,7 @@ function ModuleNamedSends({ document, namedSends, onChange }: ModuleNamedSends.P
                         if (!mod.plugin.acceptsNamedInputs) return null;
 
                         const label = `${i + 1}. ${
-                            mod.title || moduleDescription(document, mod, partLabel)
+                            mod.title || moduleDescription(document, mod, partLabel, t)
                         }`;
                         return (
                             <option key={i} value={mod.id}>
@@ -923,7 +970,7 @@ function ModuleNamedSends({ document, namedSends, onChange }: ModuleNamedSends.P
     // FIXME: this is super hacky and bad
     return (
         <div className={'i-sends is-named-sends' + (namedSends.size ? ' has-sends' : '')}>
-            <div className="i-label">Provide to</div>
+            <div className="i-label">{t('moduleList.provideTo')}</div>
             <ul className="i-list">
                 {[...namedSends.keys()].map((target, i) => (
                     <li key={i} className="i-send-target">
@@ -936,7 +983,7 @@ function ModuleNamedSends({ document, namedSends, onChange }: ModuleNamedSends.P
                             newSends.delete(target);
                             onChange(newSends);
                         })}
-                        {' as '}
+                        {' '}{t('moduleList.as')}{' '}
                         <TextField
                             narrow
                             value={[...namedSends.get(target)!][0]}

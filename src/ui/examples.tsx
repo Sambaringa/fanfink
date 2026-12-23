@@ -3,9 +3,10 @@ import { Document } from '../document';
 import { Button } from '../uikit/button';
 import { getExampleDocument } from '../storage';
 import './examples.css';
+import { useI18n } from '../i18n';
 
 interface ExamplesProps {
-    onLoad: (doc: Document) => void;
+    onLoad: (doc: Document, id: string) => void;
 }
 
 interface ExampleDef {
@@ -14,6 +15,7 @@ interface ExampleDef {
 }
 
 export function ExamplesMenu({ onLoad }: ExamplesProps) {
+    const { t, locale } = useI18n();
     const [loading, setLoading] = useState(false);
     const [loadingExample, setLoadingExample] = useState(false);
     const [error, setError] = useState<any>(null);
@@ -44,12 +46,12 @@ export function ExamplesMenu({ onLoad }: ExamplesProps) {
 
     const loadExample = (id: string) => {
         setLoadingExample(true);
-        return getExampleDocument(id)
+        return getExampleDocument(id, locale)
             .then((doc) => {
-                onLoad(doc);
+                onLoad(doc, id);
             })
             .catch((err) => {
-                throw new Error(`Error loading example: ${err?.message || err}`);
+                throw new Error(t('examples.errorLoading', { error: err?.message || err }));
             })
             .finally(() => {
                 setLoadingExample(false);
@@ -58,17 +60,17 @@ export function ExamplesMenu({ onLoad }: ExamplesProps) {
 
     let contents;
     if (loading) {
-        contents = <div className="i-loading">Loading…</div>;
+        contents = <div className="i-loading">{t('examples.loading')}</div>;
     } else if (error) {
         contents = (
             <div className="i-error">
                 <div className="i-error-text">
-                    Could not load examples
+                    {t('examples.error')}
                     <br />
                     {error.toString()}
                 </div>
                 <div className="i-retry-container">
-                    <button onClick={() => load()}>try again</button>
+                    <button onClick={() => load()}>{t('examples.retry')}</button>
                 </div>
             </div>
         );
@@ -76,34 +78,46 @@ export function ExamplesMenu({ onLoad }: ExamplesProps) {
         contents = (
             <ul className={'i-items' + (loadingExample ? ' is-loading-example' : '')}>
                 {Object.entries(items).map(([id, item]) => (
-                    <ExampleItem key={id} item={item} onLoad={() => loadExample(id)} />
+                    <ExampleItem key={id} id={id} item={item} onLoad={() => loadExample(id)} />
                 ))}
             </ul>
         );
     }
 
     return (
-        <div className="examples-menu" role="group" aria-label="Examples and Templates">
+        <div className="examples-menu" role="group" aria-label={t('examples.title')}>
             <div className="i-header">
-                <h2 className="i-title">Examples and Templates</h2>
-                <p className="i-description">see how you can do things!</p>
+                <h2 className="i-title">{t('examples.title')}</h2>
+                <p className="i-description">{t('examples.description')}</p>
             </div>
             {contents}
         </div>
     );
 }
 
-function ExampleItem({ item, onLoad }: { item: ExampleDef; onLoad: () => Promise<void> }) {
+function ExampleItem({
+    id,
+    onLoad,
+}: {
+    id: string;
+    item: ExampleDef;
+    onLoad: () => Promise<void>;
+}) {
+    const { t } = useI18n();
     return (
         <li className="i-example-item">
-            <div className="i-inner" role="group" aria-label={item.title}>
+            <div
+                className="i-inner"
+                role="group"
+                aria-label={t(`examples.items.${id}.title`)}
+            >
                 <div className="i-details">
-                    <div className="i-title">{item.title}</div>
-                    <div className="i-description">{item.description}</div>
+                    <div className="i-title">{t(`examples.items.${id}.title`)}</div>
+                    <div className="i-description">{t(`examples.items.${id}.description`)}</div>
                 </div>
                 <div className="i-actions">
                     <Button className="i-load-button" run={onLoad}>
-                        open
+                        {t('examples.open')}
                     </Button>
                 </div>
             </div>

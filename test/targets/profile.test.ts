@@ -1,3 +1,4 @@
+import { t } from '../helpers/t';
 import { describe, expect, it } from 'vitest';
 import { createProfileTarget } from '../../src/targets/profile/target';
 import { newProfile, parseProfile, TargetProfile } from '../../src/targets/profile/types';
@@ -46,12 +47,12 @@ describe('profile editor fields', () => {
             removeContents: [],
             whitespaceElements: ['div'],
         };
-        expect(fromDraft(toDraft(profile))).toEqual(profile);
+        expect(fromDraft(toDraft(profile), t)).toEqual(profile);
     });
 
     it('keeps omitted advanced settings omitted', () => {
         const profile = newProfile('ordinary');
-        expect(fromDraft(toDraft(profile))).toEqual(profile);
+        expect(fromDraft(toDraft(profile), t)).toEqual(profile);
     });
 });
 

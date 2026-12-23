@@ -1,0 +1,56 @@
+
+{
+  "example.transcript.title": "AO3 · Transkript einer Aufnahme",
+  "example.transcript.group.title": "Transkript einer Aufnahme · wiederverwendbarer Renderer",
+
+  "example.transcript.module.write.title": "Hier schreiben · [00:18] NAME: Text · ! Regieanweisung",
+  "example.transcript.module.workskin.title": "Workskin · Farben und Abstände",
+  "example.transcript.module.compose.title": "Zusammenstellen · Komponente hier wiederverwenden",
+  "example.transcript.module.transcript.title": "Transkript · Layout",
+  "example.transcript.module.ficText.title": "FicText · gemeinsame Hervorhebungen und Absätze",
+  "example.transcript.module.writing.title": "Schreibhilfen · gemeinsamer Parser",
+  "example.transcript.module.settings.title": "Details · Transkript einer Aufnahme",
+
+  "example.transcript.help.summary": "Bearbeite die Details oben und schreibe anschließend hier deinen Text. Leere optionale Felder aus, um sie wegzulassen.",
+  "example.transcript.help.example.speaker": "Ein Sprecherbeitrag. Zeitangaben können weggelassen oder nach dem Namen eingefügt werden.",
+  "example.transcript.help.example.continuation": "Setze den Beitrag des vorherigen Sprechers fort.",
+  "example.transcript.help.example.direction": "Eine Regieanweisung in einer eigenen Zeile.",
+  "example.transcript.help.example.formatting": "Formatierung innerhalb einer Zeile; HTML wird als Text behandelt.",
+  "example.transcript.help.example.headers": "Kopfzeilen überschreiben die Details. Verwende sie am Anfang jedes folgenden Elements.",
+
+  "example.transcript.content.start": "[Aufnahme beginnt]",
+  "example.transcript.content.nameA": "Person A",
+  "example.transcript.content.nameB": "Person B",
+  "example.transcript.content.line1": "Danke, dass du gekommen bist. Ich wollte mit dir über die Pläne für morgen sprechen.",
+  "example.transcript.content.line2": "Natürlich. Ich habe meine Notizen dabei, also können wir alles durchgehen.",
+  "example.transcript.content.pause": "[Pause · 00:34–00:42]",
+  "example.transcript.content.line3": "Dann beginnen wir mit dem ersten Punkt auf der Liste.",
+  "example.transcript.content.end": "[Aufnahme endet · 01:12]",
+
+  "example.transcript.component.defaultRecording": "Transkript",
+  "example.transcript.component.speakers": "Sprecher",
+  "example.transcript.component.reactions": "Reaktionen:",
+  "example.transcript.component.readFootnote": "Fußnote lesen",
+
+  "example.transcript.settings.recording.label": "Bezeichnung der Aufnahme",
+  "example.transcript.settings.recording.default": "Aufnahme 001 / Transkript",
+  "example.transcript.settings.extras": "Zusatzangaben",
+  "example.transcript.settings.title.default": "Besprechungsnotizen",
+  "example.transcript.settings.date.default": "01. Januar · 00:00–01:12",
+  "example.transcript.settings.appearance": "Darstellung",
+  "example.transcript.settings.size.label": "Schriftgröße",
+  "example.transcript.settings.width.label": "Breite",
+  "example.transcript.settings.font.label": "Schriftart",
+
+  "example.transcript.settings.option.title": "Titel",
+  "example.transcript.settings.option.date": "Datum",
+  "example.transcript.settings.option.original": "Originalgröße",
+  "example.transcript.settings.option.larger": "Größer",
+  "example.transcript.settings.option.largest": "Am größten",
+  "example.transcript.settings.option.narrow": "Schmal",
+  "example.transcript.settings.option.wide": "Breit",
+  "example.transcript.settings.option.serif": "Serifenschrift",
+  "example.transcript.settings.option.sansSerif": "Serifenlose Schrift",
+  "example.transcript.settings.option.monospace": "Monospace",
+    "example.transcript.group.description": "Verwandelt ein Interview, eine Sprachnachricht oder eine gefundene Aufnahme in ein gut lesbares Transkript mit Zeitstempeln und Regieanweisungen."
+}

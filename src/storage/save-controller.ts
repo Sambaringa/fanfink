@@ -55,6 +55,7 @@ export class SaveController {
             onState(state: SaveState): void;
             onSaved?(): void;
             onCopy?(previousId: string, copyId: string): void;
+            t(key: string, values?: Record<string, string | number>): string;
         }
     ) {
         this.state = {
@@ -149,7 +150,7 @@ export class SaveController {
                 } catch (error) {
                     this.publish({
                         status: 'error',
-                        error: `Couldn’t save this work: ${String(error)}`,
+                        error: `${this.options.t('save.error')} ${String(error)}`,
                     });
                     throw error;
                 }
@@ -201,7 +202,7 @@ export class SaveController {
                 if (due || boundary) this.clock.pendingMs -= elapsed;
                 this.publish({ recovery, recoveryError: null });
             } catch (error) {
-                this.publish({ recoveryError: `Couldn’t save checkpoints: ${String(error)}` });
+                this.publish({ recoveryError: `${this.options.t('save.checkpointError')} ${String(error)}` });
                 throw error;
             }
         }).finally(() => {
@@ -212,7 +213,7 @@ export class SaveController {
     setEnabled = (enabled: boolean): Promise<void> =>
         this.ordered(async () => {
             await this.ready;
-            if (this.cancelled) throw new Error('This work was deleted.');
+            if (this.cancelled) throw new Error(this.options.t('save.workDeleted'));
             const source = serialize(this.document);
             const recovery = await this.storage.updateRecovery(
                 this.id,
@@ -233,7 +234,7 @@ export class SaveController {
 
     restore = (checkpointId: string): Promise<void> =>
         this.ordered(async () => {
-            if (this.cancelled) throw new Error('This work was deleted.');
+            if (this.cancelled) throw new Error(this.options.t('save.workDeleted'));
             const recovery = await this.storage.getRecovery(this.id);
             const source = checkpointSource(recovery, checkpointId);
             const restored = deserialize(source);
@@ -257,7 +258,7 @@ export class SaveController {
 
     clearHistory = (): Promise<void> =>
         this.ordered(async () => {
-            if (this.cancelled) throw new Error('This work was deleted.');
+            if (this.cancelled) throw new Error(this.options.t('save.workDeleted'));
             const source = serialize(this.document);
             const recovery = await this.storage.updateRecovery(
                 this.id,

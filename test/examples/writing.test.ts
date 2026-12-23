@@ -1,14 +1,10 @@
-import fs from 'node:fs';
-import { parse } from '@ltd/j-toml';
-import { describe, expect, it } from 'vitest';
+﻿import { describe, expect, it } from 'vitest';
+import { parseWorkskinExample } from '../helpers/workskins';
 import { renderWorkskinDocument } from '../../scripts/render-workskin-document.mjs';
 import { renderAo3Content } from '../../src/targets/ao3/render';
 
 async function render(id: string, text: string, compose?: string) {
-    const doc = parse(fs.readFileSync(`assets/examples/ao3-${id}.toml`, 'utf8'), {
-        joiner: '\n',
-        bigint: false,
-    }) as any;
+    const doc = parseWorkskinExample(`ao3-${id}.toml`);
     doc.modules[0].data.contents = text;
     // Test the text on its own, without the example's details form.
     doc.modules[6].data.values = {};
@@ -59,10 +55,7 @@ describe('plain-text writing through reusable Svelte components', () => {
         expect(root.textContent).toContain('**unfinished');
     });
     it('reuses one renderer for independently named drafts', async () => {
-        const doc = parse(fs.readFileSync('assets/examples/ao3-text-messages.toml', 'utf8'), {
-            joiner: '\n',
-            bigint: false,
-        }) as any;
+        const doc = parseWorkskinExample('ao3-text-messages.toml');
         doc.modules[0].data.contents = 'Ada: first';
         doc.modules.push({
             plugin: 'source.text',

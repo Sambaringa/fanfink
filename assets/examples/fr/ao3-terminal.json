@@ -1,0 +1,48 @@
+{
+  "example.terminalLog.title": "AO3 · Journal du terminal",
+  "example.terminalLog.group.title": "Journal du terminal · moteur de rendu réutilisable",
+
+  "example.terminalLog.group.details": "Détails",
+  "example.terminalLog.group.yourText": "Votre texte",
+
+  "example.terminalLog.module.write.title": "Écrivez ici · $ commande · [heure] INFO / WARN / ERROR",
+  "example.terminalLog.module.workskin.title": "Work Skin · couleurs et espacements",
+  "example.terminalLog.module.compose.title": "Composition · réutiliser le composant ici",
+  "example.terminalLog.module.terminal.title": "Terminal · mise en page",
+  "example.terminalLog.module.ficText.title": "FicText · mise en forme et paragraphes partagés",
+  "example.terminalLog.module.writing.title": "Outils de rédaction · analyseur partagé",
+  "example.terminalLog.module.settings.title": "Détails · journal du terminal",
+
+  "example.terminalLog.help.summary": "Modifiez les détails ci-dessus, puis rédigez votre texte ici. Effacez les champs facultatifs pour ne pas les inclure.",
+  "example.terminalLog.help.example.command": "Une invite de commande affichée à titre d'exemple ; aucune commande n'est exécutée.",
+  "example.terminalLog.help.example.warning": "Les niveaux WARN et ERROR mettent en évidence les lignes d'avertissement et d'erreur.",
+  "example.terminalLog.help.example.lines": "Les retours à la ligne et les lignes vides sont conservés. Les marqueurs de mise en forme restent du texte brut.",
+  "example.terminalLog.help.example.headers": "Les en-têtes ont priorité sur les détails. Utilisez-les au début de chaque élément suivant.",
+
+  "example.terminalLog.content.filename": "notes.txt",
+  "example.terminalLog.content.intro": "System check completed. All services are running.",
+  "example.terminalLog.content.logfile": "system.log",
+  "example.terminalLog.content.line1": "Background services started successfully.",
+  "example.terminalLog.content.line2": "Checking available storage and memory.",
+  "example.terminalLog.content.warning": "Connection is unstable. Retrying...",
+
+  "example.terminalLog.component.defaultTitle": "Terminal / Session 001",
+  "example.terminalLog.component.readFootnote": "Lire la note de bas de page",
+
+  "example.terminalLog.settings.title.label": "Titre de la fenêtre",
+  "example.terminalLog.settings.title.default": "Terminal / Session 001",
+  "example.terminalLog.settings.size.label": "Taille du texte",
+  "example.terminalLog.settings.width.label": "Largeur",
+  "example.terminalLog.settings.font.label": "Police de caractères",
+  "example.terminalLog.settings.appearance": "Apparence",
+
+  "example.terminalLog.settings.option.original": "Taille d'origine",
+  "example.terminalLog.settings.option.larger": "Plus grand",
+  "example.terminalLog.settings.option.largest": "Le plus grand",
+  "example.terminalLog.settings.option.narrow": "Étroit",
+  "example.terminalLog.settings.option.wide": "Large",
+  "example.terminalLog.settings.option.serif": "Avec empattements",
+  "example.terminalLog.settings.option.sansSerif": "Sans empattements",
+  "example.terminalLog.settings.option.monospace": "À chasse fixe",
+    "example.terminalLog.group.description": "Met en forme des journaux informatiques et des fichiers récupérés avec des invites de commande, des horodatages et des niveaux d’alerte."
+}

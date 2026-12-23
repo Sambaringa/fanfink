@@ -1,0 +1,50 @@
+
+{
+  "example.chapterOpening.title": "AO3 · Kapitelanfang und Szenenwechsel",
+  "example.chapterOpening.group.title": "Kapitelanfang und Szenenwechsel · wiederverwendbarer Renderer",
+  "example.chapterOpening.group.details": "Details",
+  "example.chapterOpening.group.yourText": "Dein Text",
+
+  "example.chapterOpening.editor.title": "Hier schreiben · Titel: / Epigraph: · --- Szenenwechsel",
+  "example.chapterOpening.workskin.title": "Workskin · Farben und Abstände",
+  "example.chapterOpening.compose.title": "Zusammenstellen · Komponente hier wiederverwenden",
+  "example.chapterOpening.component.title": "ChapterOpening · Layout",
+  "example.chapterOpening.ficText.title": "FicText · gemeinsame Hervorhebungen und Absätze",
+  "example.chapterOpening.helpers.title": "Schreibhilfen · gemeinsamer Parser",
+  "example.chapterOpening.settings.title": "Details · Kapitelanfang und Szenenwechsel",
+
+  "example.chapterOpening.help.summary": "Bearbeite die Details oben und schreibe anschließend hier deinen Text. Leere optionale Felder aus, um sie wegzulassen.",
+  "example.chapterOpening.help.example.paragraphs": "Lasse zwischen den Absätzen eine Leerzeile.",
+  "example.chapterOpening.help.example.formatting": "Formatierung innerhalb einer Zeile; HTML wird als Text behandelt.",
+  "example.chapterOpening.help.example.sceneBreak": "Ein Szenenwechsel benötigt Leerzeilen vor und nach den drei Bindestrichen.",
+  "example.chapterOpening.help.example.headers": "Kopfzeilen überschreiben die Details. Verwende sie am Anfang jedes folgenden Elements.",
+
+  "example.chapterOpening.settings.chapter.label": "Kapitelbezeichnung",
+  "example.chapterOpening.settings.attribution.label": "Epigraph-Urheber",
+  "example.chapterOpening.settings.textSize.label": "Schriftgröße",
+  "example.chapterOpening.settings.width.label": "Breite",
+  "example.chapterOpening.settings.typeface.label": "Schriftart",
+
+  "example.chapterOpening.settings.extras": "Zusatzangaben",
+  "example.chapterOpening.settings.appearance": "Darstellung",
+
+  "example.chapterOpening.settings.appearance.original": "Originalgröße",
+  "example.chapterOpening.settings.appearance.larger": "Größer",
+  "example.chapterOpening.settings.appearance.largest": "Am größten",
+  "example.chapterOpening.settings.appearance.narrow": "Schmal",
+  "example.chapterOpening.settings.appearance.wide": "Breit",
+  "example.chapterOpening.settings.appearance.serif": "Serifenschrift",
+  "example.chapterOpening.settings.appearance.sansSerif": "Serifenlose Schrift",
+  "example.chapterOpening.settings.appearance.monospace": "Monospace",
+
+  "example.chapterOpening.settings.chapter.default": "Kapitel 01",
+  "example.chapterOpening.settings.one.title": "Lorem ipsum",
+  "example.chapterOpening.settings.subtitle.default": "01. Januar",
+  "example.chapterOpening.settings.subtitle.example": "Lorem ipsum dolor sit amet, consectetur adipiscing elit.",
+  "example.chapterOpening.editor.default": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.\n\nUt enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.\n\n---\n\nDuis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.\n\nExcepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.",
+  "example.chapterOpening.settings.attribution.default": "Person A",
+  "example.chapterOpening.settings.title.label": "Titel",
+  "example.chapterOpening.settings.subtitle.label": "Untertitel",
+  "example.chapterOpening.settings.epigraph.label": "Epigraph",
+    "example.chapterOpening.group.description": "Gestaltet den Kapitelanfang mit Überschrift, Epigraph, Initiale und Szenentrenner."
+}

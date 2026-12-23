@@ -1,0 +1,14 @@
+{
+  "example.cssAnimations.title": "Animaciones CSS",
+  "example.cssAnimations.content.title": "Animaciones CSS disponibles en Cohost",
+  "example.cssAnimations.content.intro": "Aunque no puedes definir tus propios `@keyframes` mediante CSS en línea en Cohost, sí puedes utilizar animaciones que ya estén definidas en otra parte de la página. Úsalas con criterio…",
+  "example.cssAnimations.content.alwaysAvailable": "Siempre disponibles",
+  "example.cssAnimations.content.affectsLayout": "afecta a la disposición",
+  "example.cssAnimations.content.rotated": "girado",
+  "example.cssAnimations.content.reducedMotionDisabled": "Disponible solo cuando el movimiento reducido está desactivado",
+  "example.cssAnimations.content.reducedMotionCurrently": "El movimiento reducido está actualmente:",
+  "example.cssAnimations.content.disabled": "desactivado",
+  "example.cssAnimations.content.enabled": "activado",
+  "example.cssAnimations.content.alsoSpin": "también girar",
+  "example.cssAnimations.content.spinVersatile": "`spin` es una animación muy versátil"
+}

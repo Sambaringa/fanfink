@@ -1,4 +1,4 @@
-import { createElement, createRef } from 'react';
+﻿import { createElement, createRef } from 'react';
 import { createPortal } from 'react-dom';
 import { createRoot, Root } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
@@ -923,7 +923,7 @@ describe('in-preview inline WYSIWYG and collapsible panel', () => {
 
             // Clicking the panel toggle button notifies parent
             const panelBtn = container.querySelector<HTMLButtonElement>(
-                'button[aria-label="Open Sections"]'
+                '.eo3-side-rail button[aria-pressed]'
             );
             expect(panelBtn).not.toBeNull();
             act(() => {
@@ -1065,7 +1065,7 @@ describe('in-preview inline WYSIWYG and collapsible panel', () => {
             expect(liveStyle!.textContent).not.toMatch(/#workskin[^,{]*#workskin/);
 
             // Adding a `#workskin`-prefixed AO3 block also scopes cleanly inside `#workskin`
-            const ao3MsgFile = EXAMPLE_GROUPS.find((g) => g.title === 'Text messages')!;
+            const ao3MsgFile = EXAMPLE_GROUPS.find((g) => g.title.startsWith('Text messages'))!;
             const ao3Inst = await instantiateGroupFile(ao3MsgFile);
             act(() => {
                 const lin = doc.linear;

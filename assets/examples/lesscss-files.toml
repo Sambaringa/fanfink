@@ -1,11 +1,11 @@
 version = 1
-title = 'LessCSS Variables'
+title = '{{t:example.lesscssVariables.title}}'
 
 [[modules]]
 plugin = 'source.text'
 data.contents = '''
 <div class="a-thing">
-  check it out →
+  {{t:example.lesscssVariables.content.checkItOut}} →
 </div>'''
 data.language = 'html'
 sends = [3]

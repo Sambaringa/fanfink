@@ -1,0 +1,48 @@
+{
+  "example.terminalLog.title": "AO3 · Журнал терминала",
+  "example.terminalLog.group.title": "Журнал терминала · повторное использование компонента",
+
+  "example.terminalLog.group.details": "Настройки",
+  "example.terminalLog.group.yourText": "Ваш текст",
+
+  "example.terminalLog.module.write.title": "Ваш текст · $ команда · [время] INFO / WARN / ERROR",
+  "example.terminalLog.module.workskin.title": "Workskin · цвета и отступы",
+  "example.terminalLog.module.compose.title": "Сборка · повторное использование компонента",
+  "example.terminalLog.module.terminal.title": "Терминал · оформление",
+  "example.terminalLog.module.ficText.title": "FicText · общее форматирование и абзацы",
+  "example.terminalLog.module.writing.title": "Вспомогательные функции · общий парсер",
+  "example.terminalLog.module.settings.title": "Настройки · журнал терминала",
+
+  "example.terminalLog.help.summary": "Сначала настройте параметры выше, затем вводите текст здесь. Чтобы не использовать необязательное поле, оставьте его пустым.",
+  "example.terminalLog.help.example.command": "Команда отображается как текст: она не выполняется.",
+  "example.terminalLog.help.example.warning": "Маркеры WARN и ERROR выделяют строки с предупреждениями и ошибками.",
+  "example.terminalLog.help.example.lines": "Переносы строк и пустые строки сохраняются. Символы форматирования отображаются как есть.",
+  "example.terminalLog.help.example.headers": "Заголовки в тексте имеют приоритет над настройками. Используйте их в начале каждого последующего элемента.",
+
+  "example.terminalLog.content.filename": "заметки.txt",
+  "example.terminalLog.content.intro": "Проверка системы завершена. Все службы работают.",
+  "example.terminalLog.content.logfile": "системный.log",
+  "example.terminalLog.content.line1": "Фоновые службы успешно запущены.",
+  "example.terminalLog.content.line2": "Проверка свободного места и оперативной памяти.",
+  "example.terminalLog.content.warning": "Соединение нестабильно. Повторная попытка...",
+
+  "example.terminalLog.component.defaultTitle": "Терминал / Сеанс 001",
+  "example.terminalLog.component.readFootnote": "Читать сноску",
+
+  "example.terminalLog.settings.title.label": "Заголовок окна",
+  "example.terminalLog.settings.title.default": "Терминал / Сеанс 001",
+  "example.terminalLog.settings.size.label": "Размер текста",
+  "example.terminalLog.settings.width.label": "Ширина",
+  "example.terminalLog.settings.font.label": "Гарнитура",
+  "example.terminalLog.settings.appearance": "Оформление",
+
+  "example.terminalLog.settings.option.original": "Исходный",
+  "example.terminalLog.settings.option.larger": "Крупнее",
+  "example.terminalLog.settings.option.largest": "Самый крупный",
+  "example.terminalLog.settings.option.narrow": "Узкий",
+  "example.terminalLog.settings.option.wide": "Широкий",
+  "example.terminalLog.settings.option.serif": "С засечками",
+  "example.terminalLog.settings.option.sansSerif": "Без засечек",
+  "example.terminalLog.settings.option.monospace": "Моноширинный",
+  "example.terminalLog.group.description": "Оформляет компьютерные журналы и восстановленные файлы с приглашениями командной строки, временными метками и уровнями предупреждений."
+}

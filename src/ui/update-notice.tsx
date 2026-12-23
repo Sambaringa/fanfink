@@ -3,6 +3,7 @@ import { gitCommitHash } from 'eo3:config';
 import { homepage } from '../../package.json';
 import { Change, Changelog, fetchChangelog, githubRepo } from '../util/changelog';
 import './update-notice.css';
+import { useI18n } from '../i18n';
 
 const STORAGE_KEY = 'eo3:last-version';
 const REPO = githubRepo(homepage);
@@ -36,6 +37,7 @@ function acknowledge() {
  * the commits since the version this browser last acknowledged, fetched from GitHub.
  */
 export function UpdateNotice() {
+    const { t } = useI18n();
     const [previous] = useState(previousVersion);
     const [dismissed, setDismissed] = useState(false);
     const [showingChanges, setShowingChanges] = useState(false);
@@ -48,9 +50,9 @@ export function UpdateNotice() {
     return (
         <>
             <div className="update-toast" role="status">
-                <span>fanf.ink has been updated.</span>
-                <button onClick={() => setShowingChanges(true)}>See changes</button>
-                <button className="i-dismiss" aria-label="Dismiss" onClick={dismiss}>
+                <span>{t('updateNotice.updated')}</span>
+                <button onClick={() => setShowingChanges(true)}>{t('updateNotice.seeChanges')}</button>
+                <button className="i-dismiss" aria-label={t('updateNotice.dismiss')} onClick={dismiss}>
                     ×
                 </button>
             </div>
@@ -68,13 +70,14 @@ export function UpdateNotice() {
 }
 
 function ChangesDialog({ from, onClose }: { from: string; onClose: () => void }) {
+    const { t } = useI18n();
     const dialog = useRef<HTMLDialogElement>(null);
     const [log, setLog] = useState<Changelog | null>(null);
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
         dialog.current?.showModal();
-        if (!REPO) return setError('fanf.ink doesn’t know where its source lives.');
+        if (!REPO) return setError(t('updateNotice.repoUnknown'));
         fetchChangelog(REPO, from, gitCommitHash).then(setLog, (e) => setError(e.message));
     }, [from]);
 
@@ -91,40 +94,34 @@ function ChangesDialog({ from, onClose }: { from: string; onClose: () => void })
                 onClose();
             }}
         >
-            <h2 id="update-changes-title">What’s new</h2>
+            <h2 id="update-changes-title">{t('updateNotice.whatsNew')}</h2>
             <p className="i-versions">
-                From <code>{from}</code> to <code>{gitCommitHash}</code>
+                {t('updateNotice.versionRange', { from, to: gitCommitHash })}
             </p>
             <div className="i-body">
-                {!log && !error && <p>Loading changes…</p>}
+                {!log && !error && <p>{t('updateNotice.loading')}</p>}
                 {error && (
                     <p>
-                        Couldn’t load the changes: {error}{' '}
+                        {t('updateNotice.loadError', { error })}{' '}
                         {compareUrl && (
-                            <a href={compareUrl} target="_blank" rel="noreferrer">
-                                See them on GitHub
-                            </a>
+                            <a href={compareUrl} target="_blank" rel="noreferrer">{t('updateNotice.seeOnGithub')}</a>
                         )}
                     </p>
                 )}
-                {empty && <p>Nothing to list; this update only merged earlier changes.</p>}
+                {empty && <p>{t('updateNotice.empty')}</p>}
                 {log && (
                     <>
-                        <ChangeList title="New" changes={log.features} />
-                        <ChangeList title="Fixed" changes={log.fixes} />
-                        <ChangeList title="Behind the scenes" changes={log.other} collapsed />
+                        <ChangeList title={t('updateNotice.category.new')} changes={log.features} />
+                        <ChangeList title={t('updateNotice.category.fixed')} changes={log.fixes} />
+                        <ChangeList title={t('updateNotice.category.behindScenes')} changes={log.other} collapsed />
                     </>
                 )}
             </div>
             <div className="i-buttons">
                 {compareUrl && (
-                    <a href={compareUrl} target="_blank" rel="noreferrer">
-                        View on GitHub
-                    </a>
+                    <a href={compareUrl} target="_blank" rel="noreferrer">{t('updateNotice.viewOnGithub')}</a>
                 )}
-                <button className="is-primary" onClick={onClose} autoFocus>
-                    Close
-                </button>
+                <button className="is-primary" onClick={onClose} autoFocus>{t('updateNotice.close')}</button>
             </div>
         </dialog>
     );

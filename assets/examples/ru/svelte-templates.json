@@ -1,0 +1,5 @@
+{
+  "example.svelteTemplating.title": "Шаблоны Svelte",
+  "example.svelteTemplating.content.hello": "Привет,",
+  "example.svelteTemplating.content.world": "мир!"
+}

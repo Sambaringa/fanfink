@@ -71,6 +71,10 @@
     }
 }
 
+.save-error-banner.is-conflict {
+    background: var(--P-info-box-bg);
+    color: rgb(var(--P-color-fg));
+}
 .application-tab > .i-contents > .saved-work-editor {
     min-height: 0;
     min-width: 0;

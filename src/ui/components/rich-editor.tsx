@@ -3,8 +3,14 @@ import type { PopoverAnchor, RichTextAutoFocus, RichTextEditorHandle } from './t
 import type { CssPiece } from '../../editor/css-pieces';
 import { EditorCanvasContext } from '../editor-canvas-context';
 import './rich-editor.css';
+import { useI18n } from '../../i18n';
 
 const TipTapRichEditor = lazy(() => import('./tiptap-rich-editor'));
+
+function EditorLoading() {
+    const { t } = useI18n();
+    return <>{t('richEditor.loading')}</>;
+}
 
 export class RichEditor extends PureComponent<RichEditor.Props> {
     static contextType = EditorCanvasContext;
@@ -80,7 +86,7 @@ export class RichEditor extends PureComponent<RichEditor.Props> {
                         }
                     >
                         <div className="i-editor-surface i-loading-placeholder">
-                            Loading editor…
+                            <EditorLoading />
                         </div>
                         {footer ? <footer className="editor-footer">{footer}</footer> : null}
                     </div>

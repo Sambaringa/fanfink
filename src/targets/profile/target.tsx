@@ -22,6 +22,8 @@ import { ERRORS as PROFILE_ERRORS } from './diagnostics';
 import { filterStyleAttributes, filterStylesheet } from './filter-css';
 import { PROFILE_TARGET_PREFIX } from './store';
 import { TargetProfile } from './types';
+import { useI18n } from '../../i18n';
+import { translatePlural } from '../../i18n/messages';
 
 type Config = Record<string, never>;
 
@@ -211,6 +213,7 @@ function ProfileFooter({
     errorRegistry: Record<string, ComponentType<any>>;
     note?(html: string): ReactNode;
 }) {
+    const { t, locale } = useI18n();
     const errorButton = useRef<HTMLButtonElement>(null);
     const [errorsOpen, setErrorsOpen] = useState(false);
     const errors = renderErrors.concat(asyncErrors);
@@ -245,14 +248,16 @@ function ProfileFooter({
                     disabled={!errors.length}
                     onClick={() => setErrorsOpen(true)}
                 >
-                    {errors.length === 1 ? '1 change' : `${errors.length} changes`}
+                    {translatePlural(t, 'profile.errors', errors.length, locale, {
+                        count: new Intl.NumberFormat(locale).format(errors.length),
+                    })}
                 </button>
                 <DirPopover
                     anchor={errorButton.current}
                     open={errorsOpen}
                     onClose={() => setErrorsOpen(false)}
                 >
-                    <ErrorList errors={errors} registry={errorRegistry} />
+                    <ErrorList errors={errors} registry={errorRegistry} t={t} locale={locale} />
                 </DirPopover>
             </div>
             {note?.(html)}
@@ -263,13 +268,17 @@ function ProfileFooter({
 function ErrorList({
     errors,
     registry,
+    t,
+    locale,
 }: {
     errors: ErrorMessage[];
     registry: Record<string, ComponentType<any>>;
+    t: ReturnType<typeof useI18n>['t'];
+    locale: ReturnType<typeof useI18n>['locale'];
 }) {
     const seenTypes = new Set<string>();
     return (
-        <ul className="i-errors">
+        <ul className="i-errors" data-empty-label={t('errors.none')}>
             {errors.map(({ id, props }, i) => {
                 const Component = registry[id];
                 if (!Component) return null;
@@ -277,7 +286,12 @@ function ErrorList({
                 seenTypes.add(id);
                 return (
                     <li className="i-error" key={i}>
-                        <Component {...props} isFirstOfType={isFirstOfType} />
+                        <Component
+                            {...props}
+                            isFirstOfType={isFirstOfType}
+                            t={t}
+                            locale={locale}
+                        />
                     </li>
                 );
             })}

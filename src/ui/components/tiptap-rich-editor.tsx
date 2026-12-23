@@ -40,16 +40,17 @@ import { ColorPickerPanel } from '../../uikit/color-picker';
 import { useFocusWhenShown } from '../focus-when-shown';
 import { StyleLibraryModal, type StyleLibraryTab } from './style-library-modal';
 import { StyleSwatch } from './style-swatch';
+import { useI18n } from '../../i18n';
 import Checkbox from '../../uikit/checkbox';
 
 const SYNC_DEBOUNCE_MS = 200;
 
 const BLOCK_STYLE_OPTIONS = [
-    { value: 'p', label: 'Paragraph' },
-    { value: 'h1', label: 'Heading 1' },
-    { value: 'h2', label: 'Heading 2' },
-    { value: 'h3', label: 'Heading 3' },
-    { value: 'h4', label: 'Heading 4' },
+    { value: 'p', label: 'editor.blockStyle.paragraph' },
+    { value: 'h1', label: 'editor.blockStyle.heading1' },
+    { value: 'h2', label: 'editor.blockStyle.heading2' },
+    { value: 'h3', label: 'editor.blockStyle.heading3' },
+    { value: 'h4', label: 'editor.blockStyle.heading4' },
 ] as const;
 
 const BUBBLE_FLOATING_OPTIONS = {
@@ -944,15 +945,17 @@ function ActiveStyleChips({
     customPieces: readonly CssPiece[];
     onEditTranslate: (anchor: HTMLElement) => void;
 }) {
+    const { t } = useI18n();
     const activeBlockPiece = findPieceByClass(state.styledBlockClass, customPieces);
     const activeSpanPiece = findPieceByClass(state.styledSpanClass, customPieces);
+    const inlineTemplateLabel = state.inlineTemplateLabel ?? t('editor.activeStyle.templateFallback');
 
     return (
         <>
             {state.styledBlockClass ? (
                 <span
                     className="i-active-chip"
-                    title={`Inside <div class="${state.styledBlockClass}">`}
+                    title={t('editor.activeStyle.insideBlock', { className: state.styledBlockClass })}
                 >
                     <span className="i-chip-label">
                         {activeBlockPiece?.label ?? `.${state.styledBlockClass}`}
@@ -960,8 +963,8 @@ function ActiveStyleChips({
                     <button
                         type="button"
                         className="i-chip-btn"
-                        aria-label="Insert paragraph after styled block"
-                        title="Exit block below (Ctrl/Cmd+Enter)"
+                        aria-label={t('editor.activeStyle.insertParagraphAfterBlock')}
+                        title={t('editor.activeStyle.exitBlockBelow')}
                         onMouseDown={preventFocusSteal}
                         onClick={() => editor.chain().focus().exitStyledBlock().run()}
                     >
@@ -970,8 +973,8 @@ function ActiveStyleChips({
                     <button
                         type="button"
                         className="i-chip-btn"
-                        aria-label="Remove block style"
-                        title="Unwrap styled block"
+                        aria-label={t('editor.activeStyle.removeBlockStyle')}
+                        title={t('editor.activeStyle.unwrapBlockStyle')}
                         onMouseDown={preventFocusSteal}
                         onClick={() => editor.chain().focus().unwrapStyledBlock().run()}
                     >
@@ -983,7 +986,7 @@ function ActiveStyleChips({
             {state.styledSpanClass ? (
                 <span
                     className="i-active-chip"
-                    title={`Inline <span class="${state.styledSpanClass}">`}
+                    title={t('editor.activeStyle.insideInline', { className: state.styledSpanClass })}
                 >
                     <span className="i-chip-label">
                         {activeSpanPiece?.label ?? `.${state.styledSpanClass}`}
@@ -991,8 +994,8 @@ function ActiveStyleChips({
                     <button
                         type="button"
                         className="i-chip-btn"
-                        aria-label="Remove inline style"
-                        title="Remove inline style"
+                        aria-label={t('editor.activeStyle.removeInlineStyle')}
+                        title={t('editor.activeStyle.removeInlineStyle')}
                         onMouseDown={preventFocusSteal}
                         onClick={() => editor.chain().focus().unsetStyledSpan().run()}
                     >
@@ -1004,14 +1007,14 @@ function ActiveStyleChips({
             {state.inlineTemplate !== null ? (
                 <span
                     className="i-active-chip"
-                    title={`${state.inlineTemplateLabel}: ${state.inlineTemplate}`}
+                    title={`${inlineTemplateLabel}: ${state.inlineTemplate}`}
                 >
                     <span className="i-chip-label">{state.inlineTemplate}</span>
                     <button
                         type="button"
                         className="i-chip-btn"
-                        aria-label={`Edit ${state.inlineTemplateLabel}`}
-                        title={`Edit ${state.inlineTemplateLabel}`}
+                        aria-label={t('editor.activeStyle.editTemplate', { name: inlineTemplateLabel })}
+                        title={t('editor.activeStyle.editTemplate', { name: inlineTemplateLabel })}
                         onMouseDown={preventFocusSteal}
                         onClick={(e) => onEditTranslate(e.currentTarget)}
                     >
@@ -1020,8 +1023,8 @@ function ActiveStyleChips({
                     <button
                         type="button"
                         className="i-chip-btn"
-                        aria-label={`Remove ${state.inlineTemplateLabel}`}
-                        title={`Remove ${state.inlineTemplateLabel}, keeping its text`}
+                        aria-label={t('editor.activeStyle.removeTemplate', { name: inlineTemplateLabel })}
+                        title={t('editor.activeStyle.removeTemplateKeepText', { name: inlineTemplateLabel })}
                         onMouseDown={preventFocusSteal}
                         onClick={() => editor.chain().focus().removeInlineTemplate().run()}
                     >
@@ -1031,13 +1034,13 @@ function ActiveStyleChips({
             ) : null}
 
             {state.inDetails ? (
-                <span className="i-active-chip" title="Inside collapsible spoiler (<details>)">
-                    <span className="i-chip-label">Spoiler</span>
+                <span className="i-active-chip" title={t('editor.activeStyle.insideSpoiler')}>
+                    <span className="i-chip-label">{t('editor.activeStyle.spoiler')}</span>
                     <button
                         type="button"
                         className="i-chip-btn"
-                        aria-label="Insert paragraph after spoiler"
-                        title="Exit spoiler below (Ctrl/Cmd+Enter)"
+                        aria-label={t('editor.activeStyle.insertParagraphAfterSpoiler')}
+                        title={t('editor.activeStyle.exitSpoilerBelow')}
                         onMouseDown={preventFocusSteal}
                         onClick={() => editor.chain().focus().exitDetails().run()}
                     >
@@ -1058,14 +1061,18 @@ function BlockStyleButton({
     disabled?: boolean;
     onClick: (el: HTMLElement) => void;
 }) {
-    const label = BLOCK_STYLE_OPTIONS.find((opt) => opt.value === blockStyle)?.label ?? 'Paragraph';
+    const { t } = useI18n();
+        const labelKey =
+            BLOCK_STYLE_OPTIONS.find((opt) => opt.value === blockStyle)?.label ??
+            'editor.blockStyle.paragraph';
+        const label = t(labelKey);
     return (
         <button
             type="button"
             className="i-tool-btn i-block-select"
-            aria-label="Text style"
+            aria-label={t('editor.styles.title')}
             aria-haspopup="menu"
-            title="Text style"
+            title={t('editor.styles.title')}
             disabled={disabled}
             onMouseDown={preventFocusSteal}
             onClick={(e) => onClick(e.currentTarget)}
@@ -1107,6 +1114,7 @@ function BlockStylePopover({
 }
 
 function BlockStyleMenuContent({ editor, onClose }: { editor: Editor; onClose: () => void }) {
+    const { t } = useI18n();
     const current = editor.isActive('heading', { level: 1 })
         ? 'h1'
         : editor.isActive('heading', { level: 2 })
@@ -1118,7 +1126,7 @@ function BlockStyleMenuContent({ editor, onClose }: { editor: Editor; onClose: (
         : 'p';
 
     return (
-        <div className="tiptap-block-style-menu" role="menu" aria-label="Text style">
+        <div className="tiptap-block-style-menu" role="menu" aria-label={t('editor.styles.title')}>
             {BLOCK_STYLE_OPTIONS.map((opt) => {
                 const selected = current === opt.value;
                 return (
@@ -1133,7 +1141,7 @@ function BlockStyleMenuContent({ editor, onClose }: { editor: Editor; onClose: (
                             onClose();
                         }}
                     >
-                        <span className="i-menu-item-label">{opt.label}</span>
+                        <span className="i-menu-item-label">{t(opt.label)}</span>
                         {selected ? (
                             <span className="i-menu-check" aria-hidden="true">
                                 ✓
@@ -1199,24 +1207,26 @@ function EditorToolbar({
         />
     );
 
+    const { t } = useI18n();
+
     const stylesBtn = (
         <button
             type="button"
             className={'i-tool-btn i-styles-btn' + (hasActiveStyle ? ' is-active' : '')}
-            aria-label="CSS pieces and templates"
-            title="Apply CSS pieces, templates, or Work Skin classes"
+            aria-label={t('editor.styles.ariaLabel')}
+            title={t('editor.styles.apply')}
             disabled={disabled}
             onMouseDown={preventFocusSteal}
             onClick={(e) => onOpenStyles(e.currentTarget)}
         >
-            ✦ Styles
+            ✦ {t('editor.styles')}
         </button>
     );
 
     const primaryMarks = (
         <>
             <ToolbarButton
-                label="Bold"
+                label={t('editor.bold')}
                 active={state.bold}
                 disabled={disabled}
                 onClick={() => editor.chain().focus().toggleBold().run()}
@@ -1224,7 +1234,7 @@ function EditorToolbar({
                 <strong>B</strong>
             </ToolbarButton>
             <ToolbarButton
-                label="Italic"
+                label={t('editor.italic')}
                 active={state.italic}
                 disabled={disabled}
                 onClick={() => editor.chain().focus().toggleItalic().run()}
@@ -1232,7 +1242,7 @@ function EditorToolbar({
                 <em>I</em>
             </ToolbarButton>
             <ToolbarButton
-                label="Underline"
+                label={t('editor.underline')}
                 active={state.underline}
                 disabled={disabled}
                 onClick={() => editor.chain().focus().toggleUnderline().run()}
@@ -1240,7 +1250,7 @@ function EditorToolbar({
                 <u>U</u>
             </ToolbarButton>
             <ToolbarButton
-                label="Strikethrough"
+                label={t('editor.strikethrough')}
                 active={state.strike}
                 disabled={disabled}
                 onClick={() => editor.chain().focus().toggleStrike().run()}
@@ -1248,7 +1258,7 @@ function EditorToolbar({
                 <s>S</s>
             </ToolbarButton>
             <ToolbarButton
-                label="Subscript"
+                label={t('editor.subscript')}
                 active={state.subscript}
                 disabled={disabled}
                 onClick={() => editor.chain().focus().toggleSubscript().run()}
@@ -1256,7 +1266,7 @@ function EditorToolbar({
                 x<sub>2</sub>
             </ToolbarButton>
             <ToolbarButton
-                label="Superscript"
+                label={t('editor.superscript')}
                 active={state.superscript}
                 disabled={disabled}
                 onClick={() => editor.chain().focus().toggleSuperscript().run()}
@@ -1264,7 +1274,7 @@ function EditorToolbar({
                 x<sup>2</sup>
             </ToolbarButton>
             <ToolbarButton
-                label="Inline code"
+                label={t('editor.inlineCode')}
                 active={state.code}
                 disabled={disabled}
                 onClick={() => editor.chain().focus().toggleCode().run()}
@@ -1277,7 +1287,7 @@ function EditorToolbar({
     const colorAndClear = (
         <>
             <ToolbarButton
-                label="Text and highlight color"
+                label={t('editor.textHighlightColor')}
                 active={!!state.color || !!state.backgroundColor}
                 disabled={disabled}
                 onClick={(e) => onOpenColor(e.currentTarget)}
@@ -1293,7 +1303,7 @@ function EditorToolbar({
                 </span>
             </ToolbarButton>
             <ToolbarButton
-                label="Clear formatting"
+                label={t('editor.clearFormatting')}
                 disabled={disabled}
                 onClick={() => editor.chain().focus().unsetAllMarks().clearNodes().run()}
             >
@@ -1305,22 +1315,22 @@ function EditorToolbar({
     const insertButtons = (
         <>
             <ToolbarButton
-                label="Link"
+                label={t('editor.link')}
                 active={state.link}
                 disabled={disabled}
                 onClick={(e) => onOpenLink(e.currentTarget)}
             >
-                Link
+                {t('editor.link')}
             </ToolbarButton>
             <ToolbarButton
-                label="Insert image"
+                label={t('editor.insertImage')}
                 disabled={disabled}
                 onClick={(e) => onOpenImage(e.currentTarget)}
             >
-                Img
+                {t('editor.insertImage')}
             </ToolbarButton>
             <ToolbarButton
-                label="Ruby / furigana"
+                label={t('editor.ruby')}
                 active={state.ruby}
                 disabled={disabled}
                 onClick={(e) => onOpenRuby(e.currentTarget)}
@@ -1333,7 +1343,7 @@ function EditorToolbar({
     const blockButtons = (
         <>
             <ToolbarButton
-                label="Blockquote"
+                label={t('editor.blockquote')}
                 active={state.blockquote}
                 disabled={disabled}
                 onClick={() => editor.chain().focus().toggleBlockquote().run()}
@@ -1341,23 +1351,23 @@ function EditorToolbar({
                 “”
             </ToolbarButton>
             <ToolbarButton
-                label="Bulleted list"
+                label={t('editor.bulletedList')}
                 active={state.bulletList}
                 disabled={disabled}
                 onClick={() => editor.chain().focus().toggleBulletList().run()}
             >
-                • List
+                • {t('editor.bulletedList')}
             </ToolbarButton>
             <ToolbarButton
-                label="Numbered list"
+                label={t('editor.numberedList')}
                 active={state.orderedList}
                 disabled={disabled}
                 onClick={() => editor.chain().focus().toggleOrderedList().run()}
             >
-                1. List
+                1. {t('editor.numberedList')}
             </ToolbarButton>
             <ToolbarButton
-                label="Horizontal rule"
+                label={t('editor.horizontalRule')}
                 disabled={disabled}
                 onClick={() => editor.chain().focus().setHorizontalRule().run()}
             >
@@ -1369,7 +1379,7 @@ function EditorToolbar({
     const alignAndHistory = (
         <>
             <ToolbarButton
-                label="Align left"
+                label={t('editor.alignLeft')}
                 active={state.alignLeft}
                 disabled={disabled}
                 onClick={() => editor.chain().focus().setTextAlign('left').run()}
@@ -1377,7 +1387,7 @@ function EditorToolbar({
                 ⇤
             </ToolbarButton>
             <ToolbarButton
-                label="Align center"
+                label={t('editor.alignCenter')}
                 active={state.alignCenter}
                 disabled={disabled}
                 onClick={() => editor.chain().focus().setTextAlign('center').run()}
@@ -1385,7 +1395,7 @@ function EditorToolbar({
                 ↔
             </ToolbarButton>
             <ToolbarButton
-                label="Align right"
+                label={t('editor.alignRight')}
                 active={state.alignRight}
                 disabled={disabled}
                 onClick={() => editor.chain().focus().setTextAlign('right').run()}
@@ -1393,7 +1403,7 @@ function EditorToolbar({
                 ⇥
             </ToolbarButton>
             <ToolbarButton
-                label="Justify"
+                label={t('editor.justify')}
                 active={state.alignJustify}
                 disabled={disabled}
                 onClick={() => editor.chain().focus().setTextAlign('justify').run()}
@@ -1401,7 +1411,7 @@ function EditorToolbar({
                 ≡
             </ToolbarButton>
             <ToolbarButton
-                label="Right-to-left"
+                label={t('editor.rightToLeft')}
                 active={state.dir === 'rtl'}
                 disabled={disabled}
                 onClick={() =>
@@ -1418,14 +1428,14 @@ function EditorToolbar({
             <span className="i-sep" aria-hidden="true" />
 
             <ToolbarButton
-                label="Undo"
+                label={t('editor.undo')}
                 disabled={disabled || !state.canUndo}
                 onClick={() => editor.chain().focus().undo().run()}
             >
                 ↶
             </ToolbarButton>
             <ToolbarButton
-                label="Redo"
+                label={t('editor.redo')}
                 disabled={disabled || !state.canRedo}
                 onClick={() => editor.chain().focus().redo().run()}
             >
@@ -1436,11 +1446,11 @@ function EditorToolbar({
                 <>
                     <span className="i-sep" aria-hidden="true" />
                     <ToolbarButton
-                        label="Insert chapter break"
+                        label={t('editor.insertChapterBreak')}
                         disabled={disabled}
                         onClick={onInsertChapterBreak}
                     >
-                        + Break
+                        + {t('editor.chapterBreakShort')}
                     </ToolbarButton>
                 </>
             ) : null}
@@ -1451,14 +1461,14 @@ function EditorToolbar({
                     <ToolbarButton
                         label={
                             workskinEnabled
-                                ? 'Live Work Skin CSS is on (click to edit unstyled)'
-                                : 'Show live Work Skin CSS inside the editor'
+                                ? t('editor.workSkin.liveEnabledTitle')
+                                : t('editor.workSkin.showLiveTitle')
                         }
                         active={workskinEnabled}
                         disabled={disabled}
                         onClick={onToggleWorkskin}
                     >
-                        Skin
+                        {t('editor.workSkin.button')}
                     </ToolbarButton>
                 </>
             ) : null}
@@ -1474,7 +1484,7 @@ function EditorToolbar({
 
     if (layout === 'rows') {
         return (
-            <div className="i-toolbar is-rows" role="toolbar" aria-label="Text formatting">
+            <div className="i-toolbar is-rows" role="toolbar" aria-label={t('editor.textFormattingToolbar')}>
                 <div className="i-toolbar-row">
                     {blockSelectBtn}
                     {stylesBtn}
@@ -1494,7 +1504,7 @@ function EditorToolbar({
     }
 
     return (
-        <div className="i-toolbar" role="toolbar" aria-label="Text formatting">
+        <div className="i-toolbar" role="toolbar" aria-label={t('editor.textFormattingToolbar')}>
             {blockSelectBtn}
             {stylesBtn}
             <span className="i-sep" aria-hidden="true" />
@@ -1605,6 +1615,8 @@ function SelectionBubble({
         return () => observer.disconnect();
     }, [disabled, repositionBubble]);
 
+    const { t } = useI18n();
+
     if (disabled) return null;
 
     const hasActiveStyle = !!(
@@ -1627,68 +1639,68 @@ function SelectionBubble({
                 ref={bubbleRef}
                 className={'tiptap-bubble-menu' + (expanded ? ' is-expanded' : '')}
                 role="toolbar"
-                aria-label="Selection formatting"
+                aria-label={t('editor.selectionFormatting')}
             >
                 <div className="i-bubble-row">
                     <ToolbarButton
-                        label="Style or template selection"
+                        label={t('editor.styleSelection')}
                         active={hasActiveStyle}
                         onClick={(e) => onOpenStyles(e.currentTarget)}
                     >
-                        ✦ Style
+                        ✦ {t('editor.style')}
                     </ToolbarButton>
                     <span className="i-sep" aria-hidden="true" />
                     <ToolbarButton
-                        label="Bold"
+                        label={t('editor.bold')}
                         active={state.bold}
                         onClick={() => editor.chain().focus().toggleBold().run()}
                     >
                         <strong>B</strong>
                     </ToolbarButton>
                     <ToolbarButton
-                        label="Italic"
+                        label={t('editor.italic')}
                         active={state.italic}
                         onClick={() => editor.chain().focus().toggleItalic().run()}
                     >
                         <em>I</em>
                     </ToolbarButton>
                     <ToolbarButton
-                        label="Underline"
+                        label={t('editor.underline')}
                         active={state.underline}
                         onClick={() => editor.chain().focus().toggleUnderline().run()}
                     >
                         <u>U</u>
                     </ToolbarButton>
                     <ToolbarButton
-                        label="Strikethrough"
+                        label={t('editor.strikethrough')}
                         active={state.strike}
                         onClick={() => editor.chain().focus().toggleStrike().run()}
                     >
                         <s>S</s>
                     </ToolbarButton>
                     <ToolbarButton
-                        label="Inline code"
+                        label={t('editor.inlineCode')}
                         active={state.code}
                         onClick={() => editor.chain().focus().toggleCode().run()}
                     >
                         <code>&lt;/&gt;</code>
                     </ToolbarButton>
                     <ToolbarButton
-                        label="Link"
+                        label={t('editor.link')}
                         active={state.link}
                         onClick={(e) => onOpenLink(e.currentTarget)}
                     >
-                        Link
+                        {t('editor.link')}
                     </ToolbarButton>
                     <ToolbarButton
-                        label="Ruby / furigana"
+                        label={t('editor.ruby')}
                         active={state.ruby}
                         onClick={(e) => onOpenRuby(e.currentTarget)}
                     >
                         漢
                     </ToolbarButton>
                     <ToolbarButton
-                        label="Clear formatting"
+                        label={t('editor.clearFormatting')}
                         onClick={() => editor.chain().focus().unsetAllMarks().run()}
                     >
                         Tx
@@ -1700,11 +1712,14 @@ function SelectionBubble({
                             className={'i-tool-btn i-chevron-btn' + (expanded ? ' is-open' : '')}
                             aria-label={
                                 expanded
-                                    ? 'Collapse formatting options'
-                                    : 'Expand all formatting options'
+                                    ? t('editor.collapseOptions')
+                                    : t('editor.expandOptions')
                             }
                             aria-expanded={expanded}
-                            title={expanded ? 'Show fewer options' : 'Show all formatting options'}
+                            title={expanded
+                                ? t('editor.showFewerOptions')
+                                : t('editor.showAllOptions')
+                            }
                             onMouseDown={preventFocusSteal}
                             onClick={() => setExpanded((v) => !v)}
                         >
@@ -1734,21 +1749,21 @@ function SelectionBubble({
                             />
                             <span className="i-sep" aria-hidden="true" />
                             <ToolbarButton
-                                label="Subscript"
+                                label={t('editor.subscript')}
                                 active={state.subscript}
                                 onClick={() => editor.chain().focus().toggleSubscript().run()}
                             >
                                 x<sub>2</sub>
                             </ToolbarButton>
                             <ToolbarButton
-                                label="Superscript"
+                                label={t('editor.superscript')}
                                 active={state.superscript}
                                 onClick={() => editor.chain().focus().toggleSuperscript().run()}
                             >
                                 x<sup>2</sup>
                             </ToolbarButton>
                             <ToolbarButton
-                                label="Text and highlight color"
+                                label={t('editor.textHighlightColor')}
                                 active={!!state.color || !!state.backgroundColor}
                                 onClick={(e) => onOpenColor(e.currentTarget)}
                             >
@@ -1763,35 +1778,35 @@ function SelectionBubble({
                                 </span>
                             </ToolbarButton>
                             <ToolbarButton
-                                label="Insert image"
+                                label={t('editor.insertImage')}
                                 onClick={(e) => onOpenImage(e.currentTarget)}
                             >
-                                Img
+                                {t('editor.insertImage')}
                             </ToolbarButton>
                             <span className="i-sep" aria-hidden="true" />
                             <ToolbarButton
-                                label="Blockquote"
+                                label={t('editor.blockquote')}
                                 active={state.blockquote}
                                 onClick={() => editor.chain().focus().toggleBlockquote().run()}
                             >
                                 “”
                             </ToolbarButton>
                             <ToolbarButton
-                                label="Bulleted list"
+                                label={t('editor.bulletedList')}
                                 active={state.bulletList}
                                 onClick={() => editor.chain().focus().toggleBulletList().run()}
                             >
-                                • List
+                                • {t('editor.bulletedList')}
                             </ToolbarButton>
                             <ToolbarButton
-                                label="Numbered list"
+                                label={t('editor.numberedList')}
                                 active={state.orderedList}
                                 onClick={() => editor.chain().focus().toggleOrderedList().run()}
                             >
-                                1. List
+                                1. {t('editor.numberedList')}
                             </ToolbarButton>
                             <ToolbarButton
-                                label="Horizontal rule"
+                                label={t('editor.horizontalRule')}
                                 onClick={() => editor.chain().focus().setHorizontalRule().run()}
                             >
                                 ―
@@ -1800,35 +1815,35 @@ function SelectionBubble({
 
                         <div className="i-bubble-row">
                             <ToolbarButton
-                                label="Align left"
+                                label={t('editor.alignLeft')}
                                 active={state.alignLeft}
                                 onClick={() => editor.chain().focus().setTextAlign('left').run()}
                             >
                                 ⇤
                             </ToolbarButton>
                             <ToolbarButton
-                                label="Align center"
+                                label={t('editor.alignCenter')}
                                 active={state.alignCenter}
                                 onClick={() => editor.chain().focus().setTextAlign('center').run()}
                             >
                                 ↔
                             </ToolbarButton>
                             <ToolbarButton
-                                label="Align right"
+                                label={t('editor.alignRight')}
                                 active={state.alignRight}
                                 onClick={() => editor.chain().focus().setTextAlign('right').run()}
                             >
                                 ⇥
                             </ToolbarButton>
                             <ToolbarButton
-                                label="Justify"
+                                label={t('editor.justify')}
                                 active={state.alignJustify}
                                 onClick={() => editor.chain().focus().setTextAlign('justify').run()}
                             >
                                 ≡
                             </ToolbarButton>
                             <ToolbarButton
-                                label="Right-to-left"
+                                label={t('editor.rightToLeft')}
                                 active={state.dir === 'rtl'}
                                 onClick={() =>
                                     editor
@@ -1842,14 +1857,14 @@ function SelectionBubble({
                             </ToolbarButton>
                             <span className="i-sep" aria-hidden="true" />
                             <ToolbarButton
-                                label="Undo"
+                                label={t('editor.undo')}
                                 disabled={!state.canUndo}
                                 onClick={() => editor.chain().focus().undo().run()}
                             >
                                 ↶
                             </ToolbarButton>
                             <ToolbarButton
-                                label="Redo"
+                                label={t('editor.redo')}
                                 disabled={!state.canRedo}
                                 onClick={() => editor.chain().focus().redo().run()}
                             >
@@ -1859,10 +1874,10 @@ function SelectionBubble({
                                 <>
                                     <span className="i-sep" aria-hidden="true" />
                                     <ToolbarButton
-                                        label="Insert chapter break"
+                                        label={t('editor.insertChapterBreak')}
                                         onClick={onInsertChapterBreak}
                                     >
-                                        + Break
+                                        + {t('editor.chapterBreakShort')}
                                     </ToolbarButton>
                                 </>
                             ) : null}
@@ -1889,6 +1904,7 @@ function LinkPopover({
     anchor: PopoverAnchor;
     onClose: () => void;
 }) {
+    const { t } = useI18n();
     const open = !!anchor;
     const [href, setHref] = useState('');
     const [error, setError] = useState('');
@@ -1918,7 +1934,7 @@ function LinkPopover({
                 ? trimmed
                 : `https://${trimmed}`;
         if (!isSafeUrl(normalized, true)) {
-            setError('Enter an http, https, mailto, or relative link.');
+            setError(t('editor.link.invalid'));
             return;
         }
         editor.chain().focus().extendMarkRange('link').setLink({ href: normalized }).run();
@@ -1931,7 +1947,7 @@ function LinkPopover({
         <DirPopover portal anchor={anchor} open={open} onClose={onClose}>
             <form className="tiptap-popover-form" onSubmit={apply}>
                 <label className="i-field">
-                    <span>Link URL</span>
+                    <span>{t('editor.link.url')}</span>
                     <input
                         ref={inputRef}
                         type="text"
@@ -1953,14 +1969,14 @@ function LinkPopover({
                                 onClose();
                             }}
                         >
-                            Remove
+                            {t('editor.styles.fields.actions.remove')}
                         </button>
                     ) : null}
                     <button type="button" onClick={onClose}>
-                        Cancel
+                        {t('editor.styles.fields.actions.cancel')}
                     </button>
                     <button type="submit" className="is-primary">
-                        Apply
+                        {t('editor.link.apply')}
                     </button>
                 </div>
             </form>
@@ -1977,6 +1993,7 @@ function ImagePopover({
     anchor: PopoverAnchor;
     onClose: () => void;
 }) {
+    const { t } = useI18n();
     const open = !!anchor;
     const [src, setSrc] = useState('');
     const [alt, setAlt] = useState('');
@@ -1999,7 +2016,7 @@ function ImagePopover({
         e.preventDefault();
         const trimmed = src.trim();
         if (!isSafeUrl(trimmed, false)) {
-            setError('Enter a full http:// or https:// image URL.');
+            setError(t('editor.image.invalidUrl'));
             return;
         }
         editor.chain().focus().setImage({ src: trimmed, alt: alt.trim() }).run();
@@ -2010,7 +2027,7 @@ function ImagePopover({
         <DirPopover portal anchor={anchor} open={open} onClose={onClose}>
             <form className="tiptap-popover-form" onSubmit={apply}>
                 <label className="i-field">
-                    <span>Image URL</span>
+                    <span>{t('editor.image.url')}</span>
                     <input
                         ref={inputRef}
                         type="url"
@@ -2023,10 +2040,10 @@ function ImagePopover({
                     />
                 </label>
                 <label className="i-field">
-                    <span>Alt text</span>
+                    <span>{t('editor.image.alt')}</span>
                     <input
                         type="text"
-                        placeholder="Description for screen readers"
+                        placeholder={t('editor.image.altPlaceholder')}
                         value={alt}
                         onChange={(e) => setAlt(e.target.value)}
                     />
@@ -2034,10 +2051,10 @@ function ImagePopover({
                 {error ? <p className="i-error">{error}</p> : null}
                 <div className="i-actions">
                     <button type="button" onClick={onClose}>
-                        Cancel
+                        {t('editor.styles.fields.actions.cancel')}
                     </button>
                     <button type="submit" className="is-primary">
-                        Insert
+                        {t('editor.styles.fields.actions.insert')}
                     </button>
                 </div>
             </form>
@@ -2054,6 +2071,7 @@ function RubyPopover({
     anchor: PopoverAnchor;
     onClose: () => void;
 }) {
+    const { t } = useI18n();
     const open = !!anchor;
     const [base, setBase] = useState('');
     const [ruby, setRuby] = useState('');
@@ -2087,7 +2105,7 @@ function RubyPopover({
     const apply = (e: React.FormEvent) => {
         e.preventDefault();
         if (!base.trim() || !ruby.trim()) {
-            setError('Both base text and ruby text are required.');
+            setError(t('editor.ruby.required'));
             return;
         }
         editor.chain().focus().setRuby({ base, ruby, useRp }).run();
@@ -2098,7 +2116,7 @@ function RubyPopover({
         <DirPopover portal anchor={anchor} open={open} onClose={onClose}>
             <form className="tiptap-popover-form" onSubmit={apply}>
                 <label className="i-field">
-                    <span>Base text (e.g. 漢)</span>
+                    <span>{t('editor.ruby.baseText')}</span>
                     <input
                         ref={baseRef}
                         type="text"
@@ -2110,7 +2128,7 @@ function RubyPopover({
                     />
                 </label>
                 <label className="i-field">
-                    <span>Ruby / furigana (e.g. かん)</span>
+                    <span>{t('editor.ruby.reading')}</span>
                     <input
                         ref={rubyRef}
                         type="text"
@@ -2123,7 +2141,7 @@ function RubyPopover({
                 </label>
                 <label className="i-checkbox">
                     <Checkbox checked={useRp} onChange={(checked) => setUseRp(checked)} />
-                    <span>Include &lt;rp&gt; fallback parentheses</span>
+                    <span>{t('editor.ruby.includeFallback')}</span>
                 </label>
                 {error ? <p className="i-error">{error}</p> : null}
                 <div className="i-actions">
@@ -2135,14 +2153,14 @@ function RubyPopover({
                                 onClose();
                             }}
                         >
-                            Remove
+                            {t('editor.styles.fields.actions.remove')}
                         </button>
                     ) : null}
                     <button type="button" onClick={onClose}>
-                        Cancel
+                        {t('editor.styles.fields.actions.cancel')}
                     </button>
                     <button type="submit" className="is-primary">
-                        {editing ? 'Update' : 'Insert'}
+                        {editing ? t('editor.styles.fields.actions.update') : t('editor.styles.fields.actions.insert')}
                     </button>
                 </div>
             </form>
@@ -2171,6 +2189,7 @@ function StyleFieldsPopover({
     onClose: () => void;
 }) {
     const open = !!request?.anchor;
+    const { t } = useI18n();
     const [piece, setPiece] = useState<CssPiece | null>(null);
     const [text, setText] = useState('');
     const [values, setValues] = useState<StyleFieldValues>({});
@@ -2212,20 +2231,49 @@ function StyleFieldsPopover({
     const fields = piece.fields ?? [];
     const textField = fields.find((f) => f.key === 'selection');
     const otherFields = fields.filter((f) => f.key !== 'selection');
-    const textLabel = textField?.label ?? 'Text';
+
+    const pieceLabelKey = `editor.styles.pieces.${piece.id}.label`;
+    const translatedPieceLabel = t(pieceLabelKey);
+    const pieceLabel =
+        translatedPieceLabel === pieceLabelKey ? piece.label : translatedPieceLabel;
+
+    const getFieldText = (
+        field: NonNullable<CssPiece['fields']>[number],
+        part: 'label' | 'placeholder'
+    ) => {
+        const key = `editor.styles.pieces.${piece.id}.fields.${field.key}.${part}`;
+        const translated = t(key);
+
+        return translated === key ? field[part] : translated;
+    };
+
+    const getFieldLabel = (field: NonNullable<CssPiece['fields']>[number]) =>
+        getFieldText(field, 'label') ?? field.label;
+
+    const getFieldPlaceholder = (field: NonNullable<CssPiece['fields']>[number]) =>
+        getFieldText(field, 'placeholder') ?? field.placeholder;
+
+    const textLabel = textField
+        ? getFieldLabel(textField)
+        : t('editor.styles.fields.text');
+
     const textRequired = inline || !!textField?.required;
 
     const apply = (e: React.FormEvent) => {
         e.preventDefault();
         if (textRequired && inline && !text.trim()) {
-            setError(`“${textLabel}” is needed.`);
+            setError(t('editor.styles.fields.required', { field: textLabel }));
             return;
         }
         const missing = otherFields.find(
             (f) => f.required && f.type !== 'toggle' && !String(values[f.key] ?? '').trim()
         );
         if (missing) {
-            setError(`“${missing.label}” is needed.`);
+            setError(
+                t('editor.styles.fields.required', {
+                    field: getFieldLabel(missing),
+                })
+            );
             return;
         }
         onApply(piece, text, values);
@@ -2243,17 +2291,17 @@ function StyleFieldsPopover({
         <DirPopover portal anchor={request?.anchor ?? null} open={open} onClose={onClose}>
             <form
                 className="tiptap-popover-form tiptap-style-fields-popover"
-                aria-label={piece.label}
+                aria-label={pieceLabel}
                 onSubmit={apply}
             >
-                <p className="i-form-title">{piece.label}</p>
+                <p className="i-form-title">{pieceLabel}</p>
                 {inline ? (
                     <label className="i-field">
                         <span>{textLabel}</span>
                         <input
                             ref={takeFirst()}
                             type="text"
-                            placeholder={textField?.placeholder}
+                            placeholder={textField ? getFieldPlaceholder(textField) : undefined}
                             aria-required={textRequired}
                             value={text}
                             onChange={(e) => {
@@ -2272,16 +2320,16 @@ function StyleFieldsPopover({
                                     setValues((v) => ({ ...v, [field.key]: checked }))
                                 }
                             />
-                            <span>{field.label}</span>
+                            <span>{getFieldLabel(field)}</span>
                         </label>
                     ) : (
                         <label className="i-field" key={field.key}>
-                            <span>{field.label}</span>
+                            <span>{getFieldLabel(field)}</span>
                             <input
                                 ref={takeFirst()}
                                 id={`${formId}-${field.key}`}
                                 type="text"
-                                placeholder={field.placeholder}
+                                placeholder={getFieldPlaceholder(field)}
                                 aria-required={!!field.required}
                                 value={String(values[field.key] ?? '')}
                                 onChange={(e) => {
@@ -2306,14 +2354,16 @@ function StyleFieldsPopover({
                                 onClose();
                             }}
                         >
-                            Remove
+                            {t('editor.styles.fields.actions.remove')}
                         </button>
                     ) : null}
                     <button type="button" onClick={onClose}>
-                        Cancel
+                        {t('editor.styles.fields.actions.cancel')}
                     </button>
                     <button type="submit" className="is-primary">
-                        {editing ? 'Update' : 'Insert'}
+                        {editing
+                            ? t('editor.styles.fields.actions.update')
+                            : t('editor.styles.fields.actions.insert')}
                     </button>
                 </div>
             </form>
@@ -2339,6 +2389,7 @@ function ColorPopover({
 }
 
 function ColorPopoverContent({ editor, onClose }: { editor: Editor; onClose: () => void }) {
+    const { t } = useI18n();
     // Which custom color picker is open under its swatches.
     const [custom, setCustom] = useState<'text' | 'highlight' | null>(null);
     const { color, backgroundColor } = useEditorState({
@@ -2359,7 +2410,7 @@ function ColorPopoverContent({ editor, onClose }: { editor: Editor; onClose: () 
         <div className="tiptap-color-popover">
             <div className="i-color-section">
                 <div className="i-color-heading">
-                    <span>Text color</span>
+                    <span>{t('editor.color.textColor')}</span>
                     <button
                         type="button"
                         onClick={() => {
@@ -2367,7 +2418,7 @@ function ColorPopoverContent({ editor, onClose }: { editor: Editor; onClose: () 
                             onClose();
                         }}
                     >
-                        Clear
+                        {t('editor.color.clear')}
                     </button>
                 </div>
                 <div className="i-swatches">
@@ -2377,7 +2428,7 @@ function ColorPopoverContent({ editor, onClose }: { editor: Editor; onClose: () 
                             type="button"
                             className={'i-swatch' + (color === hex ? ' is-active' : '')}
                             style={{ backgroundColor: hex }}
-                            aria-label={`Text color ${hex}`}
+                            aria-label={t('editor.color.textColorAria', { color: hex })}
                             title={hex}
                             onClick={() => {
                                 editor.chain().focus().setColor(hex).run();
@@ -2388,8 +2439,8 @@ function ColorPopoverContent({ editor, onClose }: { editor: Editor; onClose: () 
                     <button
                         type="button"
                         className="i-custom-color"
-                        title="Custom text color"
-                        aria-label="Custom text color"
+                        title={t('editor.color.customTextColor')}
+                        aria-label={t('editor.color.customTextColor')}
                         aria-expanded={custom === 'text'}
                         onClick={() => setCustom(custom === 'text' ? null : 'text')}
                     >
@@ -2409,7 +2460,7 @@ function ColorPopoverContent({ editor, onClose }: { editor: Editor; onClose: () 
 
             <div className="i-color-section">
                 <div className="i-color-heading">
-                    <span>Highlight</span>
+                    <span>{t('editor.color.highlight')}</span>
                     <button
                         type="button"
                         onClick={() => {
@@ -2417,7 +2468,7 @@ function ColorPopoverContent({ editor, onClose }: { editor: Editor; onClose: () 
                             onClose();
                         }}
                     >
-                        Clear
+                        {t('editor.color.clear')}
                     </button>
                 </div>
                 <div className="i-swatches">
@@ -2427,7 +2478,7 @@ function ColorPopoverContent({ editor, onClose }: { editor: Editor; onClose: () 
                             type="button"
                             className={'i-swatch' + (backgroundColor === hex ? ' is-active' : '')}
                             style={{ backgroundColor: hex }}
-                            aria-label={`Highlight color ${hex}`}
+                            aria-label={t('editor.color.highlightColorAria', { color: hex })}
                             title={hex}
                             onClick={() => {
                                 editor.chain().focus().setBackgroundColor(hex).run();
@@ -2438,8 +2489,8 @@ function ColorPopoverContent({ editor, onClose }: { editor: Editor; onClose: () 
                     <button
                         type="button"
                         className="i-custom-color"
-                        title="Custom highlight color"
-                        aria-label="Custom highlight color"
+                        title={t('editor.color.customHighlightColor')}
+                        aria-label={t('editor.color.customHighlightColor')}
                         aria-expanded={custom === 'highlight'}
                         onClick={() => setCustom(custom === 'highlight' ? null : 'highlight')}
                     >
@@ -2465,9 +2516,9 @@ const INLINE_PIECES = CSS_PIECES.filter((p) => p.kind === 'inline');
 const BLOCK_PIECES = CSS_PIECES.filter((p) => p.kind === 'block');
 const TEMPLATE_PIECES = CSS_PIECES.filter((p) => p.kind === 'template');
 
-function pieceCredit(piece: CssPiece): string {
+function pieceCredit(piece: CssPiece, authorCredit: string): string {
     if (!piece.custom) return '';
-    return [piece.pack, piece.author ? `by ${piece.author}` : ''].filter(Boolean).join(' · ');
+    return [piece.pack, authorCredit].filter(Boolean).join(' · ');
 }
 
 function StylesPopover({
@@ -2492,6 +2543,64 @@ function StylesPopover({
     onClose: () => void;
 }) {
     const open = !!anchor;
+
+    const { t } = useI18n();
+
+const pieceTranslations: Record<string, { label: string; description: string }> = {
+    redacted: {
+        label: 'editor.styles.pieces.redacted.label',
+        description: 'editor.styles.pieces.redacted.description',
+    },
+    translate: {
+        label: 'editor.styles.pieces.translate.label',
+        description: 'editor.styles.pieces.translate.description',
+    },
+    smallcaps: {
+        label: 'editor.styles.pieces.smallcaps.label',
+        description: 'editor.styles.pieces.smallcaps.description',
+    },
+    whisper: {
+        label: 'editor.styles.pieces.whisper.label',
+        description: 'editor.styles.pieces.whisper.description',
+    },
+    highlight: {
+        label: 'editor.styles.pieces.highlight.label',
+        description: 'editor.styles.pieces.highlight.description',
+    },
+    pill: {
+        label: 'editor.styles.pieces.pill.label',
+        description: 'editor.styles.pieces.pill.description',
+    },
+    callout: {
+        label: 'editor.styles.pieces.callout.label',
+        description: 'editor.styles.pieces.callout.description',
+    },
+    letter: {
+        label: 'editor.styles.pieces.letter.label',
+        description: 'editor.styles.pieces.letter.description',
+    },
+    terminal: {
+        label: 'editor.styles.pieces.terminal.label',
+        description: 'editor.styles.pieces.terminal.description',
+    },
+    epigraph: {
+        label: 'editor.styles.pieces.epigraph.label',
+        description: 'editor.styles.pieces.epigraph.description',
+    },
+    journal: {
+        label: 'editor.styles.pieces.journal.label',
+        description: 'editor.styles.pieces.journal.description',
+    },
+    chat: {
+        label: 'editor.styles.pieces.chat.label',
+        description: 'editor.styles.pieces.chat.description',
+    },
+    spoiler: {
+        label: 'editor.styles.pieces.spoiler.label',
+        description: 'editor.styles.pieces.spoiler.description',
+    },
+};
+
     const [customClass, setCustomClass] = useState('');
     const [filter, setFilter] = useState('');
     const searchRef = useRef<HTMLInputElement>(null);
@@ -2513,15 +2622,30 @@ function StylesPopover({
     const selectedTemplateId = open ? getSelectedInlineTemplate(editor)?.piece.id ?? null : null;
     const hasSelection = open && !editor.state.selection.empty;
 
-    const query = filter.trim().toLowerCase();
-    const matches = (piece: CssPiece) =>
-        !query ||
-        piece.label.toLowerCase().includes(query) ||
-        piece.description.toLowerCase().includes(query) ||
-        piece.className.toLowerCase().includes(query) ||
-        (piece.pack?.toLowerCase().includes(query) ?? false) ||
-        (piece.author?.toLowerCase().includes(query) ?? false);
+    const getPieceText = (piece: CssPiece) => {
+        const translation = !piece.custom ? pieceTranslations[piece.id] : undefined;
 
+        return {
+            label: translation ? t(translation.label) : piece.label,
+            description: translation ? t(translation.description) : piece.description,
+        };
+    };
+
+    const query = filter.trim().toLowerCase();
+    const matches = (piece: CssPiece) => {
+        const { label, description } = getPieceText(piece);
+
+        return (
+            !query ||
+            label.toLowerCase().includes(query) ||
+            description.toLowerCase().includes(query) ||
+            piece.label.toLowerCase().includes(query) ||
+            piece.description.toLowerCase().includes(query) ||
+            piece.className.toLowerCase().includes(query) ||
+            (piece.pack?.toLowerCase().includes(query) ?? false) ||
+            (piece.author?.toLowerCase().includes(query) ?? false)
+        );
+    };
     const inlineItems = [
         ...INLINE_PIECES,
         ...customPieces.filter((p) => p.kind === 'inline'),
@@ -2554,19 +2678,23 @@ function StylesPopover({
     };
 
     const renderPieceButton = (piece: CssPiece, active = false) => {
-        const credit = pieceCredit(piece);
+        const credit = pieceCredit(
+            piece,
+            piece.author ? t('editor.styles.byAuthor', { author: piece.author }) : ''
+        );
+        const { label, description } = getPieceText(piece);
         return (
             <button
                 key={piece.id}
                 type="button"
                 className={'i-piece-btn' + (active ? ' is-active' : '')}
-                title={piece.description}
+                title={description}
                 onClick={() => pickPiece(piece)}
             >
                 <StyleSwatch piece={piece} mode="compact" />
                 <span className="i-piece-meta">
-                    <span className="i-piece-name">{piece.label}</span>
-                    <span className="i-piece-desc">{piece.description}</span>
+                    <span className="i-piece-name">{label}</span>
+                    <span className="i-piece-desc">{description}</span>
                     {credit ? <span className="i-piece-credit">{credit}</span> : null}
                 </span>
             </button>
@@ -2578,14 +2706,14 @@ function StylesPopover({
             <div
                 className="tiptap-styles-popover"
                 role="dialog"
-                aria-label="CSS pieces and templates"
+                aria-label={t('editor.styles.dialogLabel')}
             >
                 <div className="i-styles-search">
                     <input
                         ref={searchRef}
                         type="search"
-                        placeholder="Filter pieces & classes…"
-                        aria-label="Filter CSS pieces and classes"
+                        placeholder={t('editor.styles.filter')}
+                        aria-label={t('editor.styles.filter')}
                         value={filter}
                         onChange={(e) => setFilter(e.target.value)}
                     />
@@ -2593,24 +2721,24 @@ function StylesPopover({
                         <button
                             type="button"
                             onClick={() => onOpenStyleManager('import')}
-                            title="Import a shared .eo3styles.json style pack"
+                            title={t('editor.styles.importTitle')}
                         >
-                            Import…
+                            {t('editor.styles.import')}
                         </button>
                         <button
                             type="button"
                             onClick={() => onOpenStyleManager('create')}
-                            title="Create a custom style or export a shareable .eo3styles.json pack"
+                            title={t('editor.styles.createTitle')}
                         >
-                            + Create / Export
+                            {t('editor.styles.createExport')}
                         </button>
                         {customPieces.length ? (
                             <button
                                 type="button"
                                 onClick={() => onOpenStyleManager('library')}
-                                title="Manage or export your custom styles"
+                                title={t('editor.styles.manageTitle')}
                             >
-                                Manage ({customPieces.length})
+                                {t('editor.styles.manage')} ({customPieces.length})
                             </button>
                         ) : null}
                     </div>
@@ -2619,7 +2747,7 @@ function StylesPopover({
                 <div className="i-styles-scroll">
                     {inlineItems.length ? (
                         <section className="i-styles-group">
-                            <h4>Inline styles</h4>
+                            <h4>{t('editor.styles.inline')}</h4>
                             <div className="i-piece-grid">
                                 {inlineItems.map((piece) => {
                                     const active = isInlineTemplatePiece(piece)
@@ -2633,7 +2761,7 @@ function StylesPopover({
 
                     {blockItems.length ? (
                         <section className="i-styles-group">
-                            <h4>Block wrappers</h4>
+                            <h4>{t('editor.styles.block')}</h4>
                             <div className="i-piece-grid">
                                 {blockItems.map((piece) => {
                                     const active = activeBlockClass
@@ -2648,9 +2776,9 @@ function StylesPopover({
                     {templateItems.length ? (
                         <section className="i-styles-group">
                             <h4>
-                                Selection templates
+                                {t('editor.styles.templates')}
                                 {hasSelection ? (
-                                    <span className="i-hint"> · uses selection</span>
+                                    <span className="i-hint">{t('editor.styles.usesSelection')}</span>
                                 ) : null}
                             </h4>
                             <div className="i-piece-grid">
@@ -2661,7 +2789,7 @@ function StylesPopover({
 
                     {matchingWorkClasses.length ? (
                         <section className="i-styles-group">
-                            <h4>From this work’s CSS</h4>
+                            <h4>{t('editor.styles.workCss')}</h4>
                             <div className="i-work-classes">
                                 {matchingWorkClasses.map((cls) => (
                                     <div key={cls} className="i-work-class-row">
@@ -2674,7 +2802,7 @@ function StylesPopover({
                                                     onClose();
                                                 }}
                                             >
-                                                Inline
+                                                {t('editor.styles.inlineClass')}
                                             </button>
                                             <button
                                                 type="button"
@@ -2683,7 +2811,7 @@ function StylesPopover({
                                                     onClose();
                                                 }}
                                             >
-                                                Block
+                                                {t('editor.styles.blockClass')}
                                             </button>
                                         </span>
                                     </div>
@@ -2696,7 +2824,7 @@ function StylesPopover({
                     !blockItems.length &&
                     !templateItems.length &&
                     !matchingWorkClasses.length ? (
-                        <p className="i-styles-empty">No matching styles.</p>
+                        <p className="i-styles-empty">{t('editor.styles.noMatches')}</p>
                     ) : null}
                 </div>
 
@@ -2709,8 +2837,8 @@ function StylesPopover({
                 >
                     <input
                         type="text"
-                        placeholder="Custom class (e.g. flashback)"
-                        aria-label="Custom CSS class name"
+                        placeholder={t('editor.styles.customClassPlaceholder')}
+                        aria-label={t('editor.styles.customClassLabel')}
                         value={customClass}
                         onChange={(e) => setCustomClass(e.target.value)}
                     />
@@ -2718,17 +2846,17 @@ function StylesPopover({
                         type="button"
                         disabled={!customClass.trim()}
                         onClick={() => submitCustom('inline')}
-                        title="Apply as inline <span>"
+                        title={t('editor.styles.applySpanTitle')}
                     >
-                        Span
+                        {t('editor.styles.span')}
                     </button>
                     <button
                         type="button"
                         disabled={!customClass.trim()}
                         onClick={() => submitCustom('block')}
-                        title="Wrap as block <div>"
+                        title={t('editor.styles.applyBoxTitle')}
                     >
-                        Box
+                        {t('editor.styles.box')}
                     </button>
                 </form>
             </div>

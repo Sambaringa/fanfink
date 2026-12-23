@@ -1,0 +1,49 @@
+{
+  "example.chapterOpening.title": "AO3 · Chapter opening & scene breaks",
+  "example.chapterOpening.group.title": "Chapter opening & scene breaks · reusable renderer",
+  "example.chapterOpening.group.details": "Details",
+  "example.chapterOpening.group.yourText": "Your text",
+
+  "example.chapterOpening.editor.title": "Write here · Title: / Epigraph: · --- scene break",
+  "example.chapterOpening.workskin.title": "Workskin · colors and spacing",
+  "example.chapterOpening.compose.title": "Compose · reuse the component here",
+  "example.chapterOpening.component.title": "ChapterOpening · layout",
+  "example.chapterOpening.ficText.title": "FicText · shared emphasis and paragraphs",
+  "example.chapterOpening.helpers.title": "Writing helpers · shared parser",
+  "example.chapterOpening.settings.title": "Details · chapter opening & scene breaks",
+
+  "example.chapterOpening.help.summary": "Edit Details above, then write here. Clear optional fields to omit them.",
+  "example.chapterOpening.help.example.paragraphs": "Leave a blank line between paragraphs.",
+  "example.chapterOpening.help.example.formatting": "Inline formatting; HTML is treated as text.",
+  "example.chapterOpening.help.example.sceneBreak": "A scene break needs blank lines around the three dashes.",
+  "example.chapterOpening.help.example.headers": "Headers override Details. Use them at the start of each later item.",
+
+  "example.chapterOpening.settings.chapter.label": "Chapter label",
+  "example.chapterOpening.settings.attribution.label": "Epigraph credit",
+  "example.chapterOpening.settings.textSize.label": "Text size",
+  "example.chapterOpening.settings.width.label": "Width",
+  "example.chapterOpening.settings.typeface.label": "Typeface",
+
+  "example.chapterOpening.settings.extras": "Extras",
+  "example.chapterOpening.settings.appearance": "Appearance",
+
+  "example.chapterOpening.settings.appearance.original": "Original",
+  "example.chapterOpening.settings.appearance.larger": "Larger",
+  "example.chapterOpening.settings.appearance.largest": "Largest",
+  "example.chapterOpening.settings.appearance.narrow": "Narrow",
+  "example.chapterOpening.settings.appearance.wide": "Wide",
+  "example.chapterOpening.settings.appearance.serif": "Serif",
+  "example.chapterOpening.settings.appearance.sansSerif": "Sans serif",
+  "example.chapterOpening.settings.appearance.monospace": "Monospace",
+
+  "example.chapterOpening.settings.chapter.default": "Chapter 01",
+  "example.chapterOpening.settings.one.title": "Lorem ipsum",
+  "example.chapterOpening.settings.subtitle.default": "01 January",
+  "example.chapterOpening.settings.subtitle.example": "Lorem ipsum dolor sit amet, consectetur adipiscing elit.",
+  "example.chapterOpening.editor.default": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.\n\nUt enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.\n\n---\n\nDuis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.\n\nExcepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.",
+  "example.chapterOpening.settings.attribution.default": "Person A",
+  "example.chapterOpening.settings.title.label": "Title",
+  "example.chapterOpening.settings.subtitle.label": "Subtitle",
+  "example.chapterOpening.settings.epigraph.label": "Epigraph",
+    "example.chapterOpening.group.description": "Formats a chapter opening with a heading, epigraph, drop cap, and scene divider."
+}

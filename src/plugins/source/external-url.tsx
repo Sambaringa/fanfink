@@ -9,6 +9,7 @@ import { useMemo } from 'react';
 import { SassModuleData } from './sass';
 import { TextField } from '../../uikit/text-field';
 import { Form, FormItem } from '../../uikit/form';
+import { useI18n } from '../../i18n';
 import { Select } from '../../uikit/select';
 import { fetchRemoteText } from '../../offline/network';
 
@@ -20,6 +21,7 @@ export type ExternalUrlPluginData = {
 function ExternalUrlEditor({ data, onChange }: ModulePluginProps<ExternalUrlPluginData>) {
     const urlInput = useMemo(() => Math.random().toString(36), []);
     const typeSelect = useMemo(() => Math.random().toString(36), []);
+    const { t } = useI18n();
 
     return (
         <Form>
@@ -32,7 +34,7 @@ function ExternalUrlEditor({ data, onChange }: ModulePluginProps<ExternalUrlPlug
                     }}
                 />
             </FormItem>
-            <FormItem label="Type" itemId={typeSelect}>
+            <FormItem label={t('externalUrl.type')} itemId={typeSelect}>
                 <Select
                     id={typeSelect}
                     value={data.type}
@@ -42,7 +44,7 @@ function ExternalUrlEditor({ data, onChange }: ModulePluginProps<ExternalUrlPlug
                 >
                     <option value="javascript">Javascript</option>
                     <option value="css">CSS</option>
-                    <option value="scss">SCSS Module</option>
+                    <option value="scss">{t('externalUrl.scssModule')}</option>
                 </Select>
             </FormItem>
         </Form>

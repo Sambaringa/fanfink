@@ -14,6 +14,7 @@ import { SvelteComponentData } from './svelte-component';
 import { EditorView } from '@codemirror/view';
 import { html } from '@codemirror/lang-html';
 import { SvelteBundler, SvelteModules, SvelteVersion } from './svelte-bundler';
+import { useI18n } from '../../i18n';
 import { Select } from '../../uikit/select';
 export type { SvelteVersion } from './svelte-bundler';
 
@@ -42,19 +43,23 @@ function svelteVersionOf(data: SveltePluginData): SvelteVersion {
 
 type AvailableImports = Set<string>;
 
-class SvelteEditor extends PureComponent<ModulePluginProps<SveltePluginData>> {
+class SvelteEditor extends PureComponent<
+    ModulePluginProps<SveltePluginData> & {
+        t: ReturnType<typeof useI18n>['t'];
+    }
+> {
     extensions = [html(), EditorView.lineWrapping];
     versionSelectId = Math.random().toString(36);
 
     render() {
-        const { data, onChange, userData } = this.props;
+        const { data, onChange, userData, t } = this.props;
 
         const imports = userData.imports as AvailableImports | undefined;
 
         const footer = (
             <div className="i-footer">
                 <span>
-                    <label htmlFor={this.versionSelectId}>Svelte version: </label>
+                    <label htmlFor={this.versionSelectId}>{t('svelte.version')}: </label>
                     <Select
                         narrow
                         id={this.versionSelectId}
@@ -87,12 +92,11 @@ class SvelteEditor extends PureComponent<ModulePluginProps<SveltePluginData>> {
                 />
 
                 <details>
-                    <summary>see available imports</summary>
+                    <summary>{t('svelte.availableImports')}</summary>
                     {imports?.size ? (
                         <>
                             <p>
-                                These can be imported in this module, or in any Svelte or Javascript
-                                module sent here.
+                                {t('svelte.availableImports.description')}
                             </p>
                             <ul>
                                 {[...imports].map((item, i) => (
@@ -103,14 +107,19 @@ class SvelteEditor extends PureComponent<ModulePluginProps<SveltePluginData>> {
                             </ul>
                         </>
                     ) : imports ? (
-                        <p>nothing available</p>
+                        <p>{t('svelte.nothingAvailable')}</p>
                     ) : (
-                        <p>this module was not rendered, so we don’t know</p>
+                        <p>{t('svelte.notRendered')}</p>
                     )}
                 </details>
             </div>
         );
     }
+}
+
+function SvelteEditorWithI18n(props: ModulePluginProps<SveltePluginData>) {
+    const { t } = useI18n();
+    return <SvelteEditor {...props} t={t} />;
 }
 
 const SANDBOX_SRCDOC = `<!doctype html>
@@ -260,7 +269,7 @@ export default {
     acceptsInputs: true,
     acceptsNamedInputs: true,
     wantsDebounce: true,
-    component: SvelteEditor as unknown, // typescript cant figure it out
+    component: SvelteEditorWithI18n as unknown, // typescript cant figure it out
     initialData(): SveltePluginData {
         return { contents: '', svelteVersion: 'legacy' };
     },
@@ -312,7 +321,6 @@ export default {
             componentName += '_';
         }
         modules.set(`${componentName}.svelte`, data);
-
         const version = svelteVersionOf(data);
         let script = await bundler.bundle(
             modules,

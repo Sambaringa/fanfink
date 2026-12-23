@@ -176,6 +176,22 @@
         }
     }
 
+    sub,
+    sup {
+        font-size: 0.72em;
+        line-height: 0;
+        vertical-align: baseline;
+        position: relative;
+    }
+
+    sub {
+        bottom: -0.35em;
+    }
+
+    sup {
+        top: -0.35em;
+    }
+
     .i-tool-btn.i-block-select {
         gap: 0.35em;
         padding: 0 0.55em;
@@ -704,7 +720,7 @@
         }
 
         sub {
-            bottom: -0.25em;
+            bottom: -0.35em;
         }
 
         sup {

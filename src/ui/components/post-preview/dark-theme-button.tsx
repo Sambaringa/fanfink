@@ -1,6 +1,7 @@
 import './dark-theme-button.css';
 import { useAnimation, useSpring } from '../../../uikit/animation';
 import { useRef } from 'react';
+import { useI18n } from '../../../i18n';
 
 function makeIcon({
     r0,
@@ -40,6 +41,7 @@ function makeIcon({
 }
 
 export function DarkThemeButton({ isDark, onClick }: { isDark: boolean; onClick: () => void }) {
+    const { t } = useI18n();
     const iconRef = useRef<HTMLDivElement>(null);
     const dark = useSpring({ value: isDark ? 1 : 0, period: 0.9 });
     dark.setTarget(isDark ? 1 : 0);
@@ -71,7 +73,7 @@ export function DarkThemeButton({ isDark, onClick }: { isDark: boolean; onClick:
 
     const styles = anim.getCurrentStyles();
 
-    const label = isDark ? 'switch to light theme' : 'switch to dark theme';
+    const label = isDark ? t('darkTheme.switchToLight') : t('darkTheme.switchToDark');
 
     return (
         <button
@@ -82,8 +84,8 @@ export function DarkThemeButton({ isDark, onClick }: { isDark: boolean; onClick:
         >
             <div ref={iconRef} className="i-icon" style={styles} />
             <div className="i-label" aria-hidden={true}>
-                <div className="i-light">light theme</div>
-                <div className="i-dark">dark theme</div>
+                <div className="i-light">{t('darkTheme.light')}</div>
+                <div className="i-dark">{t('darkTheme.dark')}</div>
             </div>
         </button>
     );

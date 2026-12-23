@@ -1,0 +1,49 @@
+{
+  "example.chapterOpening.title": "AO3 · Apertura de capítulo y separadores de escena",
+  "example.chapterOpening.group.title": "Apertura de capítulo y separadores de escena · renderizador reutilizable",
+  "example.chapterOpening.group.details": "Detalles",
+  "example.chapterOpening.group.yourText": "Tu texto",
+
+  "example.chapterOpening.editor.title": "Escribe aquí · Título: / Epígrafe: · --- separador de escena",
+  "example.chapterOpening.workskin.title": "Workskin · colores y espaciado",
+  "example.chapterOpening.compose.title": "Componer · reutiliza aquí el componente",
+  "example.chapterOpening.component.title": "ChapterOpening · diseño",
+  "example.chapterOpening.ficText.title": "FicText · énfasis y párrafos compartidos",
+  "example.chapterOpening.helpers.title": "Herramientas de escritura · analizador compartido",
+  "example.chapterOpening.settings.title": "Detalles · apertura de capítulo y separadores de escena",
+
+  "example.chapterOpening.help.summary": "Edita los detalles anteriores y luego escribe aquí. Borra los campos opcionales para omitirlos.",
+  "example.chapterOpening.help.example.paragraphs": "Deja una línea en blanco entre párrafos.",
+  "example.chapterOpening.help.example.formatting": "Formato en línea; el HTML se trata como texto.",
+  "example.chapterOpening.help.example.sceneBreak": "Un separador de escena necesita líneas en blanco alrededor de los tres guiones.",
+  "example.chapterOpening.help.example.headers": "Los encabezados tienen prioridad sobre los detalles. Utilízalos al principio de cada elemento posterior.",
+
+  "example.chapterOpening.settings.chapter.label": "Etiqueta del capítulo",
+  "example.chapterOpening.settings.attribution.label": "Atribución del epígrafe",
+  "example.chapterOpening.settings.textSize.label": "Tamaño del texto",
+  "example.chapterOpening.settings.width.label": "Anchura",
+  "example.chapterOpening.settings.typeface.label": "Tipografía",
+
+  "example.chapterOpening.settings.extras": "Extras",
+  "example.chapterOpening.settings.appearance": "Apariencia",
+
+  "example.chapterOpening.settings.appearance.original": "Original",
+  "example.chapterOpening.settings.appearance.larger": "Más grande",
+  "example.chapterOpening.settings.appearance.largest": "El más grande",
+  "example.chapterOpening.settings.appearance.narrow": "Estrecho",
+  "example.chapterOpening.settings.appearance.wide": "Ancho",
+  "example.chapterOpening.settings.appearance.serif": "Con serifas",
+  "example.chapterOpening.settings.appearance.sansSerif": "Sin serifas",
+  "example.chapterOpening.settings.appearance.monospace": "Monoespaciada",
+
+  "example.chapterOpening.settings.chapter.default": "Capítulo 01",
+  "example.chapterOpening.settings.one.title": "Lorem ipsum",
+  "example.chapterOpening.settings.subtitle.default": "01 de enero",
+  "example.chapterOpening.settings.subtitle.example": "Lorem ipsum dolor sit amet, consectetur adipiscing elit.",
+  "example.chapterOpening.editor.default": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.\n\nUt enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.\n\n---\n\nDuis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.\n\nExcepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.",
+  "example.chapterOpening.settings.attribution.default": "Persona A",
+  "example.chapterOpening.settings.title.label": "Título",
+  "example.chapterOpening.settings.subtitle.label": "Subtítulo",
+  "example.chapterOpening.settings.epigraph.label": "Epígrafe",
+    "example.chapterOpening.group.description": "Da formato al comienzo de un capítulo: título, epígrafe, letra capitular y separador de escenas."
+}

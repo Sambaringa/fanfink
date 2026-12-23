@@ -1,13 +1,13 @@
 version = 1
-title = 'KaTeX MathML'
+title = '{{t:example.katexMathml.title}}'
 
 [[modules]]
 plugin = 'source.text'
 data.contents = '''
-here’s some math:
+{{t:example.katexMathml.content.intro}}
 $$f*g = \int_{-\infty}^\infty f(t)\,g(x-t)\,dt$$
 
-and some inline math also: $e^{\tau i}=1$
+{{t:example.katexMathml.content.inlineIntro}} $e^{\tau i}=1$
 
 <div class="spin-container">
   <div class="spinning">

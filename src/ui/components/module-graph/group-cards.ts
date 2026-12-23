@@ -1,5 +1,7 @@
 import { AnyModule, Document, ModuleId } from '../../../document';
 import { MOD_HEADER_HEIGHT, MOD_INPUT_HEIGHT, MOD_OUTPUT_HEIGHT } from './consts';
+import { moduleInstanceDescription } from '../../../plugins';
+import type { Translate } from '../../../targets/types';
 
 const GROUP_NODE_PREFIX = 'group:';
 export const isGroupNode = (id: string) => id.startsWith(GROUP_NODE_PREFIX);
@@ -34,7 +36,12 @@ const inHandle = (member: ModuleId) => `in:${member}`;
 const namedHandle = (member: ModuleId, name: string) => `named:${member}:${name}`;
 
 /** Groups as graph cards; members of collapsed ones map to their card's node. */
-export function groupCards(doc: Document, hidden: Set<ModuleId>, expanded: readonly string[]) {
+export function groupCards(
+    doc: Document,
+    hidden: Set<ModuleId>,
+    expanded: readonly string[],
+    t?: Translate
+) {
     const collapsedInto = new Map<ModuleId, string>();
     const cards: GroupCard[] = doc.groups.flatMap((group) => {
         const members = group.moduleIds.filter((id) => doc.findModule(id) && !hidden.has(id));
@@ -46,7 +53,7 @@ export function groupCards(doc: Document, hidden: Set<ModuleId>, expanded: reado
             title,
             members,
             expanded: expanded.includes(group.id),
-            ...groupPorts(doc, hidden, members, title),
+            ...groupPorts(doc, hidden, members, title, t),
         };
         if (!card.expanded) for (const id of members) collapsedInto.set(id, card.nodeId);
         return [card];
@@ -54,13 +61,19 @@ export function groupCards(doc: Document, hidden: Set<ModuleId>, expanded: reado
     return { cards, collapsedInto };
 }
 
-function groupPorts(doc: Document, hidden: Set<ModuleId>, members: ModuleId[], title: string) {
+function groupPorts(
+    doc: Document,
+    hidden: Set<ModuleId>,
+    members: ModuleId[],
+    title: string,
+    t?: Translate
+) {
     const outside = (id: ModuleId) => !members.includes(id) && !hidden.has(id);
     const inputs: GroupPort[] = [];
     const outputs: GroupPort[] = [];
     for (const memberId of members) {
         const module = doc.findModule(memberId)!;
-        const label = memberLabel(module, title);
+        const label = memberLabel(module, title, t);
         const incoming = doc.findModuleInputIds(memberId);
         if (incoming.inputs.some(outside)) {
             inputs.push({ handle: inHandle(memberId), memberId, label });
@@ -82,10 +95,17 @@ function groupPorts(doc: Document, hidden: Set<ModuleId>, members: ModuleId[], t
 }
 
 /** A member's name without the group's, so "Letter styles" in "Letter" reads "styles". */
-function memberLabel(module: AnyModule, groupTitle: string) {
-    const name = module.title || module.plugin.description(module.data);
+function memberLabel(module: AnyModule, groupTitle: string, t?: Translate) {
+    const name =
+        module.title ||
+        (t ? moduleInstanceDescription(module.plugin.id, module.data, t) : null) ||
+        module.plugin.description(module.data);
+
     const prefix = groupTitle.toLowerCase() + ' ';
-    const short = name.toLowerCase().startsWith(prefix) ? name.slice(prefix.length) : name;
+    const short = name.toLowerCase().startsWith(prefix)
+        ? name.slice(prefix.length)
+        : name;
+
     return short.trim() || name;
 }
 

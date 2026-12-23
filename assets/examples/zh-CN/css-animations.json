@@ -1,0 +1,14 @@
+{
+  "example.cssAnimations.title": "CSS 动画",
+  "example.cssAnimations.content.title": "Cohost 上可用的 CSS 动画",
+  "example.cssAnimations.content.intro": "虽然你无法在 Cohost 中通过内联 CSS 定义自己的 `@keyframes`，但仍然可以调用页面其他位置已经定义好的动画。请谨慎使用……",
+  "example.cssAnimations.content.alwaysAvailable": "始终可用",
+  "example.cssAnimations.content.affectsLayout": "会影响布局",
+  "example.cssAnimations.content.rotated": "已旋转",
+  "example.cssAnimations.content.reducedMotionDisabled": "仅在关闭减少动态效果时可用",
+  "example.cssAnimations.content.reducedMotionCurrently": "当前减少动态效果设置为：",
+  "example.cssAnimations.content.disabled": "关闭",
+  "example.cssAnimations.content.enabled": "开启",
+  "example.cssAnimations.content.alsoSpin": "也会旋转",
+  "example.cssAnimations.content.spinVersatile": "旋转动画的用途非常广泛"
+}

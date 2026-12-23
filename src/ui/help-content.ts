@@ -1,39 +1,87 @@
-/**
- * The guides shown in eo3's Help dialog. They are the Markdown files in `docs/`, bundled as
- * text and loaded only when Help opens, so the app and the repository always say the same thing.
- */
+import type { Locale } from '../i18n/language';
 
+/**
+ * The guides shown in eo3's Help dialog.
+ * English originals remain in docs/.
+ * Translations are available in docs/ru/, docs/de/, docs/fr/,
+ * docs/es/, and docs/zh-CN/.
+ */
 export interface HelpTopic {
     id: string;
-    title: string;
+    titleKey: string;
     /** One line shown under the title in the topic list. */
-    summary: string;
-    /** The file's name in `docs/`, which other guides link to. */
+    summaryKey: string;
+    /** The file's name in docs/, which other guides link to. */
     file: string;
-    load: () => Promise<string>;
+    load: (locale: Locale) => Promise<string>;
 }
 
 export const HELP_TOPICS: readonly HelpTopic[] = [
     {
         id: 'style-packs',
-        title: 'Styles and style packs',
-        summary: 'Make your own looks for ✦ Styles, and share them with other writers.',
+        titleKey: 'help.topic.stylePacks.title',
+        summaryKey: 'help.topic.stylePacks.summary',
         file: 'style-packs.md',
-        load: () => import('../../docs/style-packs.md?raw').then((m) => m.default),
+        load: (locale) => {
+            switch (locale) {
+                case 'ru':
+                    return import('../../docs/ru/style-packs.md?raw').then((m) => m.default);
+                case 'de':
+                    return import('../../docs/de/style-packs.md?raw').then((m) => m.default);
+                case 'fr':
+                    return import('../../docs/fr/style-packs.md?raw').then((m) => m.default);
+                case 'es':
+                    return import('../../docs/es/style-packs.md?raw').then((m) => m.default);
+                case 'zh-CN':
+                    return import('../../docs/zh-CN/style-packs.md?raw').then((m) => m.default);
+                default:
+                    return import('../../docs/style-packs.md?raw').then((m) => m.default);
+            }
+        },
     },
     {
         id: 'group-settings',
-        title: 'Block settings',
-        summary: 'Give a block a form. The writer changes the block with the form.',
+        titleKey: 'help.topic.groupSettings.title',
+        summaryKey: 'help.topic.groupSettings.summary',
         file: 'group-settings.md',
-        load: () => import('../../docs/group-settings.md?raw').then((m) => m.default),
+        load: (locale) => {
+            switch (locale) {
+                case 'ru':
+                    return import('../../docs/ru/group-settings.md?raw').then((m) => m.default);
+                case 'de':
+                    return import('../../docs/de/group-settings.md?raw').then((m) => m.default);
+                case 'fr':
+                    return import('../../docs/fr/group-settings.md?raw').then((m) => m.default);
+                case 'es':
+                    return import('../../docs/es/group-settings.md?raw').then((m) => m.default);
+                case 'zh-CN':
+                    return import('../../docs/zh-CN/group-settings.md?raw').then((m) => m.default);
+                default:
+                    return import('../../docs/group-settings.md?raw').then((m) => m.default);
+            }
+        },
     },
     {
         id: 'inline-editing',
-        title: 'Edit blocks in the chapter',
-        summary: 'Let the writer click a block in the chapter and type in it.',
+        titleKey: 'help.topic.inlineEditing.title',
+        summaryKey: 'help.topic.inlineEditing.summary',
         file: 'inline-editing.md',
-        load: () => import('../../docs/inline-editing.md?raw').then((m) => m.default),
+        load: (locale) => {
+            switch (locale) {
+                case 'ru':
+                    return import('../../docs/ru/inline-editing.md?raw').then((m) => m.default);
+                case 'de':
+                    return import('../../docs/de/inline-editing.md?raw').then((m) => m.default);
+                case 'fr':
+                    return import('../../docs/fr/inline-editing.md?raw').then((m) => m.default);
+                case 'es':
+                    return import('../../docs/es/inline-editing.md?raw').then((m) => m.default);
+                case 'zh-CN':
+                    return import('../../docs/zh-CN/inline-editing.md?raw').then((m) => m.default);
+                default:
+                    return import('../../docs/inline-editing.md?raw').then((m) => m.default);
+            }
+        },
     },
 ];
 
@@ -86,7 +134,7 @@ export function linkHelpHtml(html: string, repositoryUrl: string): string {
     return root.innerHTML;
 }
 
-/** Opens the Help dialog (mounted once by `HelpHost`), optionally at a topic. */
+/** Opens the Help dialog (mounted once by HelpHost), optionally at a topic. */
 export function openHelp(topicId?: string): void {
     window.dispatchEvent(new CustomEvent(OPEN_HELP_EVENT, { detail: topicId ?? null }));
 }

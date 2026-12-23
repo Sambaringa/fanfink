@@ -1,3 +1,4 @@
+import { t } from '../helpers/t';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Document } from '../../src/document';
 import { MemoryStorage, serialize } from '../../src/storage';
@@ -25,6 +26,7 @@ async function setup() {
     const onSaved = vi.fn();
     const writer = new SaveController(storage, 'work', doc, {
         persisted: true,
+        t,
         isActive: () => active,
         onState: vi.fn(),
         onSaved,
@@ -142,6 +144,7 @@ describe('save lifecycle and checkpoint timing', () => {
         writer.dispose();
         const resumed = new SaveController(storage, 'work', doc, {
             persisted: true,
+            t,
             isActive: () => true,
             onState: vi.fn(),
         });

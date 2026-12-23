@@ -1,0 +1,49 @@
+
+{
+  "example.terminalLog.title": "AO3 · Terminalprotokoll",
+  "example.terminalLog.group.title": "Terminalprotokoll · wiederverwendbarer Renderer",
+
+  "example.terminalLog.group.details": "Details",
+  "example.terminalLog.group.yourText": "Dein Text",
+
+  "example.terminalLog.module.write.title": "Hier schreiben · $ Befehl · [Uhrzeit] INFO / WARN / ERROR",
+  "example.terminalLog.module.workskin.title": "Workskin · Farben und Abstände",
+  "example.terminalLog.module.compose.title": "Zusammenstellen · Komponente hier wiederverwenden",
+  "example.terminalLog.module.terminal.title": "Terminal · Layout",
+  "example.terminalLog.module.ficText.title": "FicText · gemeinsame Hervorhebungen und Absätze",
+  "example.terminalLog.module.writing.title": "Schreibhilfen · gemeinsamer Parser",
+  "example.terminalLog.module.settings.title": "Details · Terminalprotokoll",
+
+  "example.terminalLog.help.summary": "Bearbeite die Details oben und schreibe anschließend hier deinen Text. Leere optionale Felder aus, um sie wegzulassen.",
+  "example.terminalLog.help.example.command": "Eine Eingabeaufforderung, die nur angezeigt wird; es wird nichts ausgeführt.",
+  "example.terminalLog.help.example.warning": "WARN und ERROR heben Warnmeldungen und Fehlerzeilen hervor.",
+  "example.terminalLog.help.example.lines": "Zeilenumbrüche und Leerzeilen bleiben erhalten. Formatierungszeichen werden wörtlich angezeigt.",
+  "example.terminalLog.help.example.headers": "Kopfzeilen überschreiben die Details. Verwende sie am Anfang jedes folgenden Elements.",
+
+  "example.terminalLog.content.filename": "notes.txt",
+  "example.terminalLog.content.intro": "Systemprüfung abgeschlossen. Alle Dienste sind in Betrieb.",
+  "example.terminalLog.content.logfile": "system.log",
+  "example.terminalLog.content.line1": "Hintergrunddienste erfolgreich gestartet.",
+  "example.terminalLog.content.line2": "Verfügbaren Speicherplatz und Arbeitsspeicher überprüfen.",
+  "example.terminalLog.content.warning": "Verbindung instabil. Neuer Verbindungsversuch...",
+
+  "example.terminalLog.component.defaultTitle": "Terminal / Sitzung 001",
+  "example.terminalLog.component.readFootnote": "Fußnote lesen",
+
+  "example.terminalLog.settings.title.label": "Fenstertitel",
+  "example.terminalLog.settings.title.default": "Terminal / Sitzung 001",
+  "example.terminalLog.settings.size.label": "Schriftgröße",
+  "example.terminalLog.settings.width.label": "Breite",
+  "example.terminalLog.settings.font.label": "Schriftart",
+  "example.terminalLog.settings.appearance": "Darstellung",
+
+  "example.terminalLog.settings.option.original": "Originalgröße",
+  "example.terminalLog.settings.option.larger": "Größer",
+  "example.terminalLog.settings.option.largest": "Am größten",
+  "example.terminalLog.settings.option.narrow": "Schmal",
+  "example.terminalLog.settings.option.wide": "Breit",
+  "example.terminalLog.settings.option.serif": "Serifenschrift",
+  "example.terminalLog.settings.option.sansSerif": "Serifenlose Schrift",
+  "example.terminalLog.settings.option.monospace": "Monospace",
+    "example.terminalLog.group.description": "Gestaltet Computerprotokolle und wiederhergestellte Dateien mit Eingabeaufforderungen, Zeitstempeln und Warnstufen."
+}

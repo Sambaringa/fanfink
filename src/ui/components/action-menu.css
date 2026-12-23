@@ -35,6 +35,11 @@
         opacity: 0.7;
     }
 
+    &.is-single {
+        min-width: 0;
+        width: max-content;
+    }
+
     & > button.i-item {
         font: inherit;
         color: inherit;
@@ -42,8 +47,8 @@
         border: none;
         border-radius: 0.4em;
         padding: 0.45em 0.6em;
+        width: 100%;
         text-align: left;
-        cursor: pointer;
 
         &:hover:not(:disabled),
         &:focus-visible {
@@ -69,4 +74,12 @@
             padding: 0.6em 0.8em;
         }
     }
+
+    &.is-single > button.i-item {
+        width: fit-content;
+        max-width: 100%;
+        align-self: center;
+        text-align: center;
+    }
+
 }

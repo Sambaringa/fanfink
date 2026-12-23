@@ -1,11 +1,11 @@
 version = 1
-title = 'Sass Modules'
+title = '{{t:example.sassModules.title}}'
 
 [[modules]]
 plugin = 'source.text'
 data.contents = '''
 <div class="a-thing">
-  check it out →
+  {{t:example.sassModules.content.checkItOut}} →
 </div>'''
 data.language = 'html'
 sends = [2]

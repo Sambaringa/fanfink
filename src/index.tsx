@@ -5,6 +5,7 @@ import { trackViewport } from './ui/viewport';
 import { DialogHost } from './ui/dialogs';
 import { HelpHost } from './ui/help';
 import { UpdateNotice } from './ui/update-notice';
+import { I18nProvider } from './i18n';
 import { startOffline } from './offline/client';
 
 let canInit = true;
@@ -26,12 +27,14 @@ if (canInit) {
     initStorage()
         .then((storage) => {
             reactRoot.render(
-                <>
-                    <ApplicationFrame storage={storage} />
-                    <DialogHost />
-                    <HelpHost />
-                    <UpdateNotice />
-                </>
+                <I18nProvider>
+                    <>
+                        <ApplicationFrame storage={storage} />
+                        <DialogHost />
+                        <HelpHost />
+                        <UpdateNotice />
+                    </>
+                </I18nProvider>
             );
         })
         .catch((err) => {
@@ -39,12 +42,14 @@ if (canInit) {
 
             const storage = new MemoryStorage();
             reactRoot.render(
-                <>
-                    <ApplicationFrame storage={storage} isMemoryStorage storageError={err} />
-                    <DialogHost />
-                    <HelpHost />
-                    <UpdateNotice />
-                </>
+                <I18nProvider>
+                    <>
+                        <ApplicationFrame storage={storage} isMemoryStorage storageError={err} />
+                        <DialogHost />
+                        <HelpHost />
+                        <UpdateNotice />
+                    </>
+                </I18nProvider>
             );
         });
 }

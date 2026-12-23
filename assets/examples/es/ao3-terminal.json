@@ -1,0 +1,48 @@
+{
+  "example.terminalLog.title": "AO3 · Registro de terminal",
+  "example.terminalLog.group.title": "Registro de terminal · renderizador reutilizable",
+
+  "example.terminalLog.group.details": "Detalles",
+  "example.terminalLog.group.yourText": "Tu texto",
+
+  "example.terminalLog.module.write.title": "Escribe aquí · $ comando · [hora] INFO / WARN / ERROR",
+  "example.terminalLog.module.workskin.title": "Workskin · colores y espaciado",
+  "example.terminalLog.module.compose.title": "Componer · reutiliza aquí el componente",
+  "example.terminalLog.module.terminal.title": "Terminal · diseño",
+  "example.terminalLog.module.ficText.title": "FicText · énfasis y párrafos compartidos",
+  "example.terminalLog.module.writing.title": "Herramientas de escritura · analizador compartido",
+  "example.terminalLog.module.settings.title": "Detalles · registro de terminal",
+
+  "example.terminalLog.help.summary": "Edita los detalles anteriores y luego escribe aquí. Borra los campos opcionales para omitirlos.",
+  "example.terminalLog.help.example.command": "Un indicador de comandos que solo se muestra en pantalla; no se ejecuta nada.",
+  "example.terminalLog.help.example.warning": "WARN y ERROR resaltan las líneas de advertencia.",
+  "example.terminalLog.help.example.lines": "Se conservan los saltos de línea y las líneas en blanco. Los símbolos de formato se muestran literalmente.",
+  "example.terminalLog.help.example.headers": "Los encabezados tienen prioridad sobre los detalles. Utilízalos al principio de cada elemento posterior.",
+
+  "example.terminalLog.content.filename": "notes.txt",
+  "example.terminalLog.content.intro": "Comprobación del sistema completada. Todos los servicios están en funcionamiento.",
+  "example.terminalLog.content.logfile": "system.log",
+  "example.terminalLog.content.line1": "Los servicios en segundo plano se han iniciado correctamente.",
+  "example.terminalLog.content.line2": "Comprobando el espacio de almacenamiento y la memoria disponibles.",
+  "example.terminalLog.content.warning": "La conexión es inestable. Reintentando...",
+
+  "example.terminalLog.component.defaultTitle": "Terminal / Sesión 001",
+  "example.terminalLog.component.readFootnote": "Leer nota al pie",
+
+  "example.terminalLog.settings.title.label": "Título de la ventana",
+  "example.terminalLog.settings.title.default": "Terminal / Sesión 001",
+  "example.terminalLog.settings.size.label": "Tamaño del texto",
+  "example.terminalLog.settings.width.label": "Anchura",
+  "example.terminalLog.settings.font.label": "Tipografía",
+  "example.terminalLog.settings.appearance": "Apariencia",
+
+  "example.terminalLog.settings.option.original": "Original",
+  "example.terminalLog.settings.option.larger": "Más grande",
+  "example.terminalLog.settings.option.largest": "El más grande",
+  "example.terminalLog.settings.option.narrow": "Estrecho",
+  "example.terminalLog.settings.option.wide": "Ancho",
+  "example.terminalLog.settings.option.serif": "Con serifas",
+  "example.terminalLog.settings.option.sansSerif": "Sin serifas",
+  "example.terminalLog.settings.option.monospace": "Monoespaciada",
+    "example.terminalLog.group.description": "Da formato a registros informáticos y archivos recuperados con líneas de comandos, marcas de tiempo y niveles de advertencia."
+}

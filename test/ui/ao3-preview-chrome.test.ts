@@ -59,7 +59,7 @@ const render = (editPanel?: { open: boolean; onOpen: () => void }) => {
 };
 
 const panelButton = () =>
-    [...container.querySelectorAll('button')].find((b) => b.textContent === 'Open Sections');
+    container.querySelector<HTMLButtonElement>('.chapter-edit-tools button.action');
 
 describe('AO3 preview chrome', () => {
     it('shows the chapter word count above the chapter and next to the size', () => {
@@ -81,7 +81,7 @@ describe('AO3 preview chrome', () => {
 
     it('leaves the button out when the view has no edit panel', () => {
         render();
-        expect(panelButton()).toBeUndefined();
+        expect(panelButton()).toBeNull();
     });
 
     it('renders the decorative AO3 chrome as inert non-textual glyphs with no interactive controls', () => {

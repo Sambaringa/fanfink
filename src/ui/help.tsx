@@ -8,6 +8,7 @@ import {
     renderHelpMarkdown,
 } from './help-content';
 import './help.css';
+import { useI18n, type Locale } from '../i18n';
 
 /** Mounted once beside the app; `openHelp()` (help-content.ts) opens it from anywhere. */
 export function HelpHost() {
@@ -34,7 +35,9 @@ export function HelpHost() {
     );
 }
 
-type Loaded = { id: string; html: string } | { id: string; error: string };
+type Loaded =
+    | { id: string; locale: Locale; html: string }
+    | { id: string; locale: Locale; error: string };
 
 function HelpDialog({
     open,
@@ -47,6 +50,7 @@ function HelpDialog({
     onTopic: (id: string) => void;
     onClose: () => void;
 }) {
+    const { t, locale } = useI18n();
     const dialog = useRef<HTMLDialogElement>(null);
     const article = useRef<HTMLElement>(null);
     const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -68,25 +72,37 @@ function HelpDialog({
     useEffect(() => {
         if (!open) return;
         const topic = findHelpTopic(topicId);
-        if (!topic || loaded?.id === topicId) return;
+        if (!topic || (loaded?.id === topicId && loaded.locale === locale)) return;
         let alive = true;
         topic
-            .load()
+            .load(locale)
             .then(renderHelpMarkdown)
             .then((html) => {
-                if (alive) setLoaded({ id: topic.id, html: linkHelpHtml(html, repositoryUrl) });
+                if (alive) {
+                    setLoaded({
+                        id: topic.id,
+                        locale,
+                        html: linkHelpHtml(html, repositoryUrl),
+                    });
+                }
             })
             .catch((error) => {
-                if (alive) setLoaded({ id: topic.id, error: String(error) });
+                if (alive) {
+                    setLoaded({
+                        id: topic.id,
+                        locale,
+                        error: String(error),
+                    });
+                }
             });
         return () => {
             alive = false;
         };
-    }, [open, topicId]);
+    }, [open, topicId, locale]);
 
     useEffect(() => {
         article.current?.scrollTo?.(0, 0);
-    }, [loaded?.id]);
+    }, [loaded?.id, loaded?.locale]);
 
     const onArticleClick = (event: React.MouseEvent) => {
         const link = (event.target as Element).closest('a[data-help-topic]');
@@ -95,7 +111,8 @@ function HelpDialog({
         onTopic(link.getAttribute('data-help-topic')!);
     };
 
-    const current = loaded?.id === topicId ? loaded : null;
+    const current =
+        loaded?.id === topicId && loaded.locale === locale ? loaded : null;
 
     return (
         <dialog
@@ -108,13 +125,13 @@ function HelpDialog({
             }}
         >
             <header className="i-heading">
-                <h2 id="help-dialog-title">Help</h2>
-                <button className="i-close" onClick={onClose} aria-label="Close help">
+                <h2 id="help-dialog-title">{t('help.dialog.title')}</h2>
+                <button className="i-close" onClick={onClose} aria-label={t('help.dialog.close')}>
                     ×
                 </button>
             </header>
             <div className="i-body">
-                <nav className="i-topics" aria-label="Guides">
+                <nav className="i-topics" aria-label={t('help.dialog.guides')}>
                     {HELP_TOPICS.map((topic) => (
                         <button
                             key={topic.id}
@@ -123,17 +140,17 @@ function HelpDialog({
                             aria-current={topic.id === topicId ? 'page' : undefined}
                             onClick={() => onTopic(topic.id)}
                         >
-                            <span className="i-topic-title">{topic.title}</span>
-                            <span className="i-topic-summary">{topic.summary}</span>
+                            <span className="i-topic-title">{t(topic.titleKey)}</span>
+                            <span className="i-topic-summary">{t(topic.summaryKey)}</span>
                         </button>
                     ))}
                 </nav>
                 <article ref={article} className="i-article" onClick={onArticleClick}>
                     {!open ? null : !current ? (
-                        <p className="i-status">Loading…</p>
+                        <p className="i-status">{t('help.dialog.loading')}</p>
                     ) : 'error' in current ? (
                         <p className="i-status is-error">
-                            This guide couldn’t be opened: {current.error}
+                            {t('help.dialog.error', { error: current.error })}
                         </p>
                     ) : (
                         <div

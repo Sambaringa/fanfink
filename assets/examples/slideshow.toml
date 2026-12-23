@@ -1,5 +1,5 @@
 version = 1
-title = 'Slideshow'
+title = '{{t:example.slideshow.title}}'
 
 [[modules]]
 plugin = 'source.svelte'
@@ -9,18 +9,18 @@ data.contents = '''
 </script>
 
 <div class="slideshow-container">
-  slide one
+  {{t:example.slideshow.content.slide1}}
   <Slide>
     <div class="slide-contents">
-      slide two
+      {{t:example.slideshow.content.slide2}}
     </div>
     <Slide>
       <div class="slide-contents">
-        slide three
+        {{t:example.slideshow.content.slide3}}
       </div>
       <Slide>
         <div class="slide-contents">
-          slide four
+          {{t:example.slideshow.content.slide4}}
         </div>
       </Slide>
     </Slide>

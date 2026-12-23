@@ -1,6 +1,7 @@
+import { t } from '../helpers/t';
 import { describe, expect, it, vi } from 'vitest';
 import { Document } from '../../src/document';
-import { ModuleGraph } from '../../src/ui/components/module-graph';
+import { ModuleGraphView } from '../../src/ui/components/module-graph';
 import { addExample } from '../helpers/examples';
 
 vi.mock('../../src/plugins', () => ({
@@ -23,7 +24,8 @@ describe('dragging a collapsed group card', () => {
     it('tracks the controlled card position and commits one undoable move', async () => {
         const document = new Document();
         const instance = await addExample(document, 'Letter');
-        const graph = new ModuleGraph({
+        const graph = new ModuleGraphView({
+            t,
             document,
             selected: null,
             render: {} as any,

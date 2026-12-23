@@ -47,12 +47,29 @@ describe('Help guides', () => {
         expect(anchor.hasAttribute('target')).toBe(false);
     });
 
-    it('loads and renders every guide', async () => {
-        for (const topic of HELP_TOPICS) {
-            const markdown = await topic.load();
-            expect(markdown.length).toBeGreaterThan(100);
-            const html = await renderHelpMarkdown(markdown);
-            expect(html).toMatch(/<h1>/);
+    it('loads and renders every guide in English and Russian', async () => {
+        const russianTitles: Record<string, string> = {
+            'style-packs':
+                '\u{421}\u{442}\u{438}\u{43b}\u{438} \u{438} \u{43d}\u{430}\u{431}\u{43e}\u{440}\u{44b} \u{441}\u{442}\u{438}\u{43b}\u{435}\u{439}',
+            'group-settings':
+                '\u{41d}\u{430}\u{441}\u{442}\u{440}\u{43e}\u{439}\u{43a}\u{438} \u{431}\u{43b}\u{43e}\u{43a}\u{43e}\u{432}',
+            'inline-editing':
+                '\u{420}\u{435}\u{434}\u{430}\u{43a}\u{442}\u{438}\u{440}\u{43e}\u{432}\u{430}\u{43d}\u{438}\u{435} \u{431}\u{43b}\u{43e}\u{43a}\u{43e}\u{432} \u{43f}\u{440}\u{44f}\u{43c}\u{43e} \u{432} \u{433}\u{43b}\u{430}\u{432}\u{435}',
+        };
+
+        for (const locale of ['en', 'ru'] as const) {
+            for (const topic of HELP_TOPICS) {
+                const markdown = await topic.load(locale);
+
+                expect(markdown.length).toBeGreaterThan(100);
+
+                const html = await renderHelpMarkdown(markdown);
+                expect(html).toMatch(/<h1>/);
+
+                if (locale === 'ru') {
+                    expect(html).toContain(`<h1>${russianTitles[topic.id]}</h1>`);
+                }
+            }
         }
     });
 

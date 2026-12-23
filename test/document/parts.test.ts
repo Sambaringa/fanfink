@@ -25,8 +25,8 @@ import {
     MOD_OUTPUT,
     Module,
     ModulePlugin,
-    AnyModule,
     PlainTextData,
+    AnyModule,
 } from '../../src/document';
 import { serializeV1, deserializeV1 } from '../../src/storage/versions/v1';
 

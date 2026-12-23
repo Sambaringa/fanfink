@@ -3,6 +3,7 @@ import { DirPopover } from '../../uikit/dir-popover';
 import { showAlert } from '../dialogs';
 import { useFocusWhenShown } from '../focus-when-shown';
 import './action-menu.css';
+import { useI18n } from '../../i18n';
 
 export interface MenuAction {
     label: string;
@@ -35,6 +36,7 @@ export function ActionMenu({
     const button = useRef<HTMLButtonElement>(null);
     const menu = useRef<HTMLDivElement>(null);
     const [open, setOpen] = useState(false);
+    const { t } = useI18n();
 
     useFocusWhenShown(open, () => enabledItems(menu.current)[0]);
 
@@ -74,7 +76,7 @@ export function ActionMenu({
             <DirPopover anchor={button.current} open={open} onClose={() => setOpen(false)}>
                 <div
                     ref={menu}
-                    className="action-menu"
+                    className={'action-menu' + (actions.filter(Boolean).length === 1 ? ' is-single' : '')}
                     role="menu"
                     aria-label={label}
                     onKeyDown={onKeyDown}
@@ -98,7 +100,7 @@ export function ActionMenu({
                                                     ? error.message
                                                     : String(error),
                                                 {
-                                                    title: 'Couldn’t complete the action',
+                                                    title: t('actionMenu.errorTitle'),
                                                 }
                                             );
                                         }

@@ -5,6 +5,7 @@ import {
     newProfile,
     parseProfile,
     TargetProfile,
+    Translate,
 } from '../../targets/profile/types';
 import {
     deleteProfile,
@@ -15,6 +16,7 @@ import {
 import { Document } from '../../document';
 import './profile-editor.css';
 import { showConfirm } from '../dialogs';
+import { useI18n } from '../../i18n';
 import { Select } from '../../uikit/select';
 import Checkbox from '../../uikit/checkbox';
 
@@ -75,7 +77,7 @@ export const toDraft = (p: TargetProfile): Draft => ({
     whitespaceElementsEnabled: p.whitespaceElements !== undefined,
 });
 
-export const fromDraft = (d: Draft) =>
+export const fromDraft = (d: Draft, t: Translate) =>
     parseProfile({
         id: d.id,
         title: d.title,
@@ -90,8 +92,8 @@ export const fromDraft = (d: Draft) =>
             ? { styleAttributeProperties: names(d.styleAttributeProperties) }
             : {}),
         ...(d.removeContentsEnabled ? { removeContents: names(d.removeContents) } : {}),
-        ...(d.whitespaceElementsEnabled ? { whitespaceElements: names(d.whitespaceElements) } : {}),
-    });
+               ...(d.whitespaceElementsEnabled ? { whitespaceElements: names(d.whitespaceElements) } : {}),
+    }, t);
 
 /** Create, edit, import, export and delete custom site profiles. */
 export function ProfileEditor({
@@ -124,6 +126,7 @@ export function ProfileEditor({
             ...Object.keys(document.state.protectedSkinClasses),
         ]),
     ].filter((id) => id.startsWith('profile:') && !activeTargetIds.has(id));
+    const { t } = useI18n();
 
     useEffect(() => {
         if (open && !dialog.current?.open) {
@@ -136,8 +139,8 @@ export function ProfileEditor({
     const edit = async (profile: TargetProfile, fresh = false) => {
         if (
             dirty &&
-            !(await showConfirm('Discard your changes to this site?', {
-                confirmLabel: 'Discard',
+            !(await showConfirm(t('profileEditor.discardConfirm'), {
+                confirmLabel: t('profileEditor.discard'),
                 danger: true,
             }))
         )
@@ -155,13 +158,13 @@ export function ProfileEditor({
     });
 
     const save = () => {
-        const result = fromDraft(draft!);
+        const result = fromDraft(draft!, t);
         if (typeof result === 'string') {
             setMessage(result);
             return null;
         }
         if (isNew && profiles.some((p) => p.id === result.id)) {
-            setMessage(`A profile with the id "${result.id}" already exists.`);
+            setMessage(t('profileEditor.duplicateId', { id: result.id }));
             return null;
         }
         try {
@@ -173,7 +176,7 @@ export function ProfileEditor({
         setProfiles(listProfiles());
         setIsNew(false);
         setSavedDraft(draft);
-        setMessage('Saved.');
+        setMessage(t('profileEditor.saved'));
         return result;
     };
 
@@ -182,9 +185,9 @@ export function ProfileEditor({
         try {
             parsed = JSON.parse(importText);
         } catch {
-            return setMessage('That isn’t valid JSON.');
+            return setMessage(t('profileEditor.invalidJson'));
         }
-        const result = parseProfile(parsed);
+        const result = parseProfile(parsed, t);
         if (typeof result === 'string') return setMessage(result);
         try {
             saveProfile(result);
@@ -197,21 +200,19 @@ export function ProfileEditor({
         setDraft(next);
         setSavedDraft(next);
         setIsNew(false);
-        setMessage(`Imported "${result.title}".`);
+        setMessage(t('profileEditor.imported', { title: result.title }));
     };
 
     return (
         <dialog ref={dialog} className="profile-editor" onClose={onClose}>
             <header>
-                <h2>Custom sites</h2>
-                <button onClick={onClose} aria-label="close">
+                <h2>{t('profileEditor.title')}</h2>
+                <button onClick={onClose} aria-label={t('profileEditor.close')}>
                     ×
                 </button>
             </header>
             <p className="i-intro">
-                Describe a site that accepts HTML: which tags and attributes it keeps, how it takes
-                CSS, and how long a post can be. Profiles are saved in this browser; export them to
-                share or move them.
+                {t('profileEditor.intro')}
             </p>
             <div className="i-columns">
                 <nav>
@@ -228,12 +229,21 @@ export function ProfileEditor({
                         ))}
                     </ul>
                     <button
-                        onClick={() => edit(newProfile(`site-${Date.now().toString(36)}`), true)}
+                        onClick={() =>
+                            edit(
+                                {
+                                    ...newProfile(`site-${Date.now().toString(36)}`),
+                                    title: t('profileEditor.defaultSiteName'),
+                                    partLabel: t('profileEditor.defaultPartLabel'),
+                                },
+                                true
+                            )
+                        }
                     >
-                        + new site
+                        {t('profileEditor.newSite')}
                     </button>
                     <details>
-                        <summary>import JSON</summary>
+                        <summary>{t('profileEditor.importJson')}</summary>
                         <textarea
                             rows={5}
                             value={importText}
@@ -241,13 +251,13 @@ export function ProfileEditor({
                             placeholder='{"id": "…", "title": "…", …}'
                         />
                         <button onClick={importProfile} disabled={!importText.trim()}>
-                            import
+                            {t('profileEditor.import')}
                         </button>
                     </details>
                     {retiredTargetIds.length > 0 && (
                         <details className="i-retired">
-                            <summary>History for removed sites ({retiredTargetIds.length})</summary>
-                            <p>These marks belong to sites no longer in your list.</p>
+                            <summary>{t('profileEditor.historyRemoved', { count: retiredTargetIds.length })}</summary>
+                            <p>{t('profileEditor.removedDescription')}</p>
                             {retiredTargetIds.map((id) => (
                                 <div key={id}>
                                     <code>{id.slice('profile:'.length)}</code>{' '}
@@ -255,15 +265,15 @@ export function ProfileEditor({
                                         onClick={async () => {
                                             if (
                                                 await showConfirm(
-                                                    `Forget this work’s posting marks and saved styles for ${id}? You can undo this change.`,
-                                                    { confirmLabel: 'Forget', danger: true }
+                                                    t('profileEditor.forgetConfirm', { id }),
+                                                    { confirmLabel: t('profileEditor.forget'), danger: true }
                                                 )
                                             ) {
                                                 document.forgetTargetPostingState(id);
                                             }
                                         }}
                                     >
-                                        forget in this work
+                                        {t('profileEditor.forgetInWork')}
                                     </button>
                                 </div>
                             ))}
@@ -273,45 +283,38 @@ export function ProfileEditor({
                 {draft ? (
                     <form className="i-form" onSubmit={(e) => e.preventDefault()}>
                         <label>
-                            Name <input {...field('title')} />
+                            {t('profileEditor.name')} <input {...field('title')} />
                         </label>
                         <label>
-                            ID <input {...field('id')} disabled={!isNew} />
+                            {t('profileEditor.id')} <input {...field('id')} disabled={!isNew} />
                         </label>
                         <label>
-                            A part is called <input {...field('partLabel')} />
+                            {t('profileEditor.partLabel')} <input {...field('partLabel')} />
                         </label>
                         <label>
-                            Size limit per part (characters, optional){' '}
+                            {t('profileEditor.sizeLimit')}{' '}
                             <input {...field('partMaxChars')} inputMode="numeric" />
                         </label>
                         <label>
-                            How it takes CSS
+                            {t('profileEditor.cssDelivery')}
                             <Select {...field('delivery')}>
                                 {Object.entries(DELIVERY_STRATEGIES).map(([id, label]) => (
                                     <option key={id} value={id}>
-                                        {label}
+                                        {t(label)}
                                     </option>
                                 ))}
                             </Select>
                         </label>
                         <label>
-                            Allowed elements
+                            {t('profileEditor.allowedElements')}
                             <textarea rows={3} {...field('elements')} />
                         </label>
                         <label>
-                            <span>
-                                Allowed attributes, one element per line (<code>all:</code> for
-                                every element)
-                            </span>
+                            {t('profileEditor.allowedAttributes')}
                             <textarea rows={4} {...field('attributes')} />
                         </label>
                         <label>
-                            <span>
-                                Allowed URL protocols, as{' '}
-                                <code>element.attribute: protocols</code> (<code>relative</code>{' '}
-                                allows links without one)
-                            </span>
+                            {t('profileEditor.allowedProtocols')}
                             <textarea rows={3} {...field('protocols')} />
                         </label>
                         <label className="i-check">
@@ -321,19 +324,18 @@ export function ProfileEditor({
                                     setDraft({ ...draft, cssPropertiesEnabled: checked })
                                 }
                             />
-                            Restrict stylesheet CSS properties
+                            {t('profileEditor.restrictCss')}
                         </label>
                         {draft.cssPropertiesEnabled && (
                             <label>
-                                Allowed stylesheet CSS properties (empty means none)
+                                {t('profileEditor.allowedCss')}
                                 <textarea rows={2} {...field('cssProperties')} />
                             </label>
                         )}
                         <details className="i-advanced">
-                            <summary>Advanced sanitizer settings</summary>
+                            <summary>{t('profileEditor.advanced')}</summary>
                             <p className="i-help">
-                                Leave a setting unchecked to use the default. Check it and leave its
-                                list empty to use an empty list.
+                                {t('profileEditor.defaultSettings')}
                             </p>
                             <label className="i-check">
                                 <Checkbox
@@ -345,11 +347,11 @@ export function ProfileEditor({
                                         })
                                     }
                                 />
-                                Set separate CSS properties for style attributes
+                                {t('profileEditor.separateStyleProperties')}
                             </label>
                             {draft.styleAttributePropertiesEnabled && (
                                 <label>
-                                    Allowed style attribute properties (empty means none)
+                                    {t('profileEditor.allowedStyleProperties')}
                                     <textarea rows={2} {...field('styleAttributeProperties')} />
                                 </label>
                             )}
@@ -363,11 +365,11 @@ export function ProfileEditor({
                                         })
                                     }
                                 />
-                                Set tags removed with their contents
+                                {t('profileEditor.removeContents')}
                             </label>
                             {draft.removeContentsEnabled && (
                                 <label>
-                                    Tags removed with their contents (empty means none)
+                                    {t('profileEditor.tagsRemovedContents')}
                                     <textarea rows={2} {...field('removeContents')} />
                                 </label>
                             )}
@@ -381,45 +383,45 @@ export function ProfileEditor({
                                         })
                                     }
                                 />
-                                Set tags that add spaces when unwrapped
+                                {t('profileEditor.whitespaceElements')}
                             </label>
                             {draft.whitespaceElementsEnabled && (
                                 <label>
-                                    Tags that add spaces when unwrapped (empty means none)
+                                    {t('profileEditor.tagsAddSpaces')}
                                     <textarea rows={2} {...field('whitespaceElements')} />
                                 </label>
                             )}
                         </details>
                         <div className="i-buttons">
-                            <button onClick={save}>save</button>
+                            <button onClick={save}>{t('profileEditor.save')}</button>
                             <button
                                 onClick={() => {
                                     const saved = save();
                                     if (saved) onUse(saved.id);
                                 }}
                             >
-                                save and preview with it
+                                {t('profileEditor.saveAndPreview')}
                             </button>
                             {!isNew && (
                                 <>
                                     <button
                                         onClick={() => {
-                                            const result = fromDraft(draft);
+                                            const result = fromDraft(draft, t);
                                             if (typeof result === 'string')
                                                 return setMessage(result);
                                             navigator.clipboard
                                                 .writeText(JSON.stringify(result, null, 2))
-                                                .then(() => setMessage('Copied as JSON.'))
-                                                .catch(() => setMessage('Couldn’t copy.'));
+                                                .then(() => setMessage(t('profileEditor.copied')))
+                                                .catch(() => setMessage(t('profileEditor.copyFailed')));
                                         }}
                                     >
-                                        copy as JSON
+                                        {t('profileEditor.copyJson')}
                                     </button>
                                     <button
                                         onClick={async () => {
                                             const yes = await showConfirm(
-                                                `Delete the site “${draft.title}”?`,
-                                                { confirmLabel: 'Delete', danger: true }
+                                                t('profileEditor.deleteConfirm', { title: draft!.title }),
+                                                { confirmLabel: t('profileEditor.delete'), danger: true }
                                             );
                                             if (!yes) return;
                                             try {
@@ -432,14 +434,14 @@ export function ProfileEditor({
                                             setSavedDraft(null);
                                         }}
                                     >
-                                        delete
+                                        {t('profileEditor.delete')}
                                     </button>
                                 </>
                             )}
                         </div>
                     </form>
                 ) : (
-                    <p className="i-empty">Pick a site, or add a new one.</p>
+                    <p className="i-empty">{t('profileEditor.pickSite')}</p>
                 )}
             </div>
             {message && (

@@ -1,6 +1,7 @@
 import { type ButtonHTMLAttributes, type ReactNode, useEffect, useRef, useState } from 'react';
 import { DirPopover } from '../uikit/dir-popover';
 import './compact-popover.css';
+import { useI18n } from '../i18n';
 
 type Close = (afterClose?: () => void) => void;
 
@@ -26,6 +27,7 @@ export function CompactPopover({
     create?: { name: string; run(): void };
     children(close: Close): ReactNode;
 }) {
+    const { t } = useI18n();
     const anchor = useRef<HTMLButtonElement>(null);
     const [open, setOpen] = useState(false);
     const pending = useRef<(() => void) | undefined>(undefined);
@@ -88,10 +90,10 @@ export function CompactPopover({
                             <h2>{label}</h2>
                             <CompactChoice
                                 className="compact-choice is-primary i-popup-new"
-                                aria-label={'+ New ' + create.name}
+                                aria-label={t('compact.create') + ' ' + create.name}
                                 onClick={() => close(create.run)}
                             >
-                                + New
+                                {t('compact.create')}
                             </CompactChoice>
                         </header>
                     ) : (

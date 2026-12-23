@@ -1,14 +1,14 @@
 version = 1
-title = 'Conditional CSS inside SVG'
+title = '{{t:example.conditionalCssSvg.title}}'
 
 [[modules]]
 plugin = 'source.text'
 data.contents = '''
-### triggering conditional CSS inside SVG backgrounds
+{{t:example.conditionalCssSvg.content.heading}}
 
-The &lt;details&gt; element here has a size of 200×200 pixels, but when opened, it has a size of 200×201 pixels (because of the .inner-spacer element).
+{{t:example.conditionalCssSvg.content.paragraph1}}
 
-By using an SVG background that does not have a viewBox and a background-size of 100%, the browser will actually pass the size of the container to the SVG image. So, inside the SVG (module #6 LessCSS), we can check for the case where the container is larger than 200 pixels, and apply a simple animation (or a more complex animation…)
+{{t:example.conditionalCssSvg.content.paragraph2}}
 
 <details class="svg-container">
   <summary></summary>
@@ -58,10 +58,10 @@ data.contents = '''
     <div class="container" xmlns="http://www.w3.org/1999/xhtml">
       <div class="animation-fix"></div>
       <div class="click-prompt">
-        click me…
+        {{t:example.conditionalCssSvg.content.clickMe}}
       </div>
       <div class="contents">
-        click me to go back
+        {{t:example.conditionalCssSvg.content.clickToReturn}}
       </div>
     </div>
   </foreignObject>

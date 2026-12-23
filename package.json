@@ -6,12 +6,13 @@
   "scripts": {
     "fmt": "prettier --write .",
     "dev": "vite dev",
-    "build": "node scripts/build-workskin-documents.mjs && vite build && node scripts/export-workskin-examples.mjs && node scripts/build-about-page.mjs && node scripts/build-offline.mjs",
+    "build": "node scripts/build-workskin-documents.mjs && vite build && node scripts/copy-example-assets.mjs && node scripts/export-workskin-examples.mjs && node scripts/build-about-page.mjs && node scripts/build-offline.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:offline": "playwright test",
     "test:ao3-update": "ruby test/ao3-parity/generate.rb",
-    "test:wafrn-update": "node test/wafrn-parity/extract.mjs"
+    "test:wafrn-update": "node test/wafrn-parity/extract.mjs",
+    "check:i18n": "py scripts/check-i18n.py"
   },
   "homepage": "https://github.com/vaynealtapascine/eo3",
   "license": "MIT",
@@ -80,7 +81,11 @@
     "svelte-v5": "npm:svelte@^5.56.6",
     "svgo": "^2.8.4",
     "unified": "^10.1.2",
-    "whatwg-url": "^11.0.0"
+    "whatwg-url": "^11.0.0",
+    "@codemirror/commands": "6.11.1",
+    "@codemirror/state": "6.7.6",
+    "@tiptap/extensions": "3.35.0",
+    "@uiw/codemirror-extensions-basic-setup": "4.25.12"
   },
   "postcss": {
     "plugins": {

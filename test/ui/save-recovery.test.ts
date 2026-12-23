@@ -1,3 +1,4 @@
+import { t } from '../helpers/t';
 import { createElement } from 'react';
 import { createRoot, Root } from 'react-dom/client';
 import { act, Simulate } from 'react-dom/test-utils';
@@ -87,6 +88,7 @@ async function setup(memoryOnly = false) {
     };
     writer = new SaveController(storage, 'work', work, {
         persisted: true,
+        t,
         isActive: () => true,
         onState: render,
     });
@@ -106,6 +108,14 @@ async function click(label: string) {
     });
 }
 
+async function clickSaveStatus() {
+    const button = container.querySelector<HTMLButtonElement>('.save-status');
+    expect(button).not.toBeNull();
+    await act(async () => {
+        button!.click();
+    });
+}
+
 describe('save recovery controls', () => {
     it('shows failure, preserves editing and recovers with an explicit retry', async () => {
         const { work, storage } = await setup();
@@ -119,15 +129,15 @@ describe('save recovery controls', () => {
         expect(container.textContent).toContain('Storage full');
         expect(container.textContent).toContain('Download work');
         save.mockImplementation(original);
-        await click('Retry save');
-        expect(container.querySelector('.save-status')?.textContent).toBe('Saved on this device');
+        await click(t('save.retry'));
+        expect(container.querySelector('.save-status')?.textContent).toBe(t('save.status.saved'));
         expect(container.querySelector('.save-error-banner')).toBeNull();
         expect((await storage.getDocument('work'))?.title).toBe('Latest writing');
     });
 
     it('opts in, inspects without executing and restores with retained history', async () => {
         const { work } = await setup();
-        await click('Saved on this device');
+        await clickSaveStatus();
         const checkbox = container.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
         expect(checkbox.checked).toBe(false);
         await act(async () => {
@@ -145,6 +155,9 @@ describe('save recovery controls', () => {
         expect(writer!.state.recovery.entries[0].id).toBe(id);
         await act(async () => versions.at(-1)!.click());
         expect(container.querySelector('pre')?.textContent).toContain('Original title');
+        const versionSummary = container.querySelector('.i-version p')?.textContent ?? '';
+        expect(versionSummary).toContain('1 chapter');
+        expect(versionSummary).toContain('0 modules');
         expect(work.title).toBe('Changed title');
         await click('Restore this version');
         expect(work.title).toBe('Original title');
@@ -154,7 +167,7 @@ describe('save recovery controls', () => {
 
     it('labels each version with what changed since the one before', async () => {
         const { work } = await setup();
-        await click('Saved on this device');
+        await clickSaveStatus();
         await act(async () => {
             Simulate.change(container.querySelector('input[type="checkbox"]')!, {
                 target: { checked: true },
@@ -189,17 +202,17 @@ describe('save recovery controls', () => {
 
     it('describes changes between versions in a writer’s terms', () => {
         const before = { words: 1200, chapters: 3 };
-        expect(describeVersion(undefined, before)).toBe('');
-        expect(describeVersion(null, before)).toBe('can’t be read');
-        expect(describeVersion(before, null)).toBe('1,200 words · 3 chapters');
-        expect(describeVersion({ words: 1285, chapters: 3 }, before)).toBe('+85 words');
-        expect(describeVersion({ words: 900, chapters: 2 }, before)).toBe(
+        expect(describeVersion(undefined, before, t)).toBe('');
+        expect(describeVersion(null, before, t)).toBe('can’t be read');
+        expect(describeVersion(before, null, t)).toBe('1,200 words · 3 chapters');
+        expect(describeVersion({ words: 1285, chapters: 3 }, before, t)).toBe('+85 words');
+        expect(describeVersion({ words: 900, chapters: 2 }, before, t)).toBe(
             '−300 words · 1 chapter removed'
         );
-        expect(describeVersion({ words: 1200, chapters: 5 }, before)).toBe('2 chapters added');
-        expect(describeVersion(before, before)).toBe('same word count');
+        expect(describeVersion({ words: 1200, chapters: 5 }, before, t)).toBe('2 chapters added');
+        expect(describeVersion(before, before, t)).toBe('same word count');
         // a version after one that can't be read stands on its own
-        expect(describeVersion(before, undefined)).toBe('1,200 words · 3 chapters');
+        expect(describeVersion(before, undefined, t)).toBe('1,200 words · 3 chapters');
     });
 
     it('clearly labels the memory-only fallback', async () => {

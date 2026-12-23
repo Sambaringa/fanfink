@@ -8,20 +8,29 @@ import { SiteTargetPreviewProps, ErrorMessage as GenericErrorMessage } from '../
 import { RenderConfig } from './config';
 import { ERRORS, AO3_APPROX_MAX_PAYLOAD_SIZE } from './diagnostics';
 import { EXPORT_ACTIONS } from './export-actions';
+import { useI18n } from '../../i18n';
+import { translatePlural } from '../../i18n/messages';
+
 import { countWords } from '../../util/word-count';
 
 function ErrorList({ errors }: { errors: GenericErrorMessage[] }) {
+    const { t } = useI18n();
     const seenTypes = new Set<string>();
 
     return (
-        <ul className="i-errors">
+        <ul className="i-errors" data-empty-label={t('errors.none')}>
             {errors.map(({ id, props }, i) => {
                 const Component = (ERRORS as any)[id];
                 const isFirstOfType = !seenTypes.has(id.toString());
                 seenTypes.add(id.toString());
+
                 return (
                     <li className="i-error" key={'r' + i}>
-                        <Component {...props} isFirstOfType={isFirstOfType} />
+                        <Component
+                            {...props}
+                            isFirstOfType={isFirstOfType}
+                            t={t}
+                        />
                     </li>
                 );
             })}
@@ -30,11 +39,12 @@ function ErrorList({ errors }: { errors: GenericErrorMessage[] }) {
 }
 
 function PostSize({ size }: { size: number }) {
+    const { t } = useI18n();
     const byteSize = size;
 
     let sizeLabel;
     if (size < 1000) {
-        sizeLabel = size + ' bytes';
+        sizeLabel = size + ' ' + t(size === 1 ? 'styleInliner.status.byte' : 'styleInliner.status.bytes');
     } else {
         size = +(size / 1000).toFixed(2);
         if (size < 1000) {
@@ -58,9 +68,9 @@ function PostSize({ size }: { size: number }) {
         >
             {sizeLabel}{' '}
             {sizeOfMax >= 1 ? (
-                <span className="i-warning">probably too large</span>
+                <span className="i-warning">{t('ao3.postSize.tooLarge')}</span>
             ) : sizeOfMax >= 0.95 ? (
-                <span className="i-warning">close to size limit</span>
+                <span className="i-warning">{t('ao3.postSize.closeToLimit')}</span>
             ) : null}
         </span>
     );
@@ -90,24 +100,30 @@ function ChromeGlyph({
  * (Work Skin styles apply to it too), with a faint dashed underline to say it can be edited.
  */
 function PrefaceField({
-    label,
-    placeholder,
+    labelKey,
+    placeholderKey,
+    editTitleKey,
     value,
     maxLength,
     onChange,
 }: {
-    label: string;
-    placeholder: string;
+    labelKey: string;
+    placeholderKey: string;
+    editTitleKey: string;
     value: string;
     maxLength?: number;
     onChange: (value: string) => void;
 }) {
+    const { t } = useI18n();
+
+    const label = t(labelKey);
+
     return (
-        <span className="eo3-preface-field" data-value={value || placeholder}>
+        <span className="eo3-preface-field" data-value={value || t(placeholderKey)}>
             <input
                 aria-label={label}
-                title={`Edit the ${label.toLowerCase()}`}
-                placeholder={placeholder}
+                title={t(editTitleKey)}
+                placeholder={t(placeholderKey)}
                 value={value}
                 maxLength={maxLength}
                 size={1}
@@ -133,14 +149,16 @@ export function Ao3PreviewHeader({
     chapterBody,
     editPanel,
 }: SiteTargetPreviewProps<RenderConfig>) {
+    const { t, locale } = useI18n();
     const errorBtn = useRef<HTMLButtonElement>(null);
     const [errorsOpen, setErrorsOpen] = useState(false);
 
     const errorCount = renderErrors.length + asyncErrors.length;
     const html = exportOutput.get('html') ?? '';
-    const words = useMemo(() => countWords(html), [html]);
     const parsedHtml = useMemo(() => parse(html), [html]);
-    const wordsLabel = `${words.toLocaleString('en-US')} word${words === 1 ? '' : 's'}`;
+    const words = useMemo(() => countWords(html), [html]);
+    const formattedWords = new Intl.NumberFormat(locale).format(words);
+    const wordsLabel = translatePlural(t, 'history.wordsCount', words, locale, { count: formattedWords });
 
     return (
         <React.Fragment>
@@ -235,8 +253,9 @@ export function Ao3PreviewHeader({
                                         <div className="preface group">
                                             <h2 className="title heading">
                                                 <PrefaceField
-                                                    label="Work title"
-                                                    placeholder="Fic Title"
+                                                    labelKey="ao3.preface.workTitle.label"
+                                                    placeholderKey="ao3.preface.workTitle.placeholder"
+                                                    editTitleKey="ao3.preface.workTitle.edit"
                                                     value={workTitle}
                                                     maxLength={140}
                                                     onChange={onWorkTitleChange}
@@ -245,8 +264,9 @@ export function Ao3PreviewHeader({
                                             <h3 className="byline heading">
                                                 <a rel="author">
                                                     <PrefaceField
-                                                        label="Author"
-                                                        placeholder="Author Name"
+                                                        labelKey="ao3.preface.author.label"
+                                                        placeholderKey="ao3.preface.author.placeholder"
+                                                        editTitleKey="ao3.preface.author.edit"
                                                         value={author}
                                                         onChange={onAuthorChange}
                                                     />
@@ -273,9 +293,7 @@ export function Ao3PreviewHeader({
                                                             disabled={!errorCount}
                                                             onClick={() => setErrorsOpen(true)}
                                                             aria-label={
-                                                                errorCount === 1
-                                                                    ? '1 error'
-                                                                    : `${errorCount} errors`
+                                                                translatePlural(t, 'ao3.errors', errorCount, locale)
                                                             }
                                                         >
                                                             <span className="i-errors-icon">!</span>
@@ -306,12 +324,12 @@ export function Ao3PreviewHeader({
                                                             disabled={editPanel.open}
                                                             title={
                                                                 editPanel.open
-                                                                    ? 'The edit panel is open'
+                                                                    ? t('ao3.preview.editPanel.openTitle')
                                                                     : undefined
                                                             }
                                                             onClick={editPanel.onOpen}
                                                         >
-                                                            Open Sections
+{t('ao3.preview.editPanel.open')}
                                                         </button>
                                                     )}
                                                 </div>
@@ -319,12 +337,13 @@ export function Ao3PreviewHeader({
                                                 <div className="chapter preface group">
                                                     <h3 className="title">
                                                         <a className="eo3-chrome-dead-link">
-                                                            Chapter {part.index + 1}
+                                                            {t('ao3.chapter').replace('{number}', String(part.index + 1))}
                                                         </a>
                                                         :{' '}
                                                         <PrefaceField
-                                                            label="Chapter title"
-                                                            placeholder="Chapter Title"
+                                                            labelKey="ao3.preface.chapterTitle.label"
+                                                            placeholderKey="ao3.preface.chapterTitle.placeholder"
+                                                            editTitleKey="ao3.preface.chapterTitle.edit"
                                                             value={part.title}
                                                             onChange={onPartTitleChange}
                                                         />
@@ -353,19 +372,19 @@ export function Ao3PreviewHeader({
                                 >
                                     <span
                                         className="post-word-count"
-                                        title="Counted here; AO3's count can differ slightly"
+                                        title={t('ao3.preview.wordCount.title')}
                                     >
                                         ≈ {wordsLabel}
                                     </span>
                                     <PostSize size={html.length} />
                                     <SplitPrompt
                                         sizing={sizing}
-                                        partName={`Chapter ${part.index + 1}`}
+                                        partName={t('eo3.chapterName', { number: part.index + 1 })}
                                         siteName="AO3"
                                     />
                                     <PostedStatus
                                         posting={posting}
-                                        partName={`Chapter ${part.index + 1}`}
+                                        partName={t('eo3.chapterName', { number: part.index + 1 })}
                                     />
                                     {EXPORT_ACTIONS.map((action) => (
                                         <CopyToClipboardButton

@@ -2,6 +2,7 @@ import { FormEvent, useId, useState } from 'react';
 import { Document } from '../../document';
 import { liftedSkinRules } from '../../targets/delivery/skin-record';
 import './ao3-import.css';
+import { useI18n } from '../../i18n/context';
 import '../../uikit/controls.css';
 
 /** Paste an existing AO3 Work Skin first, then add chapters as editable HTML sources. */
@@ -20,6 +21,7 @@ export function Ao3Import({
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState('');
     const formId = useId();
+    const { t } = useI18n();
 
     const importSkin = async (event: FormEvent) => {
         event.preventDefault();
@@ -37,11 +39,9 @@ export function Ao3Import({
             );
             onSelectModule(id);
             setSkin('');
-            setMessage(
-                'Work Skin imported. Generated styles remain protected for chapters not yet imported.'
-            );
+            setMessage(t('ao3Import.skinSuccess'));
         } catch (error) {
-            setMessage(`Could not import Work Skin: ${String(error)}`);
+            setMessage(t('ao3Import.skinError', { error: String(error) }));
         } finally {
             setBusy(false);
         }
@@ -57,9 +57,9 @@ export function Ao3Import({
             onSelectPart(part.id);
             setChapterTitle('');
             setChapterHtml('');
-            setMessage('Chapter imported. Check its preview, then mark it posted if it is live.');
+            setMessage(t('ao3Import.chapterSuccess'));
         } catch (error) {
-            setMessage(`Could not import chapter: ${String(error)}`);
+            setMessage(t('ao3Import.chapterError', { error: String(error) }));
         } finally {
             setBusy(false);
         }
@@ -67,39 +67,39 @@ export function Ao3Import({
 
     return (
         <details className="ao3-import">
-            <summary>Import existing AO3 work</summary>
-            <p>Paste the Work Skin first, then import each chapter’s HTML source in order.</p>
+            <summary>{t('ao3Import.title')}</summary>
+            <p>{t('ao3Import.description')}</p>
             <form onSubmit={importSkin}>
-                <label htmlFor={`${formId}-skin`}>Work Skin CSS</label>
+                <label htmlFor={`${formId}-skin`}>{t('ao3Import.skinLabel')}</label>
                 <textarea
                     id={`${formId}-skin`}
                     value={skin}
                     onChange={(event) => setSkin(event.target.value)}
-                    placeholder="Paste the CSS from your AO3 Work Skin"
+                    placeholder={t('ao3Import.skinPlaceholder')}
                     rows={5}
                 />
                 <button type="submit" className="uikit-action" disabled={!skin.trim() || busy}>
-                    {document.importedSkinModuleId ? 'replace imported skin' : 'import skin'}
+                    {document.importedSkinModuleId ? t('ao3Import.skinReplace') : t('ao3Import.skinImport')}
                 </button>
             </form>
             <form onSubmit={importChapter}>
-                <label htmlFor={`${formId}-title`}>Chapter title</label>
+                <label htmlFor={`${formId}-title`}>{t('ao3Import.chapterTitle')}</label>
                 <input
                     id={`${formId}-title`}
                     value={chapterTitle}
                     onChange={(event) => setChapterTitle(event.target.value)}
-                    placeholder="Optional"
+                    placeholder={t('ao3Import.optional')}
                 />
-                <label htmlFor={`${formId}-html`}>Chapter HTML</label>
+                <label htmlFor={`${formId}-html`}>{t('ao3Import.chapterHtml')}</label>
                 <textarea
                     id={`${formId}-html`}
                     value={chapterHtml}
                     onChange={(event) => setChapterHtml(event.target.value)}
-                    placeholder="Paste the chapter HTML source from AO3"
+                    placeholder={t('ao3Import.chapterPlaceholder')}
                     rows={7}
                 />
                 <button type="submit" className="uikit-action" disabled={!chapterHtml.trim() || busy}>
-                    import chapter
+                    {t('ao3Import.chapterImport')}
                 </button>
             </form>
             {message && <p role="status">{message}</p>}

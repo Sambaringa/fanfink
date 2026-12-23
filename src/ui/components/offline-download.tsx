@@ -24,7 +24,7 @@ export function OfflineDownload() {
                 : 'Could not download the offline editor. Try again when connected.'
             : ready
             ? 'Ready offline. You can reopen the editor without internet.'
-            : 'The editor downloads in the background. Works stay in this browser.';
+            : 'The editor downloads in the background. Drafts stay in this browser.';
     return (
         <li className="i-offline-download">
             <strong>Offline editor</strong>

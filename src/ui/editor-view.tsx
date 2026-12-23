@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import './editor-view.css';
+import { useI18n } from '../i18n';
 
 /**
  * Which editor a work opens in: "simple" (each chapter is an ordered list, see `linear.ts`) or
@@ -50,38 +51,35 @@ export function useEditorView(): EditorView {
     return view;
 }
 
-/** Simple / Nodes switch in the toolbar and the compact More menu. */
-export function EditorViewSwitch({
-    view,
-    showLabel = true,
-}: {
-    view: EditorView;
-    showLabel?: boolean;
-}) {
-    const status = useId();
-    const nodes = view === 'nodes';
+/** The toolbar's simple / nodes switch. */
+export function EditorViewSwitch({ view }: { view: EditorView }) {
+    const { t } = useI18n();
+
     return (
-        <button
-            type="button"
-            className="editor-view-switch"
-            role="switch"
-            aria-label="Editor mode: Nodes"
-            aria-checked={nodes}
-            aria-describedby={status}
-            title={nodes ? 'Switch to Simple mode' : 'Switch to Nodes mode'}
-            onClick={() => setEditorView(nodes ? 'simple' : 'nodes')}
-        >
-            {showLabel && <span className="i-mode-label">Editor mode</span>}
-            <span className="i-mode-track" aria-hidden="true" />
-            <span className="i-mode-status" id={status}>
-                {nodes ? 'Nodes' : 'Simple'}
-            </span>
-        </button>
+        <div className="editor-view-switch" role="radiogroup" aria-label={t('editor.view.label')}>
+            {(['simple', 'nodes'] as const).map((option) => (
+                <button
+                    key={option}
+                    role="radio"
+                    aria-checked={view === option}
+                    className={view === option ? 'is-active' : ''}
+                    title={
+                        option === 'simple'
+                            ? t('editor.view.simple.title')
+                            : t('editor.view.nodes.title')
+                    }
+                    onClick={() => setEditorView(option)}
+                >
+                    {option === 'simple' ? t('editor.view.simple') : t('editor.view.nodes')}
+                </button>
+            ))}
+        </div>
     );
 }
 
 /** Asked once, the first time fanf.ink opens in this browser. */
 export function EditorViewWelcome() {
+    const { t } = useI18n();
     const dialog = useRef<HTMLDialogElement>(null);
     const [asked, setAsked] = useState(() => storedEditorView() !== null || fallback !== null);
 
@@ -105,27 +103,18 @@ export function EditorViewWelcome() {
                 choose('simple');
             }}
         >
-            <h2 id="editor-view-welcome-title">How would you like to edit?</h2>
+            <h2 id="editor-view-welcome-title">{t('editor.view.welcome.title')}</h2>
             <div className="i-choices">
                 <button className="i-choice is-primary" autoFocus onClick={() => choose('simple')}>
-                    <strong>Simple</strong>
-                    <span>
-                        Each chapter is a list of your text, styles and ready-made blocks, top to
-                        bottom. Best if you just want to write and post.
-                    </span>
+                    <strong>{t('editor.view.simple')}</strong>
+                    <span>{t('editor.view.simple.description')}</span>
                 </button>
                 <button className="i-choice" onClick={() => choose('nodes')}>
-                    <strong>Nodes</strong>
-                    <span>
-                        Wire modules together in a graph. For full control, if you’ve used
-                        prechoster or node editors before.
-                    </span>
+                    <strong>{t('editor.view.nodes')}</strong>
+                    <span>{t('editor.view.nodes.description')}</span>
                 </button>
             </div>
-            <p className="i-note">
-                To switch later, use the Simple / Nodes switch in the toolbar (under More on a
-                phone).
-            </p>
+            <p className="i-note">{t('editor.view.welcome.note')}</p>
         </dialog>
     );
 }

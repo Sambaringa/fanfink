@@ -32,7 +32,15 @@ export interface LinearLayout {
     parts: Record<string, LinearItem[]>;
 }
 
-export type LinearResult = { layout: LinearLayout } | { reason: string; moduleId?: ModuleId };
+export type LinearReason = {
+    key: string;
+    values?: Record<string, string | number>;
+    nameModuleId?: ModuleId;
+};
+
+export type LinearResult =
+    | { layout: LinearLayout }
+    | { reason: LinearReason; moduleId?: ModuleId };
 
 type LinearState = Pick<
     DocumentState,
@@ -78,7 +86,6 @@ export function linearLayout(state: LinearState): LinearResult {
     const managed = managedModuleIds(state);
     const index = new Map(modules.map((mod, i) => [mod.id, i]));
     const byId = new Map(modules.map((mod) => [mod.id, mod]));
-    const name = (mod: AnyModule) => mod.title || mod.plugin.description(mod.data);
     const outputs = new Map(parts.map((part) => [part.outputId, part.id]));
 
     /** Every item with what it sends to and the module index that orders it. */
@@ -90,7 +97,11 @@ export function linearLayout(state: LinearState): LinearResult {
         for (const id of group.moduleIds) {
             if (managed.has(id)) {
                 return {
-                    reason: `“${group.title}” holds styles fanf.ink manages itself.`,
+                    reason: {
+                        key: 'simpleEditor.reason.managedStyles',
+                        values: { group: group.title },
+                    },
+
                     moduleId: id,
                 };
             }
@@ -103,7 +114,10 @@ export function linearLayout(state: LinearState): LinearResult {
             if (!mod) continue;
             if ([...mod.namedSends.keys()].some((t) => !members.has(t))) {
                 return {
-                    reason: `“${group.title}” sends a named input outside itself.`,
+                    reason: {
+                        key:'simpleEditor.reason.namedInputOutside',
+                        values: { group: group.title },
+                    },
                     moduleId: id,
                 };
             }
@@ -111,7 +125,10 @@ export function linearLayout(state: LinearState): LinearResult {
             if (!sinks.includes(mod)) {
                 if (outside.length) {
                     return {
-                        reason: `“${group.title}” sends to other places from inside it.`,
+                        reason: {
+                            key:'simpleEditor.reason.internalExternalSend',
+                            values: { group: group.title },
+                        },
                         moduleId: id,
                     };
                 }
@@ -119,20 +136,31 @@ export function linearLayout(state: LinearState): LinearResult {
             }
             if (!outside.length) {
                 return {
-                    reason: `Part of “${group.title}” isn’t connected to anything.`,
+                    reason: {
+                        key:'simpleEditor.reason.disconnectedBlockPart',
+                        values: { group: group.title },
+                    },
                     moduleId: id,
                 };
             }
             if (targets && !sameSet(targets, outside)) {
                 return {
-                    reason: `The parts of “${group.title}” go to different places.`,
+                    reason: {
+                        key:'simpleEditor.reason.differentBlockTargets',
+                        values: { group: group.title },
+                    },
                     moduleId: id,
                 };
             }
             targets = outside;
         }
         if (!targets) {
-            return { reason: `“${group.title}” isn’t connected to anything.` };
+            return {
+                reason: {
+                    key:'simpleEditor.reason.disconnectedBlock',
+                    values: { group: group.title },
+                },
+            };
         }
         items.set(group.id, {
             item: { kind: 'block', groupId: group.id },
@@ -144,14 +172,27 @@ export function linearLayout(state: LinearState): LinearResult {
     for (const mod of modules) {
         if (managed.has(mod.id) || memberOf.has(mod.id)) continue;
         if (mod.namedSends.size) {
-            return { reason: `“${name(mod)}” sends a named input.`, moduleId: mod.id };
+            return {
+                reason: {
+                    key: 'simpleEditor.reason.namedInput',
+                    nameModuleId: mod.id,
+                },
+            moduleId: mod.id };
         }
         if (!mod.sends.length) {
-            return { reason: `“${name(mod)}” isn’t connected to anything.`, moduleId: mod.id };
+            return {
+                reason: {
+                    key: 'simpleEditor.reason.disconnectedModule',
+                    nameModuleId: mod.id,
+                },
+            moduleId: mod.id };
         }
         if (isTransformModule(mod) && mod.sends.length > 1) {
             return {
-                reason: `“${name(mod)}” goes to more than one place; effects can’t be mirrored.`,
+                reason: {
+                    key: 'simpleEditor.reason.mirroredTransform',
+                    nameModuleId: mod.id,
+                },
                 moduleId: mod.id,
             };
         }
@@ -187,14 +228,21 @@ export function linearLayout(state: LinearState): LinearResult {
                 const receiver = byId.get(target);
                 return {
                     reason: receiver
-                        ? `Something goes into “${name(receiver)}”, which a list can’t show.`
-                        : 'Something is connected to a chapter that no longer exists.',
+                        ? {
+                              key: 'simpleEditor.reason.unrepresentableTarget',
+                              nameModuleId: receiver.id,
+                          }
+                        : {
+                              key: 'simpleEditor.reason.missingChapter',
+                          },
                     moduleId: firstModule(key),
                 };
             }
             if (reached.has(part)) {
                 return {
-                    reason: 'Something reaches the same chapter twice.',
+                    reason: {
+                        key: 'simpleEditor.reason.duplicateChapter',
+                    },
                     moduleId: firstModule(key),
                 };
             }
@@ -223,7 +271,11 @@ export function linearLayout(state: LinearState): LinearResult {
     for (const part of parts) {
         const list: LinearItem[] = [];
         if (!sequence(part.outputId, list, new Set())) {
-            return { reason: 'Some modules feed into each other in a loop.' };
+            return {
+                reason: {
+                    key: 'simpleEditor.reason.loop',
+                },
+            };
         }
         layout.parts[part.id] = list;
     }
@@ -231,7 +283,14 @@ export function linearLayout(state: LinearState): LinearResult {
         if ((placedCount.get(key) ?? 0) !== entry.targets.length) {
             const mod = byId.get(key);
             return {
-                reason: `“${mod ? name(mod) : 'A transform'}” doesn’t lead to any chapter.`,
+                reason: mod
+                    ? {
+                          key: 'simpleEditor.reason.noChapter',
+                          nameModuleId: mod.id,
+                      }
+                    : {
+                          key: 'simpleEditor.reason.noChapterTransform',
+                      },
                 moduleId: mod?.id,
             };
         }
@@ -248,8 +307,14 @@ export function linearLayout(state: LinearState): LinearResult {
                 .find((m) => m && isTransformModule(m));
             return {
                 reason: transform
-                    ? `“${name(transform)}” takes only some of what’s above it.`
-                    : `“${name(mod)}” is wired in a way a list can’t show.`,
+                    ? {
+                          key: 'simpleEditor.reason.partialTransform',
+                          nameModuleId: transform.id,
+                      }
+                    : {
+                          key: 'simpleEditor.reason.unrepresentableWiring',
+                          nameModuleId: mod.id,
+                      },
                 moduleId: transform?.id ?? id,
             };
         }
@@ -328,7 +393,7 @@ function itemOrder(keyLists: string[][]): string[] {
     }
     if (order.length < rank.size) {
         throw new LinearOrderError(
-            'Mirrored items have to stay in the same order in every chapter that shows them.'
+           'Mirrored items have to stay in the same order in every chapter that shows them.'
         );
     }
     return order;

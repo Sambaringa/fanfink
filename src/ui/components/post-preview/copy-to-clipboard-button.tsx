@@ -4,6 +4,7 @@ import { Button } from '../../../uikit/button';
 import { SiteTargetExportAction, SiteTargetExportOutput } from '../../../targets/types';
 import { useFocusWhenShown } from '../../focus-when-shown';
 import './copy-to-clipboard-button.css';
+import { useI18n } from '../../../i18n';
 
 export function CopyToClipboardButton({
     action,
@@ -16,6 +17,8 @@ export function CopyToClipboardButton({
     disabled?: boolean;
     onCopied?: (outputId: string) => void;
 }) {
+    const { t } = useI18n();
+    const actionLabel = action.labelKey ? t(action.labelKey) : action.label;
     const [copied, setCopied] = useState(false);
     const [warnings, setWarnings] = useState<string[]>([]);
     const [warningsOpen, setWarningsOpen] = useState(false);
@@ -51,7 +54,7 @@ export function CopyToClipboardButton({
 
     const tryCopy = () => {
         const data = getData();
-        const warnings = action.getWarnings ? action.getWarnings(data) : [];
+        const warnings = action.getWarnings ? action.getWarnings(data, t) : [];
         setWarnings(warnings);
         if (warnings.length) {
             setWarningsOpen(true);
@@ -68,9 +71,10 @@ export function CopyToClipboardButton({
                 ref={button}
                 disabled={disabled}
                 className={'button-appearance copy-to-clipboard' + (copied ? ' did-copy' : '')}
+                data-copied-label={t('copyToClipboard.copied')}
                 onClick={tryCopy}
             >
-                {action.label}
+                {actionLabel}
             </button>
             <DirPopover
                 anchor={button.current}
@@ -90,7 +94,7 @@ export function CopyToClipboardButton({
                                 setWarningsOpen(false);
                             }}
                         >
-                            cancel
+                            {t('copyToClipboard.cancel')}
                         </Button>
                         <Button
                             run={() => {
@@ -98,7 +102,7 @@ export function CopyToClipboardButton({
                                 return copy();
                             }}
                         >
-                            copy anyway
+                            {t('copyToClipboard.copyAnyway')}
                         </Button>
                     </div>
                 </div>
@@ -110,13 +114,12 @@ export function CopyToClipboardButton({
             >
                 <div className="copy-to-clipboard-manual" role="alert">
                     <p className="i-explanation">
-                        Your browser didn’t let fanf.ink copy this for you. Select the text below
-                        and copy it yourself.
+                        {t('copyToClipboard.manualExplanation')}
                     </p>
                     <textarea
                         ref={manualText}
                         className="i-text"
-                        aria-label={`Text for “${action.label}”`}
+                        aria-label={t('copyToClipboard.textFor', { label: actionLabel })}
                         readOnly
                         value={manual ?? ''}
                         onFocus={(event) => event.target.select()}
@@ -130,10 +133,10 @@ export function CopyToClipboardButton({
                                 manualText.current?.select();
                             }}
                         >
-                            select all
+                            {t('copyToClipboard.selectAll')}
                         </Button>
                         <Button primary run={() => setManual(null)}>
-                            done
+                            {t('copyToClipboard.done')}
                         </Button>
                     </div>
                 </div>

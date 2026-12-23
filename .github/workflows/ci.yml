@@ -15,7 +15,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
+      - run: npm run check:i18n
       - run: npm test
       - run: npm run build
+        env:
+          VITE_GOOGLE_DRIVE_CLIENT_ID: mock-client-id.apps.googleusercontent.com
       - run: npx playwright install --with-deps chromium firefox
       - run: npm run test:offline

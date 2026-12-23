@@ -6,21 +6,12 @@
     overflow: auto;
     font-size: smaller;
 
-    > .i-sidebar-section {
-        border-top: 1px solid var(--P-separator);
-
-        &[open] {
-            padding-bottom: 0.75em;
-        }
+    > .i-section {
+        margin-bottom: 2em;
     }
 
-    > .i-sidebar-section:last-child {
-        border-bottom: 1px solid var(--P-separator);
-    }
-
-    /* The parent disclosure supplies the heading for this upstream component. */
-    > .i-examples .examples-menu > .i-header {
-        display: none;
+    > .i-section + .i-section {
+        border-top: 2px solid var(--P-separator);
     }
 }
 
@@ -43,14 +34,17 @@
 
     > .i-title-line {
         display: flex;
-        align-items: center;
-        justify-content: space-between;
+        align-items: baseline;
         gap: 0.5em;
-        color: rgb(var(--P-color-fg));
+        color: #555;
+        mix-blend-mode: difference;
 
         > .i-title {
             margin: 0;
-            font-size: 1.4em;
+            font-size: 1.3em;
+        }
+        > .i-version {
+            flex: 1;
         }
 
         & a {
@@ -59,23 +53,11 @@
     }
 
     > .i-subtitle {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: 0.5em;
         margin: 0;
         white-space: nowrap;
+        overflow: hidden;
 
-        > .i-tagline {
-            min-width: 0;
-            overflow: hidden;
-        }
-
-        > .i-version {
-            flex: none;
-        }
-
-        .i-post {
+        > .i-post {
             display: inline-block;
             line-height: 1;
             white-space: nowrap;
@@ -84,7 +66,7 @@
             text-decoration: dotted underline;
         }
 
-        .i-end {
+        > .i-end {
             display: inline-block;
             line-height: 1;
             overflow: hidden;
@@ -94,6 +76,11 @@
 @media (prefers-color-scheme: dark) {
     .application-sidebar > .i-header {
         color: rgb(var(--P-color-accent-fg) / 0.7);
+
+        > .i-title-line {
+            color: inherit;
+            mix-blend-mode: color-dodge;
+        }
     }
 }
 
@@ -333,8 +320,8 @@
     }
 }
 
-.application-sidebar > .i-sidebar-section {
-    > .i-sidebar-summary {
+.application-sidebar > .i-settings {
+    > .i-settings-toggle {
         display: flex;
         align-items: center;
         gap: 0.5em;
@@ -343,7 +330,7 @@
         font-size: 1.2em;
         font-weight: bold;
         min-height: 44px;
-        padding: 0.55em 0.75em;
+        padding: 0.75em;
         box-sizing: border-box;
 
         &::-webkit-details-marker {
@@ -374,30 +361,24 @@
         }
     }
 
-    &[open] > .i-sidebar-summary::after {
+    &[open] > .i-settings-toggle::after {
         transform: rotate(45deg);
     }
-    > .i-sidebar-file-actions {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 0.5em;
-        padding: 0.25em 0.9em 0.6em;
+    > .i-items {
+        padding: 0;
+        margin: 0;
 
-        > .is-drop-highlighted {
-            background: var(--P-sidebar-item-hover);
-            border-color: currentColor;
+        > li {
+            margin: 0.5em;
+            padding: 0.5em 0.75em;
+            border-radius: 0.5em;
+            border: 1px solid var(--P-separator);
+
+            & p:last-child {
+                margin-bottom: 0;
+            }
         }
     }
-
-    > .i-items {
-        display: grid;
-        gap: 0.65em;
-        padding: 0.25em 0.9em 0.5em;
-        margin: 0;
-        list-style: none;
-    }
-
     .i-offline-download {
         display: grid;
         justify-items: start;
@@ -417,7 +398,6 @@
         .i-dialog-contents {
             padding: 1em;
             max-width: 90vw;
-            box-sizing: border-box;
 
             & h1 {
                 font-size: 1.4em;
@@ -429,32 +409,32 @@
             }
         }
     }
+}
 
-    > .i-sidebar-legal {
-        display: flex;
-        flex-wrap: wrap;
-        column-gap: 1em;
-        margin: 0.5em 0.9em 0;
-        padding-block-start: 0.4em;
-        border-top: 1px solid var(--P-separator);
+.application-sidebar > .i-settings > .i-settings-legal {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1em;
+    margin: 1.25em 0.75em 0;
+    padding-block-start: 0.4em;
+    border-top: 1px solid var(--P-separator);
 
-        > a {
-            display: inline-flex;
-            align-items: center;
-            min-height: 32px;
-            color: inherit;
-            text-underline-offset: 0.18em;
-        }
+    > a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 32px;
+        color: inherit;
+        text-underline-offset: 0.18em;
+    }
 
-        > p {
-            margin: 0;
-            flex-basis: 100%;
-            font-size: 0.9em;
-        }
+    > p {
+        margin: 0;
+        flex-basis: 100%;
+        font-size: 0.9em;
     }
 }
 
-.application-sidebar > .i-sidebar-section > .i-backup {
+.application-sidebar > .i-settings > .i-backup {
     > .i-title {
         font-size: 1.2em;
         padding: 0.75em;
@@ -504,7 +484,8 @@
     }
 }
 
-.application-sidebar > .i-sidebar-section > .i-drive-sync {
+
+.application-sidebar > .i-settings > .i-drive-sync {
     .i-card > summary {
         cursor: pointer;
     }

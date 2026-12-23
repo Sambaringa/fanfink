@@ -1,0 +1,75 @@
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+    readLanguagePreference,
+    resolveLocale,
+    writeLanguagePreference,
+    type LanguagePreference,
+    type Locale,
+} from './language';
+import { getMessages, translate } from './messages';
+
+export interface I18nContextValue {
+    locale: Locale;
+    preference: LanguagePreference;
+    setPreference: (preference: LanguagePreference) => void;
+    t: (key: string, values?: Record<string, string | number>) => string;
+}
+
+const I18nContext = createContext<I18nContextValue | null>(null);
+
+function getLocalStorage(): Storage | undefined {
+    try {
+        return typeof localStorage === 'undefined' ? undefined : localStorage;
+    } catch {
+        return undefined;
+    }
+}
+
+function getBrowserLanguages(): string[] {
+    if (typeof navigator === 'undefined') return [];
+    return navigator.languages?.length ? [...navigator.languages] : [navigator.language];
+}
+
+export function I18nProvider({ children }: { children: ReactNode }) {
+    const [preference, setPreferenceState] = useState<LanguagePreference>(() =>
+        readLanguagePreference(getLocalStorage())
+    );
+    const locale = resolveLocale(preference, getBrowserLanguages());
+    const messages = useMemo(() => getMessages(locale), [locale]);
+
+    useEffect(() => {
+        writeLanguagePreference(preference, getLocalStorage());
+    }, [preference]);
+
+    const value = useMemo<I18nContextValue>(
+        () => ({
+            locale,
+            preference,
+            setPreference: setPreferenceState,
+            t: (key, values) => translate(messages, key, values),
+        }),
+        [locale, preference, messages]
+    );
+
+    return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+}
+
+// Without a provider (tests, isolated components) fall back to English and never write settings.
+let fallbackValue: I18nContextValue | undefined;
+
+function getFallbackValue(): I18nContextValue {
+    if (!fallbackValue) {
+        const messages = getMessages('en');
+        fallbackValue = {
+            locale: 'en',
+            preference: readLanguagePreference(undefined),
+            setPreference: () => {},
+            t: (key, values) => translate(messages, key, values),
+        };
+    }
+    return fallbackValue;
+}
+
+export function useI18n(): I18nContextValue {
+    return useContext(I18nContext) ?? getFallbackValue();
+}

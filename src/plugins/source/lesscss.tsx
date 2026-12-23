@@ -10,6 +10,7 @@ import {
 import { CodeEditor } from '../../ui/components/code-editor';
 import { less as cmLess } from '@codemirror/lang-less';
 import './lesscss.css';
+import { useI18n } from '../../i18n';
 
 // @ts-ignore
 import Less from 'less/lib/less';
@@ -34,16 +35,20 @@ export type LessPluginData = {
     contents: string;
 };
 
-class LessEditor extends PureComponent<ModulePluginProps<LessPluginData>> {
+class LessEditor extends PureComponent<
+    ModulePluginProps<LessPluginData> & {
+        t: ReturnType<typeof useI18n>['t'];
+    }
+> {
     extensions = [cmLess()];
 
     render() {
-        const { data, namedInputKeys, onChange } = this.props;
+        const { data, namedInputKeys, onChange, t } = this.props;
         return (
             <div className="plugin-less-editor">
                 {namedInputKeys.size ? (
                     <div className="less-variables">
-                        <label>variables: </label>
+                        <label>{t('less.variables')}: </label>
                         {[...namedInputKeys].map((key) => (
                             <span className="less-variable" key={key}>
                                 @{key}
@@ -61,11 +66,16 @@ class LessEditor extends PureComponent<ModulePluginProps<LessPluginData>> {
     }
 }
 
+function LessEditorWithI18n(props: ModulePluginProps<LessPluginData>) {
+    const { t } = useI18n();
+    return <LessEditor {...props} t={t} />;
+}
+
 export default {
     id: 'source.lesscss',
     acceptsInputs: false,
     acceptsNamedInputs: true,
-    component: LessEditor as unknown, // typescript cant figure it out
+    component: LessEditorWithI18n as unknown, // typescript cant figure it out
     initialData(): LessPluginData {
         return { contents: '' };
     },

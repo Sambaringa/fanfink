@@ -1,6 +1,8 @@
 import { ModulePlugin } from '../document';
 import { lazy } from '../util/lazy';
 
+export type ModuleTranslate = (key: string) => string;
+
 /** How the "add node" picker groups module types (titles and order: `module-picker.tsx`). */
 export type ModuleCategory = 'writing' | 'styles' | 'media' | 'advanced';
 
@@ -126,3 +128,43 @@ export const MODULES: { [k: string]: ModuleDef } = {
         load: lazy(() => import('./transform/to-blob')),
     },
 };
+
+export function moduleTitle(id: string, t: ModuleTranslate): string {
+    const module = MODULES[id];
+    if (!module) return id;
+
+    const key = `modules.${id}.title`;
+    const translated = t(key);
+
+    return translated === key ? module.title : translated;
+}
+
+export function moduleDescription(id: string, t: ModuleTranslate): string {
+    const module = MODULES[id];
+    if (!module) return '';
+
+    const key = `modules.${id}.description`;
+    const translated = t(key);
+
+    return translated === key ? module.description : translated;
+}
+
+export function moduleInstanceDescription(
+    id: string,
+    data: unknown,
+    t: ModuleTranslate
+): string | null {
+    if (id !== 'source.text') return null;
+
+    const language = (data as { language?: string }).language;
+
+    if (language === 'html-contenteditable') {
+        return t('modules.source.text.instance.richText');
+    }
+
+    if (language === 'text' || !language) {
+        return t('modules.source.text.instance.plainText');
+    }
+
+    return null;
+}

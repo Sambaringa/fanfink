@@ -1,5 +1,5 @@
 version = 1
-title = 'Animated SVG Background'
+title = "{{t:example.background.title}}"
 
 [[modules]]
 plugin = 'source.text'

@@ -1,5 +1,5 @@
 version = 1
-title = 'Svelte Templating'
+title = '{{t:example.svelteTemplating.title}}'
 
 [[modules]]
 plugin = 'source.svelte'
@@ -10,13 +10,13 @@ data.contents = '''
 </script>
 
 <Box>
-  Hello {textData.toUpperCase()}
+  {{t:example.svelteTemplating.content.hello}} {textData.toUpperCase()}
 </Box>'''
 sends = [3]
 
 [[modules]]
 plugin = 'source.text'
-data.contents = 'world!'
+data.contents = '{{t:example.svelteTemplating.content.world}}'
 data.language = 'text'
 namedSends = { '0' = ['text-data'] }
 

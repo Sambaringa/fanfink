@@ -37,6 +37,10 @@ export interface SettingsField {
     fields?: SettingsField[];
     /** What one entry of a `list` is called ("Person"); "Item" when empty. */
     itemLabel?: string;
+    labelKey?: string;
+    hintKey?: string;
+    sectionKey?: string;
+    itemLabelKey?: string;
     /** How many entries a `list` keeps at least / at most. */
     minItems?: number;
     maxItems?: number;
@@ -209,7 +213,17 @@ export function parseSettingsFields(value: unknown, path = 'fields'): SettingsFi
         if (!isRecord(raw)) throw new Error(`${at} should be an object`);
         if (typeof raw.key !== 'string' || !raw.key) throw new Error(`${at}.key should be text`);
         const field: SettingsField = { key: raw.key };
-        const text = (name: 'label' | 'hint' | 'section' | 'itemLabel') => {
+        const text = (
+            name:
+                | 'label'
+                | 'hint'
+                | 'section'
+                | 'itemLabel'
+                | 'labelKey'
+                | 'hintKey'
+                | 'sectionKey'
+                | 'itemLabelKey'
+        ) => {
             if (raw[name] === undefined) return;
             if (typeof raw[name] !== 'string') throw new Error(`${at}.${name} should be text`);
             field[name] = raw[name] as string;
@@ -229,6 +243,10 @@ export function parseSettingsFields(value: unknown, path = 'fields'): SettingsFi
         text('hint');
         text('section');
         text('itemLabel');
+        text('labelKey');
+        text('hintKey');
+        text('sectionKey');
+        text('itemLabelKey');
         number('min');
         number('max');
         number('step');

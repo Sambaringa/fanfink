@@ -82,11 +82,18 @@
         border-radius: 0.4em;
         padding: 0.15em 0.55em;
         cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
 
         &:hover,
         &:focus-visible {
             background: var(--P-item-selected-bg);
         }
+    }
+
+    .i-footer-btn-icon {
+        margin-right: 0.2em;
     }
 
     .i-mode-control {

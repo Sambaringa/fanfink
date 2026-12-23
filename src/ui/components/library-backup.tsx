@@ -4,10 +4,11 @@ import { StorageContext } from '../../storage-context';
 import { createBackup, importBackup, LibraryBackup, parseBackup } from '../../storage/backup';
 import { Button } from '../../uikit/button';
 import { downloadFile } from '../../util/download';
+import { useI18n } from '../../i18n';
+import { translatePlural } from '../../i18n/messages';
+import { localizeVersionError } from '../../storage/versions/localize-error';
 
 const MAX_IMPORT_BYTES = 100 * 1024 * 1024;
-
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /**
  * Sidebar section: download everything fanf.ink keeps in this browser as one file, or bring such a
@@ -24,24 +25,72 @@ export function LibraryBackupControls({
     const input = useRef<HTMLInputElement>(null);
     const [pending, setPending] = useState<{ source: string; backup: LibraryBackup } | null>(null);
     const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
+    const { t, locale } = useI18n();
 
-    const run = async (action: () => Promise<void>) => {
-        setMessage(null);
-        try {
-            await action();
-        } catch (error) {
-            setMessage({ text: String(error), error: true });
-        }
+    const plural = (n: number, word: string) =>
+        `${n} ${translatePlural(t, `backup.count.${word}`, n, locale)}`;
+
+    const localizeError = (error: unknown) => {
+    const message = error instanceof Error ? error.message : String(error);
+
+    const versionError = localizeVersionError(error, t);
+    if (versionError) return versionError;
+
+    const errorKeys: Record<string, string> = {
+        'This backup is not valid JSON.': 'backup.error.invalidJson',
+        'This is not a supported eo3 library backup.': 'backup.error.unsupported',
+        'The backup contains an invalid work.': 'backup.error.invalidWork',
+        'The backup contains an invalid group.': 'backup.error.invalidGroup',
+        'The backup has invalid checkpoint history.': 'backup.error.invalidHistory',
+        'The backup has invalid checkpoint entries.': 'backup.error.invalidEntries',
+        'The backup contains duplicate custom sites.': 'backup.error.duplicateSites',
+        'The backup contains an invalid custom style.': 'backup.error.invalidStyle',
+        'The backup contains an invalid custom styles list.': 'backup.error.invalidStyles',
+        'A profile must be a JSON object.': 'backup.error.profileObject',
+        '"id" must be letters, digits, dashes or underscores.': 'backup.error.profileId',
+        '"title" is required.': 'backup.error.profileTitle',
+        '"elements" must be a list of element names.': 'backup.error.profileElements',
+        '"attributes" must map element names to lists of attribute names.': 'backup.error.profileAttributes',
+        '"protocols" must map "element.attribute" to lists of protocols.': 'backup.error.profileProtocols',
+        '"cssProperties" must be a list of names.': 'backup.error.profileCssProperties',
+        '"styleAttributeProperties" must be a list of names.': 'backup.error.profileStyleProperties',
+        '"removeContents" must be a list of names.': 'backup.error.profileRemoveContents',
+        '"whitespaceElements" must be a list of names.': 'backup.error.profileWhitespaceElements',
+        '"partMaxChars" must be a positive number.': 'backup.error.profilePartMaxChars',
+        'This isn’t a group file: it couldn’t be read as JSON.': 'backup.error.groupJson',
+        'This isn’t an eo3 group file.': 'backup.error.groupFormat',
+        'This group file was made by a newer version of eo3.': 'backup.error.groupVersion',
+        'This group file has no modules in it.': 'backup.error.groupEmpty',
     };
 
+    if (message.startsWith('"delivery" must be one of:')) {
+        return t('backup.error.profileDelivery');
+    }
+
+    const moduleError = message.match(/^Module (\d+) in this group file has no type\.$/);
+    if (moduleError) {
+        return t('backup.error.groupModule', { number: moduleError[1] });
+    }
+
+    const key = errorKeys[message];
+
+    return key ? t(key) : message;
+};
+
+const run = async (action: () => Promise<void>) => {
+    setMessage(null);
+    try {
+        await action();
+    } catch (error) {
+        setMessage({ text: localizeError(error), error: true });
+    }
+};
+
     return (
-        <div className="i-section i-backup" role="group" aria-label="Backups">
-            <h2 className="i-title">Backups</h2>
+        <div className="i-section i-backup" role="group" aria-label={t('backup.title')}>
+            <h2 className="i-title">{t('backup.title')}</h2>
             <div className="i-card">
-                <p>
-                    Download one file with all your works, their version history, My groups, custom
-                    styles and custom sites. Keep it somewhere safe: browser data can be cleared.
-                </p>
+                <p>{t('backup.description')}</p>
                 <div className="i-buttons">
                     <Button
                         run={() =>
@@ -51,13 +100,13 @@ export function LibraryBackupControls({
                                     JSON.stringify(backup),
                                     `eo3-backup-${new Date().toISOString().slice(0, 10)}.json`
                                 );
-                                setMessage({ text: 'Backup downloaded.' });
+                                setMessage({ text: t('backup.downloaded') });
                             })
                         }
                     >
-                        download backup
+                        {t('backup.download')}
                     </Button>
-                    <Button run={() => input.current?.click()}>import backup…</Button>
+                    <Button run={() => input.current?.click()}>{t('backup.import')}</Button>
                 </div>
                 <input
                     ref={input}
@@ -71,7 +120,7 @@ export function LibraryBackupControls({
                         setPending(null);
                         void run(async () => {
                             if (file.size > MAX_IMPORT_BYTES)
-                                throw new Error('This backup is larger than 100 MiB.');
+                                throw new Error(t('backup.tooLarge'));
                             const source = await file.text();
                             setPending({ source, backup: parseBackup(source) });
                         });
@@ -80,13 +129,15 @@ export function LibraryBackupControls({
                 {pending && (
                     <div className="i-confirm">
                         <p>
-                            This backup has {plural(pending.backup.works.length, 'work')},{' '}
+                            {t('backup.confirmation')}{' '}
+                            {plural(pending.backup.works.length, 'work')},{' '}
                             {plural(pending.backup.groups.length, 'group')}
                             {pending.backup.styles?.length
-                                ? `, ${plural(pending.backup.styles.length, 'custom style')}`
+                                ? `, ${plural(pending.backup.styles.length, 'style')}`
                                 : ''}{' '}
-                            and {plural(pending.backup.profiles.length, 'custom site')}. Importing
-                            adds them as copies; nothing you have now is replaced or removed.
+                            {t('backup.and')}{' '}
+                            {plural(pending.backup.profiles.length, 'site')}.{' '}
+                            {t('backup.importExplanation')}
                         </p>
                         <div className="i-buttons">
                             <Button
@@ -97,42 +148,37 @@ export function LibraryBackupControls({
                                         setPending(null);
                                         onImported(ids);
                                         setMessage({
-                                            text: `Added ${plural(
-                                                ids.length,
-                                                'work'
-                                            )} from the backup as ${
-                                                ids.length === 1 ? 'a copy' : 'copies'
-                                            }.`,
+                                            text:
+                                                t('backup.addedPrefix') +
+                                                plural(ids.length, 'work') +
+                                                t('backup.addedSuffix'),
                                         });
                                     })
                                 }
                             >
-                                add copies
+                                {t('backup.addCopies')}
                             </Button>
-                            <Button run={() => setPending(null)}>cancel</Button>
+                            <Button run={() => setPending(null)}>{t('backup.cancel')}</Button>
                         </div>
                     </div>
                 )}
                 {navigator.storage?.persist && (
                     <details className="i-persist">
-                        <summary>Ask the browser to keep fanf.ink’s data</summary>
-                        <p>
-                            Browsers may clear site data when space runs low. You can ask yours not
-                            to; it decides on its own.
-                        </p>
+                        <summary>{t('backup.keepData')}</summary>
+                        <p>{t('backup.keepDataDescription')}</p>
                         <Button
                             run={() =>
                                 run(async () => {
                                     const granted = await navigator.storage.persist();
                                     setMessage({
                                         text: granted
-                                            ? 'The browser will keep fanf.ink’s data. Keep downloading backups anyway.'
-                                            : 'The browser said no. Download backups to be safe.',
+                                            ? t('backup.persistGranted')
+                                            : t('backup.persistDenied'),
                                     });
                                 })
                             }
                         >
-                            ask
+                            {t('backup.ask')}
                         </Button>
                     </details>
                 )}

@@ -3,6 +3,7 @@ import { scopeCanvasCss } from '../../editor/canvas-css';
 import { renderStyleTemplate } from '../../editor/style-template';
 import type { CssPiece } from '../../editor/css-pieces';
 import { sanitizeStyleHtml } from '../../storage/style-file';
+import { useI18n } from '../../i18n/context';
 
 function escapeHtml(text: string): string {
     return text
@@ -39,6 +40,7 @@ export function StyleSwatch({
     mode?: 'compact' | 'full';
 }) {
     const rawId = useId();
+    const { t } = useI18n();
     const scopeId = useMemo(() => `sw-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`, [rawId]);
 
     const scopedCss = useMemo(() => {
@@ -78,17 +80,18 @@ export function StyleSwatch({
             // An inline template, filled in with its sample text and field defaults.
             const inline = fromTemplate(template);
             return mode === 'full'
-                ? sanitizeStyleHtml(`<p>The quick brown ${inline} jumped over the lazy dog.</p>`)
-                      .html
-                : inline;
+            ? sanitizeStyleHtml(
+                  `<p>${t('styleModal.preview.chapterSentence', { sample: inline })}</p>`
+              ).html
+            : inline;
         }
 
         if (piece.kind === 'inline') {
             if (mode === 'full') {
+                const inline = `<span class="${safeClass}">${escapeHtml(sample)}</span>`;
+
                 return sanitizeStyleHtml(
-                    `<p>The quick brown <span class="${safeClass}">${escapeHtml(
-                        sample
-                    )}</span> jumped over the lazy dog.</p>`
+                    `<p>${t('styleModal.preview.chapterSentence', { sample: inline })}</p>`
                 ).html;
             }
             return sanitizeStyleHtml(`<span class="${safeClass}">${escapeHtml(sample)}</span>`)
@@ -102,6 +105,7 @@ export function StyleSwatch({
 
         return fromTemplate(template || `<div class="${safeClass}"><p>{{selection}}</p></div>`);
     }, [
+        t,
         piece.kind,
         piece.className,
         piece.previewSample,

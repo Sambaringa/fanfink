@@ -19,12 +19,15 @@ import {
 } from './inline-styles-core';
 import { Select } from '../../uikit/select';
 
+import { useI18n } from '../../i18n';
+
 export type StyleInlinerData = {
     mode: StyleInlinerMode;
     keepClasses?: boolean;
 };
 
 function StyleInliner({ data, onChange, userData }: ModulePluginProps<StyleInlinerData>) {
+    const { t } = useI18n();
     const id1 = useId();
     const id2 = useId();
 
@@ -32,7 +35,7 @@ function StyleInliner({ data, onChange, userData }: ModulePluginProps<StyleInlin
 
     return (
         <Form>
-            <FormItem label="mode" itemId={id1}>
+            <FormItem label={t('styleInliner.mode')} itemId={id1}>
                 <Select
                     id={id1}
                     value={data.mode}
@@ -43,14 +46,14 @@ function StyleInliner({ data, onChange, userData }: ModulePluginProps<StyleInlin
                         });
                     }}
                 >
-                    <option value="attr">as style attributes</option>
-                    <option value="element">as a &lt;style&gt; element</option>
+                    <option value="attr">{t('styleInliner.asAttributes')}</option>
+                    <option value="element">{t('styleInliner.asStyleElement')}</option>
                 </Select>
             </FormItem>
             {data.mode === 'attr' ? (
                 <FormItem
-                    label="strip classes"
-                    description="Removes the `class` property from all HTML elements, because it’ll be removed by cohost anyway."
+                    label={t('styleInliner.stripClasses')}
+                    description={t('styleInliner.stripClasses.description')}
                     itemId={id2}
                 >
                     <Checkbox
@@ -68,12 +71,22 @@ function StyleInliner({ data, onChange, userData }: ModulePluginProps<StyleInlin
             <ModuleStatus>
                 {stats?.mode === 'attr' ? (
                     <div>
-                        affected {stats.inlinedToNodes} node{stats.inlinedToNodes === 1 ? '' : 's'}
+                        {t('styleInliner.status.affected')} {stats.inlinedToNodes}{' '}
+                        {t(
+                            stats.inlinedToNodes === 1
+                                ? 'styleInliner.status.node'
+                                : 'styleInliner.status.nodes'
+                        )}
                     </div>
                 ) : stats?.mode === 'element' ? (
                     <div>
-                        inlined {stats.styleTagBytes.toLocaleString('en-US')} byte
-                        {stats.styleTagBytes === 1 ? '' : 's'}
+                        {t('styleInliner.status.inlined')}{' '}
+                        {stats.styleTagBytes.toLocaleString('en-US')}{' '}
+                        {t(
+                            stats.styleTagBytes === 1
+                                ? 'styleInliner.status.byte'
+                                : 'styleInliner.status.bytes'
+                        )}
                     </div>
                 ) : null}
             </ModuleStatus>

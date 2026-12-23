@@ -2,6 +2,7 @@ import { IDBPCursorWithValue, IDBPDatabase, IDBPObjectStore, openDB } from 'idb'
 import { deserialize, migrate, Schema, serialize, nextDocumentId } from './versions';
 import { Document } from '../document';
 import { appendCheckpoint, emptyRecovery, RecoveryState } from './checkpoints';
+import type { Locale } from '../i18n';
 
 export interface StoredWork extends DocumentInfo {
     data: string;
@@ -44,10 +45,93 @@ export async function initStorage(): Promise<Storage> {
 
 export { deserialize, serialize, nextDocumentId };
 
-export async function getExampleDocument(id: string) {
-    const res = await fetch(new URL(`../../assets/examples/${id}`, import.meta.url));
-    if (!res.ok) throw await res.text();
-    const docData = await res.text();
+export async function getExampleDocument(id: string, locale: Locale = 'en') {
+    const res = await fetch(`/assets/examples/${id}`);
+
+    if (!res.ok) {
+        throw new Error(
+            `Example template not found: /assets/examples/${id} (${res.status})`
+        );
+    }
+
+    const contentType = res.headers.get('content-type') ?? '';
+
+    if (contentType.includes('text/html')) {
+        throw new Error(
+            `Expected TOML, but received HTML: /assets/examples/${id}`
+        );
+    }
+
+    let docData = await res.text();
+
+    if (id.endsWith('.toml')) {
+        const jsonFile = id.replace(/\.toml$/, '.json');
+
+        // Загружает JSON-словарь и сообщает, если сервер вернул не JSON.
+        const loadTranslations = async (path: string) => {
+            const response = await fetch(path);
+
+            if (!response.ok) {
+                return {};
+            }
+
+            const contentType = response.headers.get('content-type') ?? '';
+
+            if (contentType.includes('text/html')) {
+                throw new Error(
+                    `Expected JSON translations, but received HTML: ${path}`
+                );
+            }
+
+            const source = await response.text();
+
+            try {
+                const parsed = JSON.parse(source);
+
+                if (
+                    !parsed ||
+                    typeof parsed !== 'object' ||
+                    Array.isArray(parsed)
+                ) {
+                    throw new Error('Expected a JSON object');
+                }
+
+                return parsed as Record<string, string>;
+            } catch (error) {
+                throw new Error(
+                    `Failed to parse translation file: ${path}\n` +
+                    `Response starts with: ${source.slice(0, 100)}\n` +
+                    `Cause: ${String(error)}`
+                );
+            }
+        };
+
+        // Английский словарь.
+        const enTranslations = await loadTranslations(
+            `/assets/examples/en/${jsonFile}`
+        );
+
+        let translations = { ...enTranslations };
+
+        // Словарь выбранного языка.
+        if (locale !== 'en') {
+            const localeTranslations = await loadTranslations(
+                `/assets/examples/${locale}/${jsonFile}`
+            );
+
+            translations = {
+                ...translations,
+                ...localeTranslations,
+            };
+        }
+
+        // Подставляем переводы вместо {{t:ключ}}.
+        docData = docData.replace(
+            /\{\{t:([^}]+)\}\}/g,
+            (match, key: string) => translations[key] ?? match
+        );
+    }
+
     return deserialize(docData);
 }
 

@@ -5475,7 +5475,7 @@ IN REVIEW: this block is very old (2008), a bit wonky and has an unexpected effe
                 }
 
                 &::after {
-                    content: '✓ Copied!';
+                    content: '\2713 ' attr(data-copied-label);
                     letter-spacing: -0.1em;
                     font-weight: bold;
                     position: absolute;

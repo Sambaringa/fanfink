@@ -10,6 +10,7 @@ import { FileButton } from '../../uikit/file-button';
 import '../../uikit/controls.css';
 import base64js from 'base64-js';
 import './file-data.less';
+import { useI18n } from '../../i18n';
 import { Select } from '../../uikit/select';
 
 export type FileDataPluginData = {
@@ -18,7 +19,11 @@ export type FileDataPluginData = {
     outputMode: 'blob' | 'text';
 };
 
-class FileDataEditor extends PureComponent<ModulePluginProps<FileDataPluginData>> {
+class FileDataEditor extends PureComponent<
+    ModulePluginProps<FileDataPluginData> & {
+        t: ReturnType<typeof useI18n>['t'];
+    }
+> {
     onFile = (file: File) => {
         const fileReader = new FileReader();
         fileReader.onload = () => {
@@ -32,7 +37,7 @@ class FileDataEditor extends PureComponent<ModulePluginProps<FileDataPluginData>
     };
 
     render() {
-        const { data, onChange } = this.props;
+        const { data, onChange, t } = this.props;
         const type = data.mime;
         let preview = null;
 
@@ -43,11 +48,11 @@ class FileDataEditor extends PureComponent<ModulePluginProps<FileDataPluginData>
         } else if (type.startsWith('image/')) {
             const dataUrl = `data:${type};base64,${data.dataBase64}`;
 
-            preview = <img alt="image preview" src={dataUrl} />;
+            preview = <img alt={t('fileData.imagePreview')} src={dataUrl} />;
         }
 
         if (data.dataBase64.length && !preview) {
-            preview = `(no preview for ${type})`;
+            preview = t('fileData.noPreview', { type });
         }
 
         const outputId = Math.random().toString(36);
@@ -59,7 +64,7 @@ class FileDataEditor extends PureComponent<ModulePluginProps<FileDataPluginData>
                 </FileButton>
                 <div className="file-preview">{preview}</div>
                 <div>
-                    <label htmlFor={outputId}>Output as:</label>{' '}
+                    <label htmlFor={outputId}>{t('fileData.outputAs')}:</label>{' '}
                     <Select
                         value={data.outputMode}
                         onChange={(e) => {
@@ -69,8 +74,8 @@ class FileDataEditor extends PureComponent<ModulePluginProps<FileDataPluginData>
                             });
                         }}
                     >
-                        <option value="blob">data blob</option>
-                        <option value="text">text (UTF-8), as its file type</option>
+                        <option value="blob">{t('fileData.dataBlob')}</option>
+                        <option value="text">{t('fileData.textUtf8')}</option>
                     </Select>
                 </div>
             </div>
@@ -90,7 +95,7 @@ export default {
     id: 'source.file-data',
     acceptsInputs: false,
     acceptsNamedInputs: false,
-    component: FileDataEditor as unknown, // typescript cant figure it out
+    component: FileDataEditorWithI18n as unknown, // typescript cant figure it out
     initialData(): FileDataPluginData {
         return { dataBase64: '', mime: 'application/octet-stream', outputMode: 'blob' };
     },
@@ -106,3 +111,8 @@ export default {
         return new BlobData(base64js.toByteArray(data.dataBase64), data.mime);
     },
 } as ModulePlugin<FileDataPluginData>;
+
+function FileDataEditorWithI18n(props: ModulePluginProps<FileDataPluginData>) {
+    const { t } = useI18n();
+    return <FileDataEditor {...props} t={t} />;
+}

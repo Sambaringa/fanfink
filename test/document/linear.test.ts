@@ -1,4 +1,6 @@
+﻿import { t } from '../helpers/t';
 import fs from 'node:fs';
+import { readWorkskinExample } from '../helpers/workskins';
 import { describe, expect, it, vi } from 'vitest';
 import {
     AnyModule,
@@ -63,7 +65,7 @@ const titles = (doc: Document, items: LinearItem[]) =>
 
 function layoutOf(doc: Document): LinearLayout {
     const result = doc.linear;
-    if (!('layout' in result)) throw new Error(result.reason);
+    if (!('layout' in result)) throw new Error(typeof result.reason === 'string' ? result.reason : JSON.stringify(result.reason));
     return result.layout;
 }
 
@@ -167,7 +169,7 @@ describe('linear layout', () => {
                 const inliner = add(doc, 'transform.style-inliner', 'inline', ['output']);
                 add(doc, 'source.text', 'twice', [inliner.id, 'output']);
             },
-            /same chapter twice/,
+            /same chapter more than once/
         ],
         [
             'an effect sent to two chapters',
@@ -183,7 +185,7 @@ describe('linear layout', () => {
                 const svelte = add(doc, 'source.svelte', 'app', ['output']);
                 add(doc, 'source.text', 'component', [svelte.id]);
             },
-            /a list can’t show/,
+            /can’t be represented in a list/
         ],
         [
             'a transform that skips something above it',
@@ -192,13 +194,19 @@ describe('linear layout', () => {
                 const inliner = add(doc, 'transform.style-inliner', 'inline', ['output']);
                 add(doc, 'source.text', 'html', [inliner.id]);
             },
-            /takes only some/,
+            /only takes some of the items/
         ],
     ])('has no layout with %s', (_, build, reason) => {
         const doc = new Document();
         build(doc);
         const result = doc.linear;
-        expect('reason' in result && result.reason).toMatch(reason);
+        const reasonText =
+            'reason' in result
+                ? typeof result.reason === 'string'
+                    ? result.reason
+                    : t(result.reason.key, result.reason.values)
+                : '';
+        expect(reasonText).toMatch(reason);
     });
 
     it('rewires when a transform moves', () => {
@@ -412,7 +420,7 @@ describe('bundled examples in the simple editor', () => {
         .filter((file) => file === 'default.toml' || file.startsWith('ao3-'));
 
     it.each(files)('%s has a layout', (file) => {
-        const doc = deserializeV1(fs.readFileSync(`assets/examples/${file}`, 'utf8'));
+        const doc = deserializeV1(readWorkskinExample(file));
         const items = layoutOf(doc).parts[doc.parts[0].id];
         if (file.startsWith('ao3-')) {
             // One block: the writing, its details and the renderer; the skin is "All chapters".

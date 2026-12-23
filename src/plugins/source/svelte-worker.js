@@ -28,7 +28,6 @@ const SNIPPET_PATTERN = /\{#snippet\b|\{@render\b/;
 function detectSvelte5Syntax(code) {
     return code.match(RUNE_PATTERN)?.[0] ?? code.match(SNIPPET_PATTERN)?.[0] ?? null;
 }
-
 function buildBaseIndex(libraryModules, libraryTree) {
     const base = Object.create(null);
     if (libraryModules) {

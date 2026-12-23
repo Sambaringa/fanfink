@@ -18,6 +18,7 @@ import { stripTypes } from './script-runtime';
 import { TextField } from '../../uikit/text-field';
 import '../../uikit/controls.css';
 import './text.css';
+import { useI18n } from '../../i18n';
 import { Select } from '../../uikit/select';
 
 const HTML_CONTENTEDITABLE = 'html-contenteditable';
@@ -29,15 +30,6 @@ const LANGUAGES: { [k: string]: () => unknown[] } = {
     javascript: () => [javascript()],
     typescript: () => [javascript({ typescript: true })],
     [HTML_CONTENTEDITABLE]: () => [html(), EditorView.lineWrapping],
-};
-
-const LANGUAGE_LABELS: { [k: string]: string } = {
-    text: 'Plain Text',
-    html: 'HTML',
-    css: 'CSS',
-    javascript: 'Javascript',
-    typescript: 'TypeScript',
-    [HTML_CONTENTEDITABLE]: 'Rich Text (HTML)',
 };
 
 export type TextPluginData = {
@@ -63,6 +55,7 @@ function WritingHelpEditor({
     help: TextPluginData['help'];
     onChange: (help: TextPluginData['help']) => void;
 }) {
+    const { t } = useI18n();
     const value: WritingHelp = help ?? { summary: '', examples: [] };
     const set = (next: WritingHelp) =>
         onChange(next.summary.trim() || next.examples.length ? next : undefined);
@@ -73,21 +66,21 @@ function WritingHelpEditor({
         });
     return (
         <details className="i-writing-help-editor">
-            <summary>{help ? 'Edit writing help' : 'Add writing help for writers'}</summary>
+            <summary>{help ? t('textEditor.writingHelp.edit') : t('textEditor.writingHelp.add')}</summary>
             <label className="i-help-field">
-                <span>What to write here</span>
+                <span>{t('textEditor.writingHelp.whatToWrite')}</span>
                 <textarea
                     className="uikit-text-area"
                     rows={2}
                     value={value.summary}
-                    placeholder="e.g. Write one message per line."
+                    placeholder={t('textEditor.writingHelp.summaryPlaceholder')}
                     onChange={(e) => set({ ...value, summary: e.target.value })}
                 />
             </label>
             {value.examples.map((example, i) => (
                 <div className="i-help-example" key={i}>
                     <label className="i-help-field">
-                        <span>Example {i + 1}</span>
+                        <span>{t('textEditor.writingHelp.example', { index: i + 1 })}</span>
                         <TextField
                             value={example.syntax}
                             placeholder="Alex [09:41]: Hello"
@@ -95,22 +88,22 @@ function WritingHelpEditor({
                         />
                     </label>
                     <label className="i-help-field">
-                        <span>What it does</span>
+                        <span>{t('textEditor.writingHelp.whatItDoes')}</span>
                         <TextField
                             value={example.description}
-                            placeholder="Speaker, optional time, and message."
+                            placeholder={t('textEditor.writingHelp.descriptionPlaceholder')}
                             onChange={(description) => setExample(i, { description })}
                         />
                     </label>
                     <button
                         type="button"
                         className="uikit-action"
-                        aria-label={`Remove example ${i + 1}`}
+                        aria-label={t('textEditor.writingHelp.removeExample', { index: i + 1 })}
                         onClick={() =>
                             set({ ...value, examples: value.examples.filter((_, j) => j !== i) })
                         }
                     >
-                        Remove
+                        {t('textEditor.writingHelp.remove')}
                     </button>
                 </div>
             ))}
@@ -121,13 +114,17 @@ function WritingHelpEditor({
                     set({ ...value, examples: [...value.examples, { syntax: '', description: '' }] })
                 }
             >
-                + Add example
+                {t('textEditor.writingHelp.addExample')}
             </button>
         </details>
     );
 }
 
-class TextEditor extends PureComponent<ModulePluginProps<TextPluginData>> {
+type TextEditorProps = ModulePluginProps<TextPluginData> & {
+    t: (key: string, values?: Record<string, string | number>) => string;
+};
+
+class TextEditor extends PureComponent<TextEditorProps> {
     state = {
         editingRichText: true,
     };
@@ -162,7 +159,7 @@ class TextEditor extends PureComponent<ModulePluginProps<TextPluginData>> {
     }
 
     render() {
-        const { data, onChange } = this.props;
+        const { data, onChange, t } = this.props;
         const setRichEditing = (next: boolean) => {
             if (next === this.state.editingRichText) return;
             if (!next) this.richEditor.current?.flush();
@@ -172,14 +169,14 @@ class TextEditor extends PureComponent<ModulePluginProps<TextPluginData>> {
         const footer = (
             <div className="i-footer i-text-footer">
                 {data.language === HTML_CONTENTEDITABLE ? (
-                    <span className="i-view-toggle" role="group" aria-label="Editor view">
+                    <span className="i-view-toggle" role="group" aria-label={t('textEditor.view')}>
                         <button
                             type="button"
                             className={this.state.editingRichText ? 'is-active' : undefined}
                             aria-pressed={this.state.editingRichText}
                             onClick={() => setRichEditing(true)}
                         >
-                            Visual
+                            {t('textEditor.visual')}
                         </button>
                         <button
                             type="button"
@@ -187,7 +184,7 @@ class TextEditor extends PureComponent<ModulePluginProps<TextPluginData>> {
                             aria-pressed={!this.state.editingRichText}
                             onClick={() => setRichEditing(false)}
                         >
-                            HTML
+                            {t('textEditor.html')}
                         </button>
                     </span>
                 ) : null}
@@ -196,13 +193,14 @@ class TextEditor extends PureComponent<ModulePluginProps<TextPluginData>> {
                         type="button"
                         className="i-footer-btn"
                         onClick={this.insertSplitMarker}
-                        title="Marks where this chapter should be split in two. Then choose “Split at chapter break” in the chapter’s menu."
+                        title={t('textEditor.chapterBreak.title')}
                     >
-                        + Chapter break
+                        <span className="i-footer-btn-icon">+</span>
+                        {t('textEditor.chapterBreak').replace(/^\+\s*/, '')}
                     </button>
                 )}
                 <span className="i-mode-control">
-                    <label htmlFor={this.modeSelectId}>Mode: </label>
+                    <label htmlFor={this.modeSelectId}>{t('textEditor.mode')} </label>
                     <Select
                         narrow
                         id={this.modeSelectId}
@@ -220,7 +218,11 @@ class TextEditor extends PureComponent<ModulePluginProps<TextPluginData>> {
                     >
                         {Object.keys(LANGUAGES).map((k) => (
                             <option key={k} value={k}>
-                                {LANGUAGE_LABELS[k]}
+                                {t(
+                                    k === HTML_CONTENTEDITABLE
+                                        ? 'textEditor.language.richText'
+                                        : `textEditor.language.${k}`
+                                )}
                             </option>
                         ))}
                     </Select>
@@ -254,7 +256,7 @@ class TextEditor extends PureComponent<ModulePluginProps<TextPluginData>> {
             <div className="plugin-plain-text-editor">
                 {data.help ? (
                     <details className="i-writing-help">
-                        <summary>Writing help</summary>
+                        <summary>{t('textEditor.writingHelp')}</summary>
                         <p>{data.help.summary}</p>
                         <dl>
                             {data.help.examples.map((example, i) => (
@@ -284,11 +286,16 @@ class TextEditor extends PureComponent<ModulePluginProps<TextPluginData>> {
     }
 }
 
+function LocalizedTextEditor(props: ModulePluginProps<TextPluginData>) {
+    const i18n = useI18n();
+    return <TextEditor {...props} t={i18n.t} />;
+}
+
 export default {
     id: 'source.text',
     acceptsInputs: false,
     acceptsNamedInputs: false,
-    component: TextEditor as unknown, // typescript cant figure it out
+    component: LocalizedTextEditor as unknown, // typescript cant figure it out
     initialData(): TextPluginData {
         return { contents: '', language: 'text' };
     },

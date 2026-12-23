@@ -2355,18 +2355,29 @@
             list-style: none;
             width: 80vw;
             max-width: 20em;
+            box-sizing: border-box;
+
+            overflow-wrap: anywhere;
 
             &:empty::before {
-                content: 'No errors. Everything is ok!';
+                content: attr(data-empty-label);
                 padding: 1em;
                 text-align: center;
             }
 
             .i-error {
                 padding: 0.5em 0.75em;
+                min-width: 0;
+                box-sizing: border-box;
+                overflow-wrap: anywhere;
 
                 & + .i-error {
                     border-top: 1px solid var(--P-separator);
+                }
+
+                code {
+                    overflow-wrap: anywhere;
+                    word-break: break-word;
                 }
 
                 .quick-help {
@@ -2375,6 +2386,10 @@
                     border-radius: 0.5em;
                     padding: 0.5em;
                     background: var(--P-info-box-bg);
+                    min-width: 0;
+                    max-width: 100%;
+                    box-sizing: border-box;
+                    overflow-wrap: anywhere;
                 }
             }
         }

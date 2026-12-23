@@ -1,4 +1,27 @@
 import { sanitizeAo3Fragment } from '../targets/ao3/render';
+type TemplateTranslate = (
+    key: string,
+    params?: Record<string, string | number>
+) => string;
+
+function templateMessage(
+    t: TemplateTranslate | undefined,
+    key: string,
+    fallback: string,
+    params?: Record<string, string | number>
+): string {
+    if (t) return t(key, params);
+
+    let message = fallback;
+
+    if (params) {
+        for (const [name, value] of Object.entries(params)) {
+            message = message.replaceAll(`{${name}}`, String(value));
+        }
+    }
+
+    return message;
+}
 
 /**
  * The template language of styles (built-in and user-made alike). A template is HTML with tags:
@@ -68,7 +91,7 @@ function expandSelectionParagraphs(template: string): string {
     );
 }
 
-function parse(template: string): ParseResult {
+function parse(template: string, t?: TemplateTranslate): ParseResult {
     const problems: string[] = [];
     const root: Node[] = [];
     const stack: { node: Node & { t: 'if' | 'lines' }; inElse: boolean }[] = [];
@@ -99,12 +122,25 @@ function parse(template: string): ParseResult {
         } else if (tag === 'else') {
             const top = stack[stack.length - 1];
             if (top?.node.t === 'if' && !top.inElse) top.inElse = true;
-            else problems.push('{{else}} without an {{#if}}.');
+            else problems.push(
+                    templateMessage(
+                        t,
+                        'styleModal.templateError.elseWithoutIf',
+                        '“else” appears without an open “if” block.'
+                    )
+                );
         } else if (tag === '/if' || tag === '/lines') {
             const top = stack.pop();
             const want = tag === '/if' ? 'if' : 'lines';
             if (!top || top.node.t !== want) {
-                problems.push(`{{${tag}}} doesn’t close an open {{#${want}}}.`);
+                problems.push(
+                    templateMessage(
+                        t,
+                        'styleModal.templateError.mismatchedClosingTag',
+                        'Closing tag “{tag}” does not match the open “{block}” block.',
+                        { tag, block: want }
+                    )
+                );
                 if (top) stack.push(top);
             }
         } else if ((m = /^#lines(?:\|([\s\S]*))?$/.exec(raw.replace(/^\s+/, '')))) {
@@ -123,13 +159,29 @@ function parse(template: string): ParseResult {
                     ...(bar >= 0 ? { fallback: raw.slice(bar + 1) } : {}),
                 });
             } else {
-                problems.push(`Unknown tag {{${tag}}}.`);
+                problems.push(
+                    templateMessage(
+                        t,
+                        'styleModal.templateError.unknownTag',
+                        'Unknown template tag: {tag}.',
+                        { tag }
+                    )
+                );
                 out().push({ t: 'text', v: match[0] });
             }
         }
     }
     if (last < source.length) out().push({ t: 'text', v: source.slice(last) });
-    for (const open of stack) problems.push(`{{#${open.node.t}}} is never closed.`);
+    for (const open of stack) {
+        problems.push(
+            templateMessage(
+                t,
+                'styleModal.templateError.unclosedBlock',
+                'The “{block}” block is not closed.',
+                { block: open.node.t }
+            )
+        );
+    }
     return { nodes: root, problems };
 }
 
@@ -306,9 +358,10 @@ export function renderStyleTemplate(
 /** Template mistakes worth telling a style author about. */
 export function lintStyleTemplate(
     templateHtml: string,
-    fields: readonly StyleField[] = []
+    fields: readonly StyleField[] = [],
+    t?: TemplateTranslate
 ): string[] {
-    const { nodes, problems } = parse(templateHtml);
+    const { nodes, problems } = parse(templateHtml, t);
     const known = new Set(['selection', ...fields.map((f) => f.key)]);
     const walk = (list: Node[], inLines: boolean) => {
         for (const node of list) {
@@ -316,14 +369,37 @@ export function lintStyleTemplate(
                 if (!(inLines && (LINE_VARIABLES as readonly string[]).includes(node.name)))
                     problems.push(
                         (LINE_VARIABLES as readonly string[]).includes(node.name)
-                            ? `{{${node.name}}} only works inside {{#lines}}…{{/lines}}.`
-                            : `{{${node.name}}} isn’t a field of this style. Add a field called “${node.name}”.`
+                            ? templateMessage(
+                                t,
+                                'styleModal.templateError.lineVariableOutsideLines',
+                                '“{name}” only works inside a #lines block.',
+                                { name: node.name }
+                            )
+                            : templateMessage(
+                                t,
+                                'styleModal.templateError.unknownField',
+                                '“{name}” isn’t a field of this style. Add a field with that name.',
+                                { name: node.name }
+                            )
                     );
             } else if (node.t === 'alt' && !inLines) {
-                problems.push('{{alt:…}} only works inside {{#lines}}…{{/lines}}.');
+                problems.push(
+                    templateMessage(
+                        t,
+                        'styleModal.templateError.altOutsideLines',
+                        'The “alt” tag can only be used inside a #lines block.'
+                    )
+                );
             } else if (node.t === 'if') {
                 if (!known.has(node.name) && !(inLines && LINE_CONDITIONS.includes(node.name)))
-                    problems.push(`{{#if ${node.name}}} doesn’t name a field of this style.`);
+                    problems.push(
+                        templateMessage(
+                            t,
+                            'styleModal.templateError.unknownCondition',
+                            'The #if condition “{name}” does not name a field of this style.',
+                            { name: node.name }
+                        )
+                    );
                 walk(node.then, inLines);
                 walk(node.else, inLines);
             } else if (node.t === 'lines') {

@@ -89,14 +89,14 @@ describe('library failures in the UI', () => {
         );
         await click('My site');
         blockWrites();
-        await click('save and preview with it');
+        await click('Save and preview with it');
         expect(onUse).not.toHaveBeenCalled();
         expect(container.querySelector('[role="status"]')?.textContent).toContain(
             'Storage may be full or blocked'
         );
         expect(container.querySelector('form')).not.toBeNull();
         expect(listProfiles()).toHaveLength(1);
-        await click('delete');
+        await click('Delete');
         expect(container.querySelector('form')).not.toBeNull();
         expect(listProfiles()).toHaveLength(1);
     });
@@ -119,7 +119,7 @@ describe('library failures in the UI', () => {
             Simulate.change(textarea);
         });
         blockWrites();
-        await click('import');
+        await click('Import');
         expect(container.querySelector('[role="status"]')?.textContent).toContain(
             'Storage may be full or blocked'
         );

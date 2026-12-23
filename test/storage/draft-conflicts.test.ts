@@ -27,6 +27,7 @@ function writer(storage: Storage, work: Document) {
         isActive: () => false,
         onState: vi.fn(),
         onCopy,
+        t: (key) => key,
     });
     writers.push(controller);
     return { controller, onCopy };

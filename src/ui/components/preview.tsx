@@ -7,8 +7,8 @@ import {
     useRef,
     useInsertionEffect,
 } from 'react';
-import { createPortal } from 'react-dom';
 import { Document, ModuleId, RenderState, RenderTarget } from '../../document';
+import { moduleInstanceDescription } from '../../plugins';
 import { CodeEditor } from './code-editor';
 import { javascript } from '@codemirror/lang-javascript';
 import { PostPreview, PreviewConfig, makeDefaultPreviewConfig } from './post-preview';
@@ -24,29 +24,18 @@ import {
 } from '../../targets/profile/store';
 import { ProfileEditor } from './profile-editor';
 import { InlineChapterEditor } from './inline-chapter-editor';
-import { EditIcon, PlusIcon } from './icons';
+import { PlusIcon, SidebarActiveIcon, SidebarIcon } from './icons';
 
 /** Site-selector entry that opens the custom site editor instead of switching targets. */
 const EDIT_PROFILES = '__edit-profiles';
 import './preview.scss';
+import { useI18n } from '../../i18n/context';
 import { Select } from '../../uikit/select';
 import Checkbox from '../../uikit/checkbox';
-import { CompactChoice, CompactPopover } from '../compact-popover';
-import { showAlert } from '../dialogs';
-import { CompactChapterPicker } from './compact-chapter-picker';
-
-export type CompactPane = 'edit' | 'preview' | 'graph';
-
-export interface CompactPreviewNavigation {
-    toolbar: HTMLDivElement | null;
-    pane: CompactPane;
-    graphOpen: boolean;
-    onPaneChange(pane: CompactPane): void;
-}
+import { createPortal } from 'react-dom';
 
 export function Preview({
     document,
-    compact,
     desktopToolbar,
     render,
     partId,
@@ -66,6 +55,7 @@ export function Preview({
 }: Preview.Props) {
     let contents = null;
     const shownPart = document.findPart(partId ?? '') ?? document.parts[0];
+    const { t } = useI18n();
     const { id: siteTargetId, plugin: siteTargetPlugin, setId: setSiteTargetId } = useSiteTarget();
     const [previewConfig, onPreviewConfigChange] = useState<PreviewConfig | null>(null);
     const [readMore, setReadMore] = useState(false);
@@ -82,6 +72,28 @@ export function Preview({
         actions.scrollIntoView({ block: 'center', inline: 'nearest' });
     };
     let exportAvailable = false;
+    const outputSelectRef = useRef<HTMLSelectElement>(null);
+    const outputSelectMeasureRef = useRef<HTMLSpanElement>(null);
+    const outputSiteLabel = t('preview.output.site');
+
+    useEffect(() => {
+        const select = outputSelectRef.current;
+        const measure = outputSelectMeasureRef.current;
+
+        if (!select || !measure) return;
+
+        const styles = window.getComputedStyle(select);
+        const fontSize = parseFloat(styles.fontSize) || 16;
+
+        const padding =
+            parseFloat(styles.paddingLeft) +
+            parseFloat(styles.paddingRight) +
+            parseFloat(styles.borderLeftWidth) +
+            parseFloat(styles.borderRightWidth);
+
+        // Дополнительное место для стрелки нативного списка.
+        select.style.width = `${measure.getBoundingClientRect().width + padding + fontSize * 2}px`;
+    }, [outputSiteLabel]);
 
     useEffect(() => {
         if (siteTargetPlugin && (!previewConfig || previewConfig.target !== siteTargetPlugin.id)) {
@@ -91,10 +103,10 @@ export function Preview({
 
     // Only AO3 supports in-preview inline editing; open the left panel when switching targets.
     useEffect(() => {
-        if (!compact && isSimpleView && onOpenPanel && !panelOpen && siteTargetId !== 'ao3') {
+        if (isSimpleView && onOpenPanel && !panelOpen && siteTargetId !== 'ao3') {
             onOpenPanel();
         }
-    }, [compact, isSimpleView, onOpenPanel, panelOpen, siteTargetId]);
+    }, [isSimpleView, onOpenPanel, panelOpen, siteTargetId]);
 
     useInsertionEffect(() => {
         const preview = previewContainer.current;
@@ -108,12 +120,9 @@ export function Preview({
     if (clickToRender) {
         contents = (
             <div className="i-preview-click-to-render">
-                <p className="i-title">Preview paused</p>
-                <p className="i-description">
-                    fanf.ink was reloaded twice in a row, so the preview is waiting in case it was
-                    the cause. Your work is unchanged.
-                </p>
-                <button onClick={clickToRender}>Show preview</button>
+                <p className="i-title">{t('preview.paused.title')}</p>
+                <p className="i-description">{t('preview.paused.description')}</p>
+                <button onClick={clickToRender}>{t('preview.paused.show')}</button>
             </div>
         );
     } else if (render.output) {
@@ -126,17 +135,17 @@ export function Preview({
                     <DataPreview data={data} />
                 </div>
             );
-        } else if (work && !work.parts.some((part) => part.id === shownPart.id)) {
-            // An older render may not include the chapter just created from the toolbar.
-            // Do not expose the fallback chapter's editable title or export under the new selection.
+        } else if (
+            work &&
+            !work.parts.some((part) => part.id === shownPart.id)
+        ) {
             contents = (
                 <div className="i-preview-click-to-render">
                     <p className="i-description">
                         {render.live
-                            ? 'Loading the selected chapter…'
-                            : 'Update the preview to see the selected chapter.'}
+                            ? t('preview.selectedChapter.loading')
+                            : t('preview.selectedChapter.update')}
                     </p>
-                    {compact && !render.live && <button onClick={onRender}>Update preview</button>}
                 </div>
             );
         } else if (
@@ -168,7 +177,7 @@ export function Preview({
                             document.setPartPosted(siteTargetId, id, posted, rules)
                         }
                         onCleanupUnusedStyles={() => document.cleanupUnusedSkinRules(siteTargetId)}
-                        onSplitPart={(id, fits) => splitPart(document, id, fits)}
+                        onSplitPart={(id, fits) => splitPart(document, id, fits, t)}
                         onPruneProtectedStyles={(names) => {
                             const module = document.findModule(document.importedSkinModuleId ?? '');
                             const css =
@@ -216,7 +225,9 @@ export function Preview({
         const module = render.error.source ? document.findModule(render.error.source) : null;
         const moduleName = module
             ? `${document.modules.indexOf(module) + 1}. ${
-                  module.title || module.plugin.description(module.data)
+                  module.title ||
+                  moduleInstanceDescription(module.plugin.id, module.data, t) ||
+                  module.plugin.description(module.data)
               }`
             : null;
 
@@ -226,7 +237,7 @@ export function Preview({
             errorString
                 .split('\n')
                 .find((line) => line.trim())
-                ?.replace(/^\w*Error: /, '') ?? 'Something went wrong.';
+                ?.replace(/^\w*Error: /, '') ?? t('preview.error.fallback');
         const hasMore = errorString.trim().includes('\n');
         let sourceJavascript = (render.error.error as any).sourceJavascript;
         let sourceJavascriptLine = (render.error.error as any).sourceJavascriptLine;
@@ -244,28 +255,28 @@ export function Preview({
             <div className="preview-error" role="status">
                 <div className="error-title">
                     {moduleName
-                        ? `The preview stopped at “${moduleName}”`
-                        : 'The preview couldn’t be updated'}
+                        ? t('preview.error.stoppedAt', { module: moduleName })
+                        : t('preview.error.couldntUpdate')}
                 </div>
                 <p className="error-summary">{summary}</p>
                 <p className="error-help">
-                    Your work is safe.{' '}
+                    {t('preview.error.workSafe')}{' '}
                     {module
-                        ? 'Fix the problem in that module and the preview comes back.'
-                        : 'Undo your last change, or check how the modules are connected.'}
+                        ? t('preview.error.fixModule')
+                        : t('preview.error.undoOrCheck')}
                 </p>
                 {module ? (
                     <button className="error-open" onClick={() => onOpenModule(module.id)}>
-                        Open this module
+                        {t('preview.error.openModule')}
                     </button>
                 ) : null}
                 {hasMore || sourceJavascript ? (
                     <details className="error-details">
-                        <summary>Technical details</summary>
+                        <summary>{t('preview.error.technicalDetails')}</summary>
                         <div className="error-contents">{errorString}</div>
                         {sourceJavascript ? (
                             <div className="error-source">
-                                <div className="inner-title">Source Script</div>
+                                <div className="inner-title">{t('preview.error.sourceScript')}</div>
                                 <SourceJavascript
                                     source={sourceJavascript}
                                     line={sourceJavascriptLine}
@@ -279,35 +290,152 @@ export function Preview({
     }
 
     const partLabel = siteTargetPlugin?.partLabel ?? 'Part';
-    const outputOptions = document.modules.map((module, index) => ({
-        id: module.id,
-        label: index + 1 + '. ' + (module.title || module.plugin.description(module.data)),
-    }));
-    const addPart = () => {
-        void document
-            .addPartWithText(partLabel)
-            .then((added) => selectPart(added.id))
-            .catch((error) =>
-                showAlert(String(error), { title: 'Could not add ' + partLabel.toLowerCase() })
-            );
-    };
+    const displayPartLabel =
+        partLabel === 'Chapter'
+            ? t('preview.part.chapter')
+            : partLabel === 'Part'
+              ? t('preview.part.part')
+              : siteTargetPlugin?.partLabelKey
+                ? t(siteTargetPlugin.partLabelKey)
+                : partLabel;
+
+    const addPartTitle =
+        partLabel === 'Chapter'
+            ? t('preview.part.addChapter')
+            : partLabel === 'Part'
+              ? t('preview.part.addPart')
+              : t('preview.part.add', {
+                  part: siteTargetPlugin?.partLabelAccusativeKey
+                      ? t(siteTargetPlugin.partLabelAccusativeKey)
+                      : partLabel.toLowerCase(),
+              });
+    const modules = document.modules;
+    const outputTargets = [];
+    for (let i = 0; i < modules.length; i++) {
+        const module = modules[i];
+        outputTargets.push(
+            <option value={module.id} key={module.id}>
+                {i + 1}. {module.title ||
+                    moduleInstanceDescription(module.plugin.id, module.data, t) ||
+                    module.plugin.description(module.data)}
+            </option>
+        );
+    }
+
+    const liveCheckbox = useId();
+
+
+    const canToggleSections = !!onTogglePanel && siteTargetId === 'ao3';
+
     const selectPart = (id: string) => {
         onPartChange(id);
         if (render.target) onTargetChange(null);
     };
-    const siteLabel =
-        SITE_TARGETS[siteTargetId]?.title ??
-        profiles.find((profile) => PROFILE_TARGET_PREFIX + profile.id === siteTargetId)?.title;
-    const siteSelector = (
+
+    const panelButton =
+        isSimpleView && onTogglePanel ? (
+            <button
+                type="button"
+                className={'panel-toggle-button' + (panelOpen ? ' is-open' : '')}
+                aria-pressed={canToggleSections ? panelOpen : undefined}
+                disabled={!canToggleSections}
+                title={panelOpen ? t('preview.panel.hide') : t('preview.panel.show')}
+                onClick={onTogglePanel}
+            >
+                {panelOpen ? <SidebarActiveIcon /> : <SidebarIcon />}
+                <span>{t('preview.panel')}</span>
+            </button>
+        ) : null;
+
+    const partSelect = (
+        <Select
+            className="part-select"
+            wrapperClassName="part-select-wrap"
+            aria-label={
+                partLabel === 'Chapter'
+                    ? t('preview.part.ariaLabel')
+                    : t('preview.part.toPreview', {
+                          part: displayPartLabel.toLowerCase(),
+                      })
+            }
+            title={
+                shownPart.title ||
+                `${displayPartLabel} ${document.parts.indexOf(shownPart) + 1}`
+            }
+            value={shownPart.id}
+            disabled={document.parts.length <= 1}
+            onChange={(e) => selectPart((e.target as HTMLSelectElement).value)}
+        >
+            {document.parts.map((part, i) => (
+                <option value={part.id} key={part.id}>
+                    {displayPartLabel} {i + 1}
+                    {part.title ? `: ${part.title}` : ''}
+                </option>
+            ))}
+        </Select>
+    );
+
+    const addPartButton = (
+        <button
+            type="button"
+            className="add-part-button"
+            aria-label={`+ ${displayPartLabel}`}
+            title={addPartTitle}
+            onClick={() => {
+                void document
+                    .addPartWithText(
+                        t('partsList.defaultTextTitle', {
+                            label: displayPartLabel,
+                        })
+                    )
+                    .then((added) => selectPart(added.id));
+            }}
+        >
+            <PlusIcon />
+            <span>{displayPartLabel}</span>
+        </button>
+    );
+
+    const postButton = (
+        <button
+            type="button"
+            className="preview-export"
+            disabled={!exportAvailable || !!render.target}
+            onClick={jumpToExport}
+        >
+            {t('preview.post')}
+        </button>
+    );
+
+    const outputSelect = (
+        <Select
+            className="output-select"
+            wrapperClassName="output-select-wrap"
+            aria-label={t('preview.output.ariaLabel')}
+            title={t('preview.output.title')}
+            value={render.target || 'output'}
+            onChange={(e) => {
+                const target = (e.target as HTMLSelectElement).value;
+                onTargetChange(target === 'output' ? null : target);
+            }}
+        >
+            <option value="output">{outputSiteLabel}</option>
+            <optgroup label={t('preview.output.module')}>
+                {outputTargets}
+            </optgroup>
+        </Select>
+    );
+
+    const siteSelect = (
         <Select
             className="site-target-select"
             wrapperClassName="site-target-select-wrap"
-            disabled={!!render.target}
-            aria-label="Site to preview for"
-            title={(!compact && siteLabel) || 'The site this is previewed and exported for'}
+            aria-label={t('preview.site.ariaLabel')}
+            title={t('preview.site.title')}
             value={siteTargetId}
-            onChange={(event) => {
-                const value = (event.target as HTMLSelectElement).value;
+            disabled={!!render.target}
+            onChange={(e) => {
+                const value = (e.target as HTMLSelectElement).value;
                 if (value === EDIT_PROFILES) setEditingProfiles(true);
                 else setSiteTargetId(value);
             }}
@@ -318,245 +446,103 @@ export function Preview({
                 </option>
             ))}
             {profiles.map((profile) => (
-                <option value={PROFILE_TARGET_PREFIX + profile.id} key={profile.id}>
+                <option
+                    value={PROFILE_TARGET_PREFIX + profile.id}
+                    key={profile.id}
+                >
                     {profile.title}
                 </option>
             ))}
-            <option value={EDIT_PROFILES}>custom sites.</option>
+            <option value={EDIT_PROFILES}>{t('preview.site.custom')}</option>
         </Select>
     );
-    const staleMessage =
-        stale && !render.live
-            ? 'Out of date: the preview and copy buttons still show your work before your latest changes.'
-            : '';
-    const paneLabels: Record<CompactPane, string> = {
-        preview: 'Preview',
-        edit: compact?.graphOpen ? 'Modules' : 'Sections',
-        graph: 'Graph',
-    };
-    const phoneToolbar = compact?.toolbar?.isConnected
-        ? createPortal(
-              <>
-                  <CompactPopover label="View" value={paneLabels[compact.pane]}>
-                      {(close) => (
-                          <>
-                              {(compact.graphOpen
-                                  ? (['preview', 'edit', 'graph'] as const)
-                                  : (['preview', 'edit'] as const)
-                              ).map((pane) => (
-                                  <CompactChoice
-                                      key={pane}
-                                      current={compact.pane === pane}
-                                      onClick={() => close(() => compact.onPaneChange(pane))}
-                                  >
-                                      {paneLabels[pane]}
-                                  </CompactChoice>
-                              ))}
-                              {compact.pane === 'preview' && outputOptions.length > 0 && (
-                                  <>
-                                      <p className="i-heading">Preview output</p>
-                                      <CompactChoice
-                                          current={!render.target}
-                                          onClick={() => close(() => onTargetChange(null))}
-                                      >
-                                          Site preview
-                                      </CompactChoice>
-                                      {outputOptions.map((option) => (
-                                          <CompactChoice
-                                              key={option.id}
-                                              current={render.target === option.id}
-                                              onClick={() => close(() => onTargetChange(option.id))}
-                                          >
-                                              {option.label}
-                                          </CompactChoice>
-                                      ))}
-                                  </>
-                              )}
-                          </>
-                      )}
-                  </CompactPopover>
-                  {compact.pane !== 'graph' && (
-                      <CompactChapterPicker
-                          document={document}
-                          label={partLabel}
-                          selected={shownPart}
-                          onNew={addPart}
-                          onSelect={selectPart}
-                          onPartChange={onPartChange}
-                          onOpenModule={onOpenModule}
-                          removesContent={isSimpleView}
-                      />
-                  )}
-                  {compact.pane === 'preview' && (
-                      <CompactPopover
-                          label="Preview options"
-                          ellipsis
-                          actionList
-                          notice={staleMessage ? 'out of date' : undefined}
-                      >
-                          {(close) => (
-                              <>
-                                  {exportAvailable && (
-                                      <CompactChoice
-                                          className="compact-choice is-primary"
-                                          onClick={() => close(jumpToExport)}
-                                      >
-                                          Export
-                                      </CompactChoice>
-                                  )}
-                                  {!render.target && siteSelector}
-                                  <CompactChoice
-                                      aria-pressed={render.live}
-                                      onClick={() => onLiveChange(!render.live)}
-                                  >
-                                      {'Live update: ' + (render.live ? 'on' : 'off')}
-                                  </CompactChoice>
-                                  {staleMessage && <p>{staleMessage}</p>}
-                                  {!render.live && (
-                                      <CompactChoice onClick={() => close(onRender)}>
-                                          Update preview
-                                      </CompactChoice>
-                                  )}
-                              </>
-                          )}
-                      </CompactPopover>
-                  )}
-                  <span className="compact-preview-status" role="status">
-                      {staleMessage}
-                  </span>
-              </>,
-              compact.toolbar
-          )
-        : null;
 
-    const liveCheckbox = useId();
+    const liveUpdate = (
+        <span className="live-update">
+            <Checkbox
+                id={liveCheckbox}
+                checked={render.live}
+                onChange={onLiveChange}
+            />{' '}
+            <label htmlFor={liveCheckbox}>{t('preview.liveUpdate')}</label>
+        </span>
+    );
 
-    const canToggleSections = !!onTogglePanel && siteTargetId === 'ao3';
-    const desktopControls =
-        !compact && desktopToolbar?.isConnected
-            ? createPortal(
-                  <div className="preview-header" role="group" aria-label="Preview controls">
-                      <div className="preview-config">
-                          <div className="preview-actions">
-                              {isSimpleView && (
-                                  <button
-                                      type="button"
-                                      className={
-                                          'panel-toggle-button' +
-                                          (panelOpen && onTogglePanel ? ' is-open' : '')
-                                      }
-                                      aria-pressed={onTogglePanel ? panelOpen : undefined}
-                                      disabled={!canToggleSections}
-                                      title={
-                                          !canToggleSections
-                                              ? 'This site uses the Sections panel for editing'
-                                              : panelOpen
-                                              ? 'Hide editing sections'
-                                              : 'Show editing sections'
-                                      }
-                                      onClick={onTogglePanel}
-                                  >
-                                      <EditIcon />
-                                      <span>Edit sections</span>
-                                  </button>
-                              )}
-                              <Select
-                                  className="part-select"
-                                  wrapperClassName="part-select-wrap"
-                                  aria-label={`${partLabel} to preview`}
-                                  title={
-                                      shownPart.title ||
-                                      `${partLabel} ${document.parts.indexOf(shownPart) + 1}`
-                                  }
-                                  value={shownPart.id}
-                                  disabled={document.parts.length <= 1}
-                                  onChange={(e) => selectPart(e.currentTarget.value)}
-                              >
-                                  {document.parts.map((part, i) => (
-                                      <option value={part.id} key={part.id}>
-                                          {partLabel} {i + 1}
-                                          {part.title ? `: ${part.title}` : ''}
-                                      </option>
-                                  ))}
-                              </Select>
-                              <button
-                                  type="button"
-                                  className="add-part-button"
-                                  aria-label={`+ ${partLabel}`}
-                                  title={`Add a new ${partLabel.toLowerCase()}`}
-                                  onClick={addPart}
-                              >
-                                  <PlusIcon />
-                                  <span>{partLabel}</span>
-                              </button>
-                              <button
-                                  type="button"
-                                  className="preview-export"
-                                  disabled={!exportAvailable || !!render.target}
-                                  onClick={jumpToExport}
-                              >
-                                  Post
-                              </button>
-                          </div>
-                          <div className="preview-controls">
-                              <Select
-                                  className="output-select"
-                                  wrapperClassName="output-select-wrap"
-                                  aria-label="What to preview"
-                                  title="What to preview: the finished page, or what one module produces"
-                                  value={render.target || 'output'}
-                                  onChange={(e) => {
-                                      const target = e.currentTarget.value;
-                                      onTargetChange(target === 'output' ? null : target);
-                                  }}
-                              >
-                                  <option value="output">
-                                      {isSimpleView ? 'Preview' : 'Site preview'}
-                                  </option>
-                                  <optgroup label="One module's output">
-                                      {outputOptions.map((option) => (
-                                          <option value={option.id} key={option.id}>
-                                              {option.label}
-                                          </option>
-                                      ))}
-                                  </optgroup>
-                              </Select>
-                              {siteSelector}
-                              <span className="live-update">
-                                  <Checkbox
-                                      id={liveCheckbox}
-                                      checked={render.live}
-                                      onChange={onLiveChange}
-                                  />
-                                  <label htmlFor={liveCheckbox}>Live update</label>
-                              </span>
-                              <button
-                                  type="button"
-                                  className={'render-button' + (stale ? ' is-stale' : '')}
-                                  aria-hidden={render.live || undefined}
-                                  disabled={render.live || !!clickToRender}
-                                  data-reserved={render.live || undefined}
-                                  title={clickToRender ? 'Show preview first' : 'Update preview'}
-                                  onClick={onRender}
-                              >
-                                  Update
-                              </button>
-                          </div>
-                          {/* Always mounted so screen readers announce it when it fills in. */}
-                          <span className="preview-stale" role="status">
-                              {staleMessage}
-                          </span>
-                      </div>
-                      <span
-                          className={'render-indicator' + (render.rendering ? ' is-rendering' : '')}
-                      />
-                  </div>,
-                  desktopToolbar
-              )
-            : null;
+    const updateButton = (
+        <button
+            type="button"
+            className={'render-button' + (stale ? ' is-stale' : '')}
+            aria-hidden={render.live || undefined}
+            disabled={render.live || !!clickToRender}
+            data-reserved={render.live || undefined}
+            title={t('preview.update')}
+            onClick={onRender}
+        >
+            {t('preview.update')}
+        </button>
+    );
+
+    const previewStatus = (
+        <span className="preview-stale" role="status">
+            {stale && !render.live ? t('preview.stale') : ''}
+        </span>
+    );
+
+    const renderIndicator = (
+        <span
+            className={'render-indicator' + (render.rendering ? ' is-rendering' : '')}
+        />
+    );
+
+    const desktopPreviewHeader = (
+        <div
+            className="preview-header"
+            role="group"
+            aria-label={t('preview.ariaLabel')}
+        >
+            <div className="preview-config">
+                <div className="preview-actions">
+                    {panelButton}
+                    {partSelect}
+                    {addPartButton}
+                    {postButton}
+                </div>
+
+                <div className="preview-controls">
+                    {outputSelect}
+                    {siteSelect}
+                    {liveUpdate}
+                    {updateButton}
+                </div>
+
+                {previewStatus}
+            </div>
+
+            {renderIndicator}
+        </div>
+    );
+
+    const compactPreviewHeader = (
+        <div className="preview-header">
+            <div className="preview-config">
+                {panelButton}
+                {outputSelect}
+                {partSelect}
+                {addPartButton}
+                {siteSelect}
+                {postButton}
+                {liveUpdate}
+                {updateButton}
+                {previewStatus}
+            </div>
+
+            {renderIndicator}
+        </div>
+    );
+
 
     return (
-        <div className="data-preview" aria-label="Preview">
+        <div className="data-preview" aria-label={t('preview.ariaLabel')}>
             <ProfileEditor
                 open={editingProfiles}
                 document={document}
@@ -566,8 +552,9 @@ export function Preview({
                     setEditingProfiles(false);
                 }}
             />
-            {phoneToolbar}
-            {desktopControls}
+            {desktopToolbar?.isConnected
+                ? createPortal(desktopPreviewHeader, desktopToolbar)
+                : compactPreviewHeader}
             <div className="i-contents">
                 <div className="i-preview-area">{contents}</div>
 
@@ -582,7 +569,6 @@ export function Preview({
 namespace Preview {
     export interface Props {
         document: Document;
-        compact?: CompactPreviewNavigation;
         desktopToolbar?: HTMLDivElement;
         render: RenderState;
         /** The part shown in the post preview; null = the first part. */
@@ -660,20 +646,25 @@ class SourceJavascript extends PureComponent<{ source: string; line?: number }> 
 }
 
 /** Splits a part at the last block boundary where its first piece passes `fits`. */
-function splitPart(document: Document, partId: string, fits: (html: string) => boolean) {
+function splitPart(
+    document: Document,
+    partId: string,
+    fits: (html: string) => boolean,
+    t: (key: string) => string
+) {
     const found = document.splittableContent(partId);
     if ('reason' in found) return found.reason;
     const contents = (found.module.data as { contents?: string }).contents ?? '';
     if (contents.includes(SPLIT_MARKER)) {
         const marked = splitHtmlAtMarker(contents);
-        if (!marked) return 'Place the chapter break between content on both sides.';
-        if (!fits(marked.first)) return 'The content before the chapter break is still too long.';
+        if (!marked) return t('preview.split.markerPosition');
+        if (!fits(marked.first)) return t('preview.split.contentTooLong');
         document.splitPart(partId, marked.first, marked.second);
         return null;
     }
     const result = splitHtml(contents, fits);
     if (!result) {
-        return 'There’s no place to split it: its first paragraph or block is already too long.';
+        return t('preview.split.noSuitablePlace');
     }
     document.splitPart(partId, result.first, result.second);
     return null;

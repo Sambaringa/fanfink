@@ -3,11 +3,13 @@ import { Position, Handle } from 'reactflow';
 import { AnimationController, Spring } from '../../../uikit/frame-animation';
 import { useSiteTarget } from '../../../targets/context';
 import { MOD_BASE_WIDTH, MOD_INPUT_HEIGHT } from './consts';
+import { useI18n } from '../../../i18n';
 const HEIGHT_PROP = '--height' as any;
 
 export function OutputNode({ data }: { data: any }) {
     const node = useRef<HTMLDivElement>(null);
     const { plugin: siteTargetPlugin } = useSiteTarget();
+    const { t } = useI18n();
 
     const [isPointerDown, setPointerDown] = useState(false);
     const bounceSpring = useMemo(() => new Spring({ stiffness: 158, damping: 18 }), []);
@@ -64,9 +66,14 @@ export function OutputNode({ data }: { data: any }) {
         setPointerDown(false);
     };
 
+    const partLabel = siteTargetPlugin?.partLabel ?? 'Part';
+    const displayPartLabel = siteTargetPlugin?.partLabelKey
+        ? t(siteTargetPlugin.partLabelKey)
+        : partLabel;
+
     const partName =
         data.partCount > 1
-            ? `${siteTargetPlugin?.partLabel ?? 'Part'} ${data.partIndex + 1}` +
+            ? `${displayPartLabel} ${data.partIndex + 1}` +
               (data.partTitle ? `: ${data.partTitle}` : '')
             : null;
 
@@ -74,7 +81,11 @@ export function OutputNode({ data }: { data: any }) {
         <div
             ref={node}
             className={'i-output-node' + (isPointerDown ? ' is-patting' : '')}
-            aria-label={partName ? `Output for ${partName}` : 'Output'}
+            aria-label={
+                partName
+                    ? t('moduleGraph.output.forPart', { partName })
+                    : t('moduleGraph.output.ariaLabel')
+            }
             onPointerDown={onDown}
             onPointerMove={onMove}
             onPointerUp={onUp}

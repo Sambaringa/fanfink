@@ -245,7 +245,7 @@ const autoStatus = (page) => panel(page).getByRole('status', { name: 'Automatic 
 const cloudHas = (google, fragment) =>
     [...google.records.values()].some(({ source }) => source.includes(fragment));
 const localFile = (page) =>
-    page.getByRole('group', { name: 'Local works' }).locator('.i-file .i-button');
+    page.getByRole('group', { name: 'Local Documents' }).locator('.i-file .i-button');
 
 test('no Drive script/API runs just from opening the editor', async ({ browser }) => {
     const context = await browser.newContext({ serviceWorkers: 'block' });
@@ -256,12 +256,10 @@ test('no Drive script/API runs just from opening the editor', async ({ browser }
     await expect(editor(page)).toBeVisible();
     expect(google.calls).toEqual([]);
     if (anyClient) {
-        const workLibrary = page.locator('.i-sidebar-section').filter({
-            has: page
-                .locator('summary.i-sidebar-summary')
-                .getByText('Work Library', { exact: true }),
-        });
-        await expect(workLibrary.getByRole('group', { name: 'Google Drive sync' })).toBeVisible();
+        const driveSettings = page.locator('.application-sidebar details.i-settings');
+        await expect(
+            driveSettings.getByRole('group', { name: 'Google Drive sync' })
+        ).toBeVisible();
     } else {
         await expect(panel(page)).toHaveCount(0);
     }

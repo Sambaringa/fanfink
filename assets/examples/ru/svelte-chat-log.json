@@ -1,0 +1,6 @@
+{
+  "example.svelteChatLog.title": "Журнал сообщений Svelte",
+  "example.svelteChatLog.content.message1": "Яйцо!",
+  "example.svelteChatLog.content.continuation": "Жук!",
+  "example.svelteChatLog.content.message2": "Яйцежук!"
+}

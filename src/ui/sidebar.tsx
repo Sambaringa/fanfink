@@ -1,13 +1,5 @@
 import './sidebar.css';
-import {
-    MouseEvent,
-    ReactNode,
-    useContext,
-    useEffect,
-    useLayoutEffect,
-    useRef,
-    useState,
-} from 'react';
+import { MouseEvent, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { DocumentInfo, nextDocumentId, serialize } from '../storage';
 import { Document } from '../document';
 import { StorageContext } from '../storage-context';
@@ -20,10 +12,11 @@ import { Button } from '../uikit/button';
 import { DirPopover } from '../uikit/dir-popover';
 import { TextField } from '../uikit/text-field';
 import { LibraryBackupControls } from './components/library-backup';
-import { openHelp } from './help-content';
 import { OfflineDownload } from './components/offline-download';
 import { DriveSyncControls } from './components/drive-sync';
+import { openHelp } from './help-content';
 import { downloadFile, safeFileName } from '../util/download';
+import { useI18n } from '../i18n';
 
 export function ApplicationSidebar({
     currentFile,
@@ -32,148 +25,118 @@ export function ApplicationSidebar({
     isMemoryStorage,
     liveWorks,
     onImported,
-    fileActions,
 }: {
     currentFile: string | null;
     onOpen: (id: string) => void;
-    onLoad: (doc: Document) => void;
+    onLoad: (doc: Document, id: string) => void;
     isMemoryStorage?: boolean;
     liveWorks: () => Map<string, Document>;
     onImported: (ids: string[]) => void;
-    fileActions: ReactNode;
 }) {
+    const { t } = useI18n();
+
     return (
         <div className="application-sidebar">
-            <div className="i-header">
+            <div className="i-header" role="group" aria-label={t('sidebar.header')}>
                 <div className="i-title-line">
                     <h1 className="i-title">fanf.ink</h1>
+                    <div className="i-version">{t('sidebar.revision')} {gitCommitHash}</div>
                     <a
                         className="i-source"
                         href={sourceLink}
                         target="_blank"
                         rel="nofollow noreferrer"
                     >
-                        source
+                        {t('sidebar.source')}
                     </a>
                 </div>
                 <p className="i-subtitle">
-                    <span className="i-tagline">
-                        <PostName /> <span className="i-end">preprocessor</span>
-                    </span>
-                    <span className="i-version" title={'fanf.ink revision ' + gitCommitHash}>
-                        rev. {gitCommitHash}
-                    </span>
+                    <PostName /> <span className="i-end">{t('sidebar.preprocessor')}</span>
                 </p>
             </div>
-            <SidebarSection title="Work Library" icon="library" initiallyOpen>
+            <div className="i-section i-files">
                 <Files
                     currentFile={currentFile}
                     onOpen={onOpen}
                     isMemoryStorage={isMemoryStorage}
                 />
-                {!isMemoryStorage && <DriveSyncControls onImported={onImported} />}
-            </SidebarSection>
-            <SidebarSection title="Example Templates" icon="templates" className="i-examples">
-                <ExamplesMenu onLoad={onLoad} />
-            </SidebarSection>
-            <SidebarSection title="Import & Export" icon="transfer">
-                <div className="i-sidebar-file-actions">
-                    {fileActions}
-                    <CreateShareUrl />
-                </div>
-                <LibraryBackupControls liveWorks={liveWorks} onImported={onImported} />
-            </SidebarSection>
-            <SidebarSection title="Info" icon="info">
-                <ul className="i-items" aria-label="Editor information">
-                    <OfflineDownload />
-                    <li>
-                        <Button run={() => openHelp()}>help &amp; guides</Button>
-                    </li>
-                </ul>
-                <nav className="i-sidebar-legal" aria-label="Legal">
-                    <a
-                        href="/terms/"
-                        rel="noopener noreferrer"
-                        target="_blank"
-                        aria-describedby="sidebar-legal-hint"
+            </div>
+                <details className="i-section i-settings" open>
+                <summary className="i-settings-toggle">
+                    <svg
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.7"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
                     >
-                        Terms of Service
-                    </a>
+                        <path
+                            d="M10.25 3h3.5l.55 2.45a7.1 7.1 0 0 1 1.46.85l2.4-.76 1.75 3.03-1.86 1.7a7.5 7.5 0 0 1 0 1.68l1.86 1.7-1.75 3.03-2.4-.76a7.1 7.1 0 0 1-1.46.85L13.75 19h-3.5L9.7 16.77a7.1 7.1 0 0 1-1.46-.85l-2.4.76-1.75-3.03 1.86-1.7a7.5 7.5 0 0 1 0-1.68L4.09 8.57l1.75-3.03 2.4.76a7.1 7.1 0 0 1 1.46-.85L10.25 3Z"
+                            transform="translate(0 1)"
+                        />
+                        <circle cx="12" cy="12" r="2.6" />
+                    </svg>
+                    <span>{t('sidebar.settings')}</span>
+                </summary>
+
+                <SettingsTools />
+
+                {!isMemoryStorage && <DriveSyncControls onImported={onImported} />}
+
+                <LibraryBackupControls
+                    liveWorks={liveWorks}
+                    onImported={onImported}
+                />
+
+                <nav className="i-settings-legal" aria-label="Legal">
                     <a
                         href="/privacy/"
                         rel="noopener noreferrer"
                         target="_blank"
-                        aria-describedby="sidebar-legal-hint"
+                        aria-describedby="settings-legal-hint"
                     >
                         Privacy Policy
                     </a>
-                    <p id="sidebar-legal-hint">Opens in a new tab.</p>
+                    <a
+                        href="/terms/"
+                        rel="noopener noreferrer"
+                        target="_blank"
+                        aria-describedby="settings-legal-hint"
+                    >
+                        Terms of Service
+                    </a>
+                    <p id="settings-legal-hint">Opens in a new tab.</p>
                 </nav>
-            </SidebarSection>
+            </details>
+
+            <div className="i-section i-examples">
+                <ExamplesMenu onLoad={onLoad} />
+            </div>
         </div>
     );
 }
 
-const SIDEBAR_ICONS = {
-    library: 'M3 4h5v16H3zM8 4h5v16H8zM14 5l4-1 4 15-4 1z',
-    templates: 'M8 3h9l3 3v12H8zM17 3v4h3M4 7v15h12M11 11h6m-6 3h6',
-    transfer: 'M4 7h15m-4-4 4 4-4 4m5 6H5m4-4-4 4 4 4',
-    info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5m0-8h.01',
-};
-
-function SidebarSection({
-    title,
-    icon,
-    initiallyOpen = false,
-    className = '',
-    children,
-}: {
-    title: string;
-    icon: keyof typeof SIDEBAR_ICONS;
-    initiallyOpen?: boolean;
-    className?: string;
-    children: ReactNode;
-}) {
-    return (
-        <details open={initiallyOpen} className={`i-sidebar-section ${className}`}>
-            <summary className="i-sidebar-summary">
-                <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.7"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                    focusable="false"
-                >
-                    <path d={SIDEBAR_ICONS[icon]} />
-                </svg>
-                <span>{title}</span>
-            </summary>
-            {children}
-        </details>
-    );
-}
-
 const NAMES_FOR_POSTS = [
-    'ao3 fanfic',
-    'ao3 fanfiction',
-    'ao3 fic',
-    'archive o3 fanfic',
-    'archive of our own fan fiction',
-    'archive of our own fic',
+    'sidebar.postname.1',
+    'sidebar.postname.2',
+    'sidebar.postname.3',
+    'sidebar.postname.4',
+    'sidebar.postname.5',
+    'sidebar.postname.6',
 ];
 
 function PostName() {
+    const { t } = useI18n();
     const [nameIndex, setNameIndex] = useState(Math.floor(Math.random() * NAMES_FOR_POSTS.length));
     const node = useRef<HTMLSpanElement>(null);
     const [width, setWidth] = useState(0);
 
     useEffect(() => {
-        // get initial width
         if (node.current) setWidth(node.current.offsetWidth);
     }, []);
 
@@ -199,7 +162,7 @@ function PostName() {
 
     return (
         <span className="i-post" onClick={cycle} ref={node}>
-            {NAMES_FOR_POSTS[nameIndex]}
+            {t(NAMES_FOR_POSTS[nameIndex])}
         </span>
     );
 }
@@ -217,6 +180,7 @@ function Files({
     const [fileIds, setFileIds] = useState<string[]>([]);
     const [version, setVersion] = useState(0);
     const [cache, setCache] = useState(new Map<string, [number, DocumentInfo]>());
+    const { t } = useI18n();
 
     const [isEditing, setEditing] = useState(false);
 
@@ -270,18 +234,20 @@ function Files({
     }, [loadFiles]);
 
     return (
-        <div className="application-files" role="group" aria-labelledby="local-works-title">
-            <div className="i-header" role="group" aria-label="Header">
+        <div className="application-files" role="group" aria-label={t('sidebar.documents')}>
+            <div className="i-header" role="group" aria-label={t('sidebar.header')}>
                 <div className="i-title-line">
-                    <h2 className="i-title" id="local-works-title">
-                        {!isMemoryStorage ? 'Local works' : 'Works in memory'}
+                    <h2 className="i-title">
+                        {!isMemoryStorage
+                            ? t('sidebar.documents.local')
+                            : t('sidebar.documents.memory')}
                     </h2>
                     <Button run={() => setEditing(!isEditing)} primary={isEditing}>
-                        {isEditing ? 'done' : 'edit'}
+                        {isEditing ? t('sidebar.done') : t('sidebar.edit')}
                     </Button>
                 </div>
                 {!isMemoryStorage ? (
-                    <p className="i-description">Works saved in this browser.</p>
+                    <p className="i-description">{t('sidebar.documents.description')}</p>
                 ) : null}
             </div>
             <ul className="i-file-list">
@@ -304,7 +270,9 @@ function Files({
                     );
                 })}
             </ul>
-            {!fileIds.length ? <div className="i-empty">No works yet.</div> : null}
+            {!fileIds.length ? (
+                <div className="i-empty">{t('sidebar.documents.empty')}</div>
+            ) : null}
         </div>
     );
 }
@@ -326,6 +294,7 @@ function FileItem({
     requestLoad: (id: string) => void;
     isEditing: boolean;
 }) {
+    const { t } = useI18n();
     const storage = useContext(StorageContext);
 
     const optHeld = useOptHeld();
@@ -360,6 +329,8 @@ function FileItem({
     };
 
     const download = () => {
+        setActionsOpen(false);
+
         storage.getDocument(id).then((document) => {
             if (!document) return;
             downloadFile(serialize(document, 'toml'), safeFileName(document.title, 'toml'));
@@ -410,7 +381,7 @@ function FileItem({
                         className={'i-actions-button' + (actionsOpen ? ' is-open' : '')}
                         ref={actionsButton}
                         onClick={onActionsClick}
-                        aria-label="file options"
+                        aria-label={t('sidebar.file.options')}
                     >
                         <svg
                             aria-hidden="true"
@@ -438,20 +409,20 @@ function FileItem({
             >
                 <ul className="i-actions">
                     <li>
-                        <button onClick={download}>save</button>
+                        <button onClick={download}>{t('sidebar.file.save')}</button>
                     </li>
                     <li>
-                        <button onClick={duplicate}>duplicate</button>
+                        <button onClick={duplicate}>{t('sidebar.file.duplicate')}</button>
                     </li>
                     <li>
-                        <button onClick={beginDelete}>delete</button>
+                        <button onClick={beginDelete}>{t('sidebar.file.delete')}</button>
                     </li>
                 </ul>
             </DirPopover>
 
             {isEditing ? (
                 <Button danger className="i-delete" run={beginDelete} loading={isDeleting}>
-                    delete
+                    {t('sidebar.file.delete')}
                 </Button>
             ) : null}
 
@@ -464,12 +435,12 @@ function FileItem({
                     />
                     <div className="i-label">
                         <div className="i-back-layer" aria-hidden={true}>
-                            deleting
+                            {t('sidebar.file.deleting')}
                         </div>
-                        <div className="i-front-layer">deleting</div>
+                        <div className="i-front-layer">{t('sidebar.file.deleting')}</div>
                     </div>
                     <button className="i-cancel" onClick={() => setDeleting(false)}>
-                        <div className="i-label">cancel</div>
+                        <div className="i-label">{t('sidebar.file.cancel')}</div>
                     </button>
                 </div>
             ) : null}
@@ -488,6 +459,7 @@ function FileDetails({
     version: number;
     requestLoad: (id: string) => void;
 }) {
+    const { locale, t } = useI18n();
     const cached = cache.get(id);
     const detailsNode = useRef<HTMLDivElement>(null);
     const [visible, setVisible] = useState(false);
@@ -522,43 +494,69 @@ function FileDetails({
 
     return (
         <div className="i-details" ref={detailsNode}>
-            <div className="i-title">{info.title || 'Untitled'}</div>
-            <div className="i-date">{formatRelativeDate(new Date(info.dateModified))}</div>
+            <div className="i-title">{info.title || t('sidebar.file.untitled')}</div>
+            <div className="i-date">
+                {formatRelativeDate(new Date(info.dateModified), locale, t('sidebar.date.future'))}
+            </div>
         </div>
     );
 }
 
-function formatRelativeDate(date: Date): string {
+function formatRelativeDate(date: Date, locale: string, futureText: string): string {
     const today = new Date();
     const deltaMs = +today - +date;
     const deltaHours = deltaMs / 3600000;
 
-    if (deltaHours < 0) return 'in the future';
+    if (deltaHours < 0) return futureText;
+
+    const formatter = new Intl.RelativeTimeFormat(locale, {
+        numeric: 'auto',
+    });
+
     if (deltaHours < 24) {
-        if (today.getDate() === date.getDate()) return 'today';
-        return 'yesterday';
+        if (today.getDate() === date.getDate()) {
+            return formatter.format(0, 'day');
+        }
+        return formatter.format(-1, 'day');
     }
 
     const deltaDays = deltaHours / 24;
+
     if (deltaDays < 7) {
-        const v = Math.floor(deltaDays);
-        return `${v} day${v === 1 ? '' : 's'} ago`;
+        return formatter.format(-Math.floor(deltaDays), 'day');
     }
 
     const deltaWeeks = deltaDays / 7;
+
     if (deltaWeeks < 5) {
-        const v = Math.floor(deltaWeeks);
-        return `${v} week${v === 1 ? '' : 's'} ago`;
+        return formatter.format(-Math.floor(deltaWeeks), 'week');
     }
 
     const todayMonthIndex = today.getFullYear() * 12 + today.getMonth();
     const dateMonthIndex = date.getFullYear() * 12 + date.getMonth();
     const deltaMonths = todayMonthIndex - dateMonthIndex;
 
-    return `${deltaMonths} month${deltaMonths === 1 ? '' : 's'} ago`;
+    return formatter.format(-deltaMonths, 'month');
+}
+
+function SettingsTools() {
+    const { t } = useI18n();
+
+    return (
+        <ul className="i-items" aria-label={t('sidebar.editorTools')}>
+            <li>
+                <Button run={() => openHelp()}>{t('sidebar.help.guides')}</Button>
+            </li>
+            <li>
+                <CreateShareUrl />
+            </li>
+            <OfflineDownload />
+        </ul>
+    );
 }
 
 function CreateShareUrl() {
+    const { t } = useI18n();
     const button = useRef<Button>(null);
     const [open, setOpen] = useState(false);
     const [url, setUrl] = useState('');
@@ -572,10 +570,10 @@ function CreateShareUrl() {
     return (
         <div className="i-create-share-url">
             <Button run={() => setOpen(true)} ref={button}>
-                create shareable URL
+                {t('sidebar.share.create')}
             </Button>
             <DirPopover
-                label="Create shareable URL"
+                label={t('sidebar.share.title')}
                 open={open}
                 onClose={() => {
                     setOpen(false);
@@ -585,21 +583,18 @@ function CreateShareUrl() {
                 anchorBias="left"
             >
                 <div className="i-dialog-contents">
-                    <h1>Create Shareable URL</h1>
-                    <p>
-                        Save your document and upload it somewhere that allows cross-origin access
-                        and paste it below!
-                    </p>
+                    <h1>{t('sidebar.share.title')}</h1>
+                    <p>{t('sidebar.share.instructions')}</p>
                     <TextField
-                        aria-label="Uploaded work URL"
                         value={url}
                         onChange={setUrl}
-                        placeholder="e.g. https://gist.githubusercontent.com/..."
+                        aria-label={t('sidebar.share.uploadedUrl')}
+                        placeholder={t('sidebar.share.placeholder')}
                     />
-                    <p>Result:</p>
+                    <p>{t('sidebar.share.result')}</p>
                     <TextField
-                        aria-label="Shareable URL"
                         value={shareUrl.toString()}
+                        aria-label={t('sidebar.share.shareableUrl')}
                         onChange={() => {}}
                         readOnly
                         onFocus={(e) => {
@@ -614,6 +609,7 @@ function CreateShareUrl() {
                     />
                 </div>
             </DirPopover>
+            <p>{t('sidebar.share.description')}</p>
         </div>
     );
 }

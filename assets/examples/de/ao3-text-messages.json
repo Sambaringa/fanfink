@@ -1,0 +1,65 @@
+
+{
+  "example.textMessages.title": "AO3 · Textnachrichten",
+  "example.textMessages.group.title": "Textnachrichten · wiederverwendbarer Renderer",
+
+  "example.textMessages.module.write.title": "Hier schreiben · NAME: Nachricht",
+  "example.textMessages.module.workskin.title": "Workskin · Farben und Abstände",
+  "example.textMessages.module.compose.title": "Zusammenstellen · Komponente hier wiederverwenden",
+  "example.textMessages.module.chatLog.title": "ChatLog · Layout",
+  "example.textMessages.module.ficText.title": "FicText · gemeinsame Hervorhebungen und Absätze",
+  "example.textMessages.module.writing.title": "Schreibhilfen · gemeinsamer Parser",
+  "example.textMessages.module.settings.title": "Details · Textnachrichten",
+
+  "example.textMessages.help.summary": "Bearbeite die Details oben und schreibe anschließend hier deinen Text. Leere optionale Felder aus, um sie wegzulassen.",
+  "example.textMessages.help.example.message": "Eine Person pro Zeile. Die Uhrzeit ist optional.",
+  "example.textMessages.help.example.continuation": "Eine Zeile ohne Sprecher setzt die vorherige Nachricht fort.",
+  "example.textMessages.help.example.event": "Ein Ereignis in einer eigenen Zeile.",
+  "example.textMessages.help.example.quoteReaction": "Füge ein Zitat oder eine Reaktion unterhalb der jeweiligen Nachricht ein.",
+  "example.textMessages.help.example.formatting": "Formatierung innerhalb einer Zeile; HTML wird als Text behandelt.",
+  "example.textMessages.help.example.headers": "Kopfzeilen überschreiben die Details. Verwende sie am Anfang jedes folgenden Elements.",
+
+  "example.textMessages.content.nameA": "Person A",
+  "example.textMessages.content.nameB": "Person B",
+  "example.textMessages.content.message1": "Hallo! Bist du schon unterwegs?",
+  "example.textMessages.content.message2": "Ja, ich bin in etwa zehn Minuten da.",
+  "example.textMessages.content.message3": "Super, ich warte in der Nähe des Eingangs auf dich.",
+  "example.textMessages.content.continuation": "Du wirst mich leicht erkennen – ich habe einen blauen Regenschirm dabei.",
+  "example.textMessages.content.message4": "Perfekt. Bis gleich!",
+
+  "example.textMessages.component.defaultTitle": "Nachrichten",
+  "example.textMessages.component.defaultGroupTitle": "# general",
+  "example.textMessages.component.reactions": "Reaktionen:",
+  "example.textMessages.component.readFootnote": "Fußnote lesen",
+
+  "example.textMessages.settings.title.label": "Unterhaltung",
+  "example.textMessages.settings.title.default": "Nachrichten",
+  "example.textMessages.settings.self.label": "Dein Sprecher",
+  "example.textMessages.settings.self.default": "Person B",
+  "example.textMessages.settings.self.hint": "Nachrichten dieser Person erscheinen rechts.",
+  "example.textMessages.settings.date.default": "Montag · 09:41",
+  "example.textMessages.settings.status.default": "Zugestellt · 09:44",
+  "example.textMessages.settings.participants.hint": "Leer lassen, um die Sprecher aus deinem Text zu verwenden.",
+  "example.textMessages.settings.extras": "Zusatzangaben",
+  "example.textMessages.settings.appearance": "Darstellung",
+  "example.textMessages.settings.size.label": "Schriftgröße",
+  "example.textMessages.settings.width.label": "Breite",
+  "example.textMessages.settings.font.label": "Schriftart",
+
+  "example.textMessages.group.details": "Details",
+  "example.textMessages.group.yourText": "Dein Text",
+
+  "example.textMessages.settings.date.label": "Datum",
+  "example.textMessages.settings.status.label": "Status",
+  "example.textMessages.settings.participants.label": "Teilnehmer",
+
+  "example.textMessages.settings.option.original": "Originalgröße",
+  "example.textMessages.settings.option.larger": "Größer",
+  "example.textMessages.settings.option.largest": "Am größten",
+  "example.textMessages.settings.option.narrow": "Schmal",
+  "example.textMessages.settings.option.wide": "Breit",
+  "example.textMessages.settings.option.serif": "Serifenschrift",
+  "example.textMessages.settings.option.sansSerif": "Serifenlose Schrift",
+  "example.textMessages.settings.option.monospace": "Monospace",
+    "example.textMessages.group.description": "Gestaltet einen Nachrichtenaustausch zwischen zwei Personen mit abwechselnden Nachrichten, Zeitstempeln und Zustellstatus."
+}

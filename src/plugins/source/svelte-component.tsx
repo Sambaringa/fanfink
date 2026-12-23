@@ -10,6 +10,7 @@ import { CodeEditor } from '../../ui/components/code-editor';
 import { TextField } from '../../uikit/text-field';
 import { EditorView } from '@codemirror/view';
 import { html } from '@codemirror/lang-html';
+import { useI18n } from '../../i18n';
 
 export class SvelteComponentData extends PlainTextData {
     typeId = 'svelte-component';
@@ -30,11 +31,15 @@ export type SvelteComponentPluginData = {
     contents: string;
 };
 
-class SvelteComponentEditor extends PureComponent<ModulePluginProps<SvelteComponentPluginData>> {
+class SvelteComponentEditor extends PureComponent<
+    ModulePluginProps<SvelteComponentPluginData> & {
+        t: ReturnType<typeof useI18n>['t'];
+    }
+> {
     extensions = [html(), EditorView.lineWrapping];
 
     render() {
-        const { data, onChange } = this.props;
+        const { data, onChange, t } = this.props;
         return (
             <div className="plugin-svelte-component-editor">
                 <label
@@ -46,7 +51,7 @@ class SvelteComponentEditor extends PureComponent<ModulePluginProps<SvelteCompon
                         marginBottom: '0.5em',
                     }}
                 >
-                    Name:{' '}
+                    {t('svelteComponent.name')}:{' '}
                     <TextField
                         narrow
                         value={data.name}
@@ -63,11 +68,18 @@ class SvelteComponentEditor extends PureComponent<ModulePluginProps<SvelteCompon
     }
 }
 
+function SvelteComponentEditorWithI18n(
+    props: ModulePluginProps<SvelteComponentPluginData>
+) {
+    const { t } = useI18n();
+    return <SvelteComponentEditor {...props} t={t} />;
+}
+
 export default {
     id: 'source.svelte-component',
     acceptsInputs: false,
     acceptsNamedInputs: false,
-    component: SvelteComponentEditor as unknown, // typescript cant figure it out
+    component: SvelteComponentEditorWithI18n as unknown, // typescript cant figure it out
     initialData(): SvelteComponentPluginData {
         return { name: 'Component', contents: '' };
     },

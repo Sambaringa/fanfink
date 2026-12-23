@@ -1,7 +1,9 @@
 import { useEffect } from 'react';
 import { Position, Handle, useUpdateNodeInternals } from 'reactflow';
 import { AnyModule, Data, Document, moduleDescription } from '../../../document';
+import { moduleTitle, moduleInstanceDescription } from '../../../plugins';
 import { useSiteTarget } from '../../../targets/context';
+import { useI18n } from '../../../i18n';
 import {
     MOD_BASE_WIDTH,
     MOD_HEADER_HEIGHT,
@@ -15,13 +17,18 @@ export function ModuleNode({ data }: { data: ModuleNode.NodeData }) {
     const { document, index, module, selected, namedInputs, currentOutput, currentError } = data;
     const partLabel = useSiteTarget().plugin?.partLabel ?? 'Part';
     const updateNodeInternals = useUpdateNodeInternals();
+    const { t } = useI18n();
 
     useEffect(() => {
         // need to inform reactflow that inputs have changed
         updateNodeInternals(module.id);
     }, [namedInputs]);
 
-    const modDesc = module.title || moduleDescription(document, module, partLabel);
+    const modDesc =
+        module.title ||
+        moduleInstanceDescription(module.plugin.id, module.data, t) ||
+        moduleTitle(module.plugin.id, t) ||
+        moduleDescription(document, module, partLabel, t);
 
     return (
         <div

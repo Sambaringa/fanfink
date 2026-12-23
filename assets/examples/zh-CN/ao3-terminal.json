@@ -1,0 +1,48 @@
+{
+  "example.terminalLog.title": "AO3 · 终端日志",
+  "example.terminalLog.group.title": "终端日志 · 可复用渲染器",
+
+  "example.terminalLog.group.details": "详细信息",
+  "example.terminalLog.group.yourText": "你的文本",
+
+  "example.terminalLog.module.write.title": "在此写作 · $ command · [time] INFO / WARN / ERROR",
+  "example.terminalLog.module.workskin.title": "Workskin · 颜色与间距",
+  "example.terminalLog.module.compose.title": "编写 · 在此复用组件",
+  "example.terminalLog.module.terminal.title": "Terminal · 排版",
+  "example.terminalLog.module.ficText.title": "FicText · 共享强调样式与段落",
+  "example.terminalLog.module.writing.title": "写作辅助工具 · 共享解析器",
+  "example.terminalLog.module.settings.title": "详细信息 · 终端日志",
+
+  "example.terminalLog.help.summary": "先编辑上方的详细信息，再在此写作。清空可选字段即可将其省略。",
+  "example.terminalLog.help.example.command": "命令提示符，仅用于显示；不会执行任何命令。",
+  "example.terminalLog.help.example.warning": "WARN 和 ERROR 会突出显示警告与错误行。",
+  "example.terminalLog.help.example.lines": "保留换行和空行。格式标记将按原样显示。",
+  "example.terminalLog.help.example.headers": "标题设置会覆盖详细信息中的设置。后续每个条目都可以在开头使用标题。",
+
+  "example.terminalLog.content.filename": "notes.txt",
+  "example.terminalLog.content.intro": "系统检查已完成。所有服务均正常运行。",
+  "example.terminalLog.content.logfile": "system.log",
+  "example.terminalLog.content.line1": "后台服务已成功启动。",
+  "example.terminalLog.content.line2": "正在检查可用存储空间和内存。",
+  "example.terminalLog.content.warning": "连接不稳定。正在重试……",
+
+  "example.terminalLog.component.defaultTitle": "终端 / 会话 001",
+  "example.terminalLog.component.readFootnote": "阅读脚注",
+
+  "example.terminalLog.settings.title.label": "窗口标题",
+  "example.terminalLog.settings.title.default": "终端 / 会话 001",
+  "example.terminalLog.settings.size.label": "文字大小",
+  "example.terminalLog.settings.width.label": "宽度",
+  "example.terminalLog.settings.font.label": "字体",
+  "example.terminalLog.settings.appearance": "外观",
+
+  "example.terminalLog.settings.option.original": "默认",
+  "example.terminalLog.settings.option.larger": "较大",
+  "example.terminalLog.settings.option.largest": "最大",
+  "example.terminalLog.settings.option.narrow": "窄",
+  "example.terminalLog.settings.option.wide": "宽",
+  "example.terminalLog.settings.option.serif": "衬线体",
+  "example.terminalLog.settings.option.sansSerif": "无衬线体",
+  "example.terminalLog.settings.option.monospace": "等宽字体",
+    "example.terminalLog.group.description": "将计算机日志和恢复的文件排版为带有命令提示符、时间戳和警告级别的形式。"
+}
