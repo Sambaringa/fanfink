@@ -67,7 +67,7 @@ export async function getExampleDocument(id: string, locale: Locale = 'en') {
     if (id.endsWith('.toml')) {
         const jsonFile = id.replace(/\.toml$/, '.json');
 
-        // Загружает JSON-словарь и сообщает, если сервер вернул не JSON.
+        // Loads the JSON dictionary and reports when the server returns a non-JSON response.
         const loadTranslations = async (path: string) => {
             const response = await fetch(path);
 
@@ -106,14 +106,14 @@ export async function getExampleDocument(id: string, locale: Locale = 'en') {
             }
         };
 
-        // Английский словарь.
+        // English dictionary.
         const enTranslations = await loadTranslations(
             `/assets/examples/en/${jsonFile}`
         );
 
         let translations = { ...enTranslations };
 
-        // Словарь выбранного языка.
+        // Dictionary for the selected language.
         if (locale !== 'en') {
             const localeTranslations = await loadTranslations(
                 `/assets/examples/${locale}/${jsonFile}`
@@ -125,7 +125,7 @@ export async function getExampleDocument(id: string, locale: Locale = 'en') {
             };
         }
 
-        // Подставляем переводы вместо {{t:ключ}}.
+        // Replaces {{t:key}} placeholders with translations.
         docData = docData.replace(
             /\{\{t:([^}]+)\}\}/g,
             (match, key: string) => translations[key] ?? match

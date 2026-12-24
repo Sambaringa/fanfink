@@ -91,7 +91,7 @@ export function Preview({
             parseFloat(styles.borderLeftWidth) +
             parseFloat(styles.borderRightWidth);
 
-        // Дополнительное место для стрелки нативного списка.
+        // Extra space for the native list arrow.
         select.style.width = `${measure.getBoundingClientRect().width + padding + fontSize * 2}px`;
     }, [outputSiteLabel]);
 

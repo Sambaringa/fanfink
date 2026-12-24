@@ -9,6 +9,7 @@ import {
 } from './api';
 import { WRITER_LOCK } from './clock';
 import { syncSettings, watchSettings } from './settings-sync';
+import type { Translate } from '../i18n/messages';
 
 const OWNER_KEY = 'fanfink.drive.workspace-owner.v1';
 const hintKey = (permissionId: string) =>
@@ -113,7 +114,8 @@ export function startAutosync(
     storage: IStorage,
     report: (message: string, error?: boolean) => void,
     expire: () => void,
-    onSynced: () => void
+    onSynced: () => void,
+    t: Translate
 ) {
     const { account, api } = session;
     let stopped = false;
@@ -168,49 +170,46 @@ export function startAutosync(
                 }
                 const allowWrites = hasWriter && allowed;
                 if (allowed) localStorage.setItem(batchKey(account), String(Date.now()));
-                report('Syncing saved works and settings…');
+                report(t('driveSync.syncing'));
                 const problems: string[] = [];
                 let settings;
                 try {
-                    settings = await syncSettings(api, account, active, allowWrites);
+                    settings = await syncSettings(api, account, active, allowWrites, t);
                     if (settings.retry && hasWriter) schedule();
                 } catch (error) {
                     if (error instanceof DriveSessionExpired || isDriveTransient(error))
                         throw error;
                     problems.push(
-                        error instanceof Error ? error.message : 'Settings could not sync.'
+                        error instanceof Error ? error.message : t('driveSync.settingsSyncFailed')
                     );
                 }
                 if (!active()) return;
                 let works;
                 try {
-                    works = await syncSavedWorks(api, account, storage, active, allowWrites);
+                    works = await syncSavedWorks(api, account, storage, active, allowWrites, t);
                     problems.push(...works.failed);
                     if (works.pending && hasWriter) schedule();
                 } catch (error) {
                     if (error instanceof DriveSessionExpired || isDriveTransient(error))
                         throw error;
                     problems.push(
-                        error instanceof Error ? error.message : 'Saved works could not sync.'
+                        error instanceof Error ? error.message : t('driveSync.savedWorksSyncFailed')
                     );
                 }
                 if (!active()) return;
                 batchAttempts = 0;
                 localStorage.removeItem(retryKey(account));
                 if (problems.length)
-                    report('Drive sync is incomplete. ' + [...new Set(problems)].join(' '), true);
+                    report(t('driveSync.syncIncomplete', { details: [...new Set(problems)].join(' ') }), true);
                 else {
                     const notes = [];
-                    if (!hasWriter)
-                        notes.push(
-                            'This browser can load Drive data, but cannot safely upload it.'
-                        );
-                    if (works?.open) notes.push('Close open works to apply newer Drive versions.');
+                    if (!hasWriter) notes.push(t('driveSync.cannotSafelyUpload'));
+                    if (works?.open) notes.push(t('driveSync.closeWorksForUpdates'));
                     if (works?.conflicts || settings?.conflicts)
-                        notes.push('Conflicting versions were kept separately.');
+                        notes.push(t('driveSync.conflictsPreserved'));
                     if (works?.pending || settings?.retry)
-                        notes.push('Local changes are waiting for the next batch.');
-                    report('Drive checked saved works and settings. ' + notes.join(' '));
+                        notes.push(t('driveSync.changesWaiting'));
+                    report(t('driveSync.syncChecked', { notes: notes.join(' ') }));
                 }
                 if (works?.count) onSynced();
             };
@@ -226,12 +225,9 @@ export function startAutosync(
                     retryKey(account),
                     String(Math.max(Date.now() + delay, requested || 0))
                 );
-                report(
-                    'Drive is temporarily unavailable. Local saves are safe; sync will retry.',
-                    true
-                );
+                report(t('driveSync.temporarilyUnavailable'), true);
                 schedule();
-            } else report('Could not sync Drive. Your local saves are unchanged.', true);
+            } else report(t('driveSync.syncFailedLocalSafe'), true);
         } finally {
             current = false;
             if (queued && !stopped) schedule(queued);
@@ -240,7 +236,7 @@ export function startAutosync(
     const changed = () => schedule();
     const reconnect = () => schedule();
     const disconnected = () => {
-        if (active()) report('Drive is offline. New changes are saved on this device.');
+        if (active()) report(t('driveSync.offline'));
     };
     const refocus = () => {
         if (!document.hidden) schedule();

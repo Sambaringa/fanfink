@@ -33,7 +33,7 @@ Utiliza este atributo para un bloque cuyo resultado sea un elemento de texto HTM
 
 Añade `data-edit` a las partes que el autor podrá modificar:
 
-```
+```html
 <p><strong data-edit="text">Alex</strong> <span data-edit="rich">¿Estás ahí?</span></p>
 ```
 
@@ -44,11 +44,11 @@ fanf.ink escribe los cambios directamente en el HTML del bloque.
 
 ## `data-edit-field`**: valores de la configuración**
 
-Utiliza esta opción si el bloque tiene un nodo Settings (consulta [Configuración de bloques](https://group-settings.md?utm_source=chatgpt.com)).
+Utiliza esta opción si el bloque tiene un nodo Settings (consulta [Configuración de bloques](group-settings.md)).
 
 Indica la clave del campo en el elemento que muestra el valor correspondiente:
 
-```
+```svelte
 <h3 data-edit-field="Title">{settings.Title}</h3>
 <span data-edit-field="Number" data-edit-prefix="N.º ">N.º {settings.Number}</span>
 ```
@@ -62,7 +62,7 @@ Indica el nombre de la entrada de texto en el elemento que la muestra. Utiliza e
 
 Cuando el autor hace clic en el elemento, fanf.ink abre el texto original de la entrada directamente en ese lugar:
 
-```
+```svelte
 <div data-edit-input="draft">{@html renderBody(draft)}</div>
 ```
 
@@ -93,7 +93,7 @@ Una línea puede constar de varias partes, como el nombre del participante y su 
 
 Después, utiliza `data-edit-format` para indicar a fanf.ink cómo volver a unir esas partes y reconstruir la línea:
 
-```
+```svelte
 <script>
     const FORMAT = '{speaker}:: {text}';
 </script>
@@ -121,7 +121,7 @@ Por ejemplo, la línea original es `mylo:: what the helly`. El autor cambia el m
 | `data-edit-format`      | En la línea.                                  | Regla para reconstruir la línea a partir de sus partes. `{name}` representa el valor de una parte. `{{` y `}}` representan llaves literales. Si no se especifica un formato, fanf.ink simplemente concatena los valores de las partes en orden.      |
 | `data-edit-part`        | En cada parte individual de la línea.         | Nombre de la parte. Este mismo nombre se utiliza en el formato. Si la línea no tiene partes independientes, se considera una sola parte llamada `text`.                                                                                              |
 | `data-edit-value`       | En cada parte individual de la línea.         | Valor de la parte en la entrada original, si es diferente del que muestra la plantilla. Por ejemplo, el texto original contiene `mylo`, pero la plantilla muestra `MYLO`. Si no se especifica este atributo, se utiliza el propio texto de la parte. |
-| `data-edit-options`     | En cada parte individual de la línea.         | Convierte la parte en un campo de selección. El autor elige un valor en una lista desplegable. Especifica un array JSON de valores u objetos del tipo `{ "value": …, "label": … }`. También puedes enumerar los valores separados por `\\|`.         |
+| `data-edit-options`     | En cada parte individual de la línea.         | Convierte la parte en un campo de selección. El autor elige un valor en una lista desplegable. Especifica un array JSON de valores u objetos del tipo `{ "value": …, "label": … }`. También puedes enumerar los valores separados por `\|`.         |
 | `data-edit-label`       | En cada parte individual de la línea.         | Nombre de la lista desplegable. Si no se especifica, fanf.ink utiliza el nombre de la parte con la primera letra en mayúscula.                                                                                                                       |
 | `data-edit-placeholder` | En cada parte individual de la línea.         | Texto que fanf.ink muestra cuando la parte está vacía.                                                                                                                                                                                               |
 | `data-edit-mode`        | En cada parte individual de la línea.         | El valor `rich` permite editar la parte como texto enriquecido (consulta más abajo). Sin este atributo, se utiliza texto sin formato.                                                                                                                |
@@ -143,10 +143,11 @@ fanf.ink modifica la línea indicada mediante `data-edit-line`. Por eso, debes c
 - **Entradas HTML** (texto enriquecido y nodos de texto en modo HTML): cada elemento de nivel superior se considera una línea independiente. Normalmente, hay un elemento `<p>` por cada párrafo.
 
   En tu plantilla puedes hacer lo siguiente:
-  ```
+  ```js
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const lines = Array.from(doc.body.children).map((el) => el.textContent);
   ```
+
   `doc.querySelectorAll('p')` devolverá las mismas líneas si la entrada contiene únicamente párrafos. Sin embargo, el resultado será incorrecto si hay una lista o un párrafo dentro de otro elemento.
 - **Otras entradas** (texto sin formato): cada línea delimitada por caracteres `\n` se considera una línea independiente. Puedes obtenerlas mediante `text.split('\n')`.
 
@@ -158,7 +159,7 @@ De forma predeterminada, una parte de una línea se considera texto sin formato.
 
 Tu plantilla puede mostrar el HTML de una línea junto con su formato. Para permitir este tipo de edición, añade `data-edit-mode="rich"` a la parte correspondiente:
 
-```
+```svelte
 <span data-edit-part="text" data-edit-mode="rich">{@html line.html}</span>
 ```
 
@@ -180,7 +181,7 @@ El HTML que muestra tu plantilla debe contener exclusivamente el HTML de esa lí
 
 Por ejemplo, para una línea con el formato `name:: text`, debes eliminar `name::` del principio del HTML del párrafo:
 
-```
+```js
 const html = paragraph.innerHTML.replace(/^.*?::/s, '').trim();
 ```
 

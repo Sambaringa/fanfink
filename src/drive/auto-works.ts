@@ -1,4 +1,3 @@
-import { IStorage } from '../storage';
 import { emptyRecovery } from '../storage/checkpoints';
 import { DriveAccount, DriveApi, DriveSessionExpired, isDriveTransient } from './api';
 import {
@@ -12,6 +11,8 @@ import {
     sha256,
     uploadWork,
 } from './sync';
+import type { IStorage } from '../storage';
+import type { Translate } from '../i18n/messages';
 
 const stateKey = (account: DriveAccount) =>
     'fanfink.drive.works.' + encodeURIComponent(account.permissionId);
@@ -32,9 +33,10 @@ export async function syncSavedWorks(
     account: DriveAccount,
     storage: IStorage,
     active: () => boolean,
-    allowWrites: boolean
+    allowWrites: boolean,
+    t: Translate
 ) {
-    const library = await refreshLibrary(api);
+    const library = await refreshLibrary(api, t);
     const all = currentVersions(library.versions);
     const byWork = new Map<string, DriveVersion[]>();
     for (const version of all) {
@@ -62,7 +64,7 @@ export async function syncSavedWorks(
             return;
         }
         operations++;
-        const snapshot = await readSnapshot(api, remote);
+        const snapshot = await readSnapshot(api, remote, t);
         if (!active()) return;
         try {
             await storage.importStoredWorks(
@@ -70,7 +72,7 @@ export async function syncSavedWorks(
                     {
                         ...snapshot,
                         id,
-                        title: (snapshot.title || 'Untitled') + ' (Drive conflict copy)',
+                        title: (snapshot.title || t('driveSync.untitled')) + t('driveSync.conflictCopySuffix'),
                         recovery: emptyRecovery(),
                     },
                 ],
@@ -88,7 +90,9 @@ export async function syncSavedWorks(
         } catch (error) {
             if (error instanceof DriveSessionExpired || isDriveTransient(error)) throw error;
             if (active())
-                failed.push(error instanceof Error ? error.message : 'A saved work did not sync.');
+                failed.push(
+                    error instanceof Error ? error.message : t('driveSync.savedWorksSyncFailed')
+                );
         }
     };
 
@@ -109,7 +113,7 @@ export async function syncSavedWorks(
                 }
                 operations++;
                 const [primary, ...branches] = heads;
-                const snapshot = await readSnapshot(api, primary);
+                const snapshot = await readSnapshot(api, primary, t);
                 if (!active() || (await storage.getStoredWork(id))) return;
                 await storage.importStoredWorks(
                     [{ ...snapshot, id, recovery: emptyRecovery() }],
@@ -154,7 +158,7 @@ export async function syncSavedWorks(
                     return;
                 }
                 operations++;
-                const snapshot = await readSnapshot(api, heads[0]);
+                const snapshot = await readSnapshot(api, heads[0], t);
                 if (!active()) return;
                 try {
                     await storage.replaceClosedWorkFromDrive({ ...snapshot, id }, prior.revision);
@@ -178,8 +182,8 @@ export async function syncSavedWorks(
                 if (!active()) return false;
                 const current = await storage.getStoredWork(id);
                 return active() && !!current && current.work.data === work.data;
-            });
-            if (outcome.includes('will retry')) return;
+            }, t);
+            if (outcome.retry) return;
             if (divergent.length) conflicts++;
             for (const remote of divergent) await retainCopy(remote);
             count++;

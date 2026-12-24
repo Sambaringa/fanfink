@@ -197,7 +197,7 @@ export default function (): string {
 - Si l'option **Module JavaScript** (*JavaScript module*) est sélectionnée dans **Format de sortie**, le script peut renvoyer des données plutôt que du texte. fanf.ink les transmettra aux autres nœuds sous la forme `export default <data>`. Un nœud Svelte ou un autre script pourra ensuite importer ces données.
 - fanf.ink supprime les annotations de type TypeScript, mais ne les vérifie pas. Le navigateur ne dispose d'aucun outil de vérification TypeScript.
 
-Les scripts s'exécutent dans un environnement isolé. Il s'agit d'un espace fermé : une iframe cachée avec sa propre origine et son propre contexte d'exécution. Le script ne peut accéder ni à fanf.ink, ni à la page, ni à votre bibliothèque. fanf.ink interrompt l'exécution du script au bout de 5 secondes.
+Les scripts s'exécutent dans un environnement isolé. Il s'agit d'un espace fermé : une iframe cachée avec sa propre origine et un worker qui s'exécute à l'intérieur. Le script ne peut accéder ni à fanf.ink, ni à la page, ni à votre bibliothèque. fanf.ink interrompt son exécution au bout de 5 secondes.
 
 Vous pouvez également utiliser TypeScript à deux autres endroits :
 

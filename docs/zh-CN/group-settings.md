@@ -13,7 +13,7 @@
 1. 在节点组中添加一个 **Settings** 节点。
 2. 将 Settings 节点作为命名输入传递给 Svelte 节点。使用名称 `settings`。
 3. 在 Svelte 代码中导入设置：
-   ```
+   ```js
    import settings from './settings';
    // settings.signature、settings.size 等
    ```
@@ -27,7 +27,7 @@
 
 你也可以手动指定 Settings 节点的数据。数据采用 JSON 格式：
 
-```
+```json
 {
     "fields": [
         { "key": "signed", "label": "添加署名", "type": "toggle", "default": true },
@@ -112,7 +112,7 @@
 
 `list` 类型的字段包含一组项目。作者可以添加、移动和删除这些项目。每个项目都有自己的 `fields`，这些字段可以是任何类型，包括另一个列表。
 
-```
+```json
 {
     "key": "people",
     "label": "参与者",
@@ -147,7 +147,7 @@
 
 打开 **Write the fields as code**，然后编写 TypeScript 或 JavaScript。默认导出必须是一个字段数组，或者一个返回该数组的函数：
 
-```
+```ts
 const moods = ['calm', 'tense', 'happy'];
 
 export default [
@@ -176,7 +176,7 @@ fanf.ink 会将代码与 `fields` 一起保存在 `fieldsCode` 中。表单只�
 
 其他节点会根据指定的类型处理结果。例如，CSS 结果可以用于设置章节的样式，而 HTML 则可以作为章节内容。
 
-```
+```ts
 import settings from './settings';
 
 type Person = { name: string; color: string };
@@ -195,7 +195,7 @@ export default function (): string {
 - 如果在 **Output as** 中选择 **JavaScript module**，脚本就可以返回数据，而不只是文本。fanf.ink 会将这些数据作为 `export default <data>` 传递给其他节点。Svelte 节点或其他脚本都可以导入这些数据。
 - fanf.ink 会移除 TypeScript 类型注解，但不会检查类型。浏览器中没有 TypeScript 类型检查工具。
 
-脚本会在隔离环境中执行。这是一个封闭的空间：一个拥有独立源代码和单独执行流程的隐藏 iframe。脚本无法访问 fanf.ink、页面或你的资料库。fanf.ink 会在 5 秒后停止脚本执行。
+脚本将在隔离环境中运行。这个环境是一个封闭的空间：一个拥有独立 origin、并在其中运行 worker 的隐藏 iframe。脚本无法访问 fanf.ink、页面或你的资料库。fanf.ink 会在 5 秒后终止脚本执行。
 
 TypeScript 还可以在另外两个地方使用：
 
@@ -220,7 +220,7 @@ fanf.ink 中的数据具有 MIME 类型。接收文本的输入也会获得相�
 
 你也可以直接在节点数据中添加 `help` 对象：
 
-```
+```json
 {
     "language": "text",
     "contents": "",

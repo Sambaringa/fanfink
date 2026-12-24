@@ -13,6 +13,7 @@ import { listProfiles, replaceProfiles, subscribeProfiles } from '../targets/pro
 import { DriveApi, DriveAccount, DriveFile, MAX_SNAPSHOT_BYTES } from './api';
 import { Clock, clockProperties, deviceId, dominates, nextClock, readClock } from './clock';
 import { sha256 } from './sync';
+import type { Translate } from '../i18n/messages';
 
 const KINDS = ['groups', 'profiles', 'styles'] as const;
 type Kind = typeof KINDS[number];
@@ -97,8 +98,8 @@ function put(settings: Settings, kind: Kind, rows: Row[]) {
     else settings.styles = rows as Settings['styles'];
 }
 
-function conflictCopy(row: Row, id: string): Row {
-    const suffix = ' (Drive conflict copy)';
+function conflictCopy(row: Row, id: string, t: Translate): Row {
+    const suffix = t('driveSync.conflictCopySuffix');
     if ('file' in row)
         return { ...row, id, file: { ...row.file, title: row.file.title.slice(0, 100) + suffix } };
     if ('style' in row)
@@ -110,7 +111,7 @@ function conflictCopy(row: Row, id: string): Row {
     return { ...row, id, title: row.title.slice(0, 100) + suffix };
 }
 
-async function merge(local: Settings, remote: Settings, base: Base) {
+async function merge(local: Settings, remote: Settings, base: Base, t: Translate) {
     const merged = empty();
     const [lHashes, rHashes] = await Promise.all([fingerprints(local), fingerprints(remote)]);
     const conflicts = new Set<string>();
@@ -140,7 +141,7 @@ async function merge(local: Settings, remote: Settings, base: Base) {
                     'drive-conflict-' +
                     (await sha256(JSON.stringify([kind, id, otherHash]))).slice(0, 32);
                 rows.set(id, main);
-                copies.set(copyId, conflictCopy(other, copyId));
+                copies.set(copyId, conflictCopy(other, copyId, t));
                 conflicts.add(key);
             }
         }
@@ -150,11 +151,11 @@ async function merge(local: Settings, remote: Settings, base: Base) {
     return { merged, conflicts };
 }
 
-function validated(input: unknown): Settings {
-    if (!input || typeof input !== 'object') throw new Error('Invalid Drive settings.');
+function validated(input: unknown, t: Translate): Settings {
+    if (!input || typeof input !== 'object') throw new Error(t('driveSync.invalidSettings'));
     const value = input as Partial<Settings>;
     if (!KINDS.every((kind) => Array.isArray(value[kind]) && value[kind]!.length <= 1000))
-        throw new Error('Invalid or too many Drive settings.');
+        throw new Error(t('driveSync.invalidOrTooManySettings'));
     // Reuse the same style, group and site validators as file backups; never parse works.
     const result = parseBackup(
         JSON.stringify({
@@ -175,7 +176,7 @@ function validated(input: unknown): Settings {
     for (const kind of KINDS) {
         const ids = normalized[kind].map(({ id }) => id);
         if (ids.some((id) => id.length > 150) || new Set(ids).size !== ids.length)
-            throw new Error('Drive settings contain invalid or duplicate IDs.');
+            throw new Error(t('driveSync.invalidOrDuplicateSettingsIds'));
     }
     return normalized;
 }
@@ -204,7 +205,7 @@ function apply(before: Settings, after: Settings) {
     }
 }
 
-function refs(files: DriveFile[]) {
+function refs(files: DriveFile[], t: Translate) {
     const unique = new Map<string, Remote>();
     for (const file of [...files].sort((a, b) => a.id.localeCompare(b.id))) {
         const meta = file.appProperties ?? {};
@@ -213,7 +214,7 @@ function refs(files: DriveFile[]) {
         if (parents.some((parent) => !HASH.test(parent) || parent === meta.revision)) continue;
         const clock = readClock(file);
         if (meta.device && !clock)
-            throw new Error('Drive settings have an invalid device revision.');
+            throw new Error(t('driveSync.invalidSettingsDeviceRevision'));
         unique.set(meta.revision, { file, revision: meta.revision, parents, clock });
     }
     return unique;
@@ -247,30 +248,31 @@ function envelope(settings: Settings, parents: string[]) {
     return orderedJson({ format: FORMAT, version: 1, parents, settings });
 }
 
-async function readSnapshot(api: DriveApi, ref: Remote) {
+async function readSnapshot(api: DriveApi, ref: Remote, t: Translate) {
     const source = await api.read(ref.file);
     if ((await sha256(source)) !== ref.revision)
-        throw new Error('Drive settings do not match their saved revision.');
+        throw new Error(t('driveSync.settingsRevisionMismatch'));
     const parsed = JSON.parse(source);
     if (
         parsed?.format !== FORMAT ||
         parsed.version !== 1 ||
         orderedJson(parsed.parents) !== orderedJson(ref.parents)
     )
-        throw new Error('Drive settings have an unknown format.');
-    return validated(parsed.settings);
+        throw new Error(t('driveSync.unknownSettingsFormat'));
+    return validated(parsed.settings, t);
 }
 
 export async function syncSettings(
     api: DriveApi,
     account: DriveAccount,
     active: () => boolean,
-    allowWrites: boolean
+    allowWrites: boolean,
+    t: Translate
 ) {
     const { folders, files } = await api.listSnapshots('settings');
-    const byId = refs(files);
+    const byId = refs(files, t);
     if (files.length && !byId.size)
-        throw new Error('No valid Drive settings versions could be read.');
+        throw new Error(t('driveSync.noValidSettingsVersions'));
     const superseded = new Set([...byId.values()].flatMap(({ parents }) => parents));
     const heads = [...byId.values()]
         .filter(
@@ -280,17 +282,19 @@ export async function syncSettings(
         )
         .sort((a, b) => a.revision.localeCompare(b.revision));
     if (heads.length > MAX_HEADS || (byId.size && !heads.length))
-        throw new Error('Drive settings have too many concurrent versions.');
+        throw new Error(t('driveSync.tooManySettingsVersions'));
     let cloud = empty();
     const hasConflicts = new Set<string>();
     if (heads.length) {
-        const [head, ...rest] = await Promise.all(heads.map((row) => readSnapshot(api, row)));
+        const [head, ...rest] = await Promise.all(
+            heads.map((row) => readSnapshot(api, row, t))
+        );
         cloud = head;
         const ancestorId = heads.length > 1 ? commonAncestor(heads, byId) : undefined;
-        const ancestor = ancestorId ? await readSnapshot(api, byId.get(ancestorId)!) : empty();
+        const ancestor = ancestorId ? await readSnapshot(api, byId.get(ancestorId)!, t) : empty();
         const common = { seen: await fingerprints(ancestor), order: order(ancestor), hidden: [] };
         for (const settings of rest) {
-            const result = await merge(cloud, settings, common);
+            const result = await merge(cloud, settings, common, t);
             cloud = result.merged;
             result.conflicts.forEach((key) => hasConflicts.add(key));
         }
@@ -299,7 +303,7 @@ export async function syncSettings(
     const local = read();
     const before = orderedJson(local);
     const base = loadBase(account);
-    const { merged, conflicts } = await merge(local, cloud, base);
+    const { merged, conflicts } = await merge(local, cloud, base, t);
     conflicts.forEach((key) => hasConflicts.add(key));
     const seen = await fingerprints(merged);
     const localKeys = new Set(KINDS.flatMap((kind) => local[kind].map(({ id }) => ref(kind, id))));
@@ -320,7 +324,7 @@ export async function syncSettings(
         KINDS.some((kind) => merged[kind].length) &&
         (heads.length !== 1 || orderedJson(merged) !== orderedJson(cloud));
     if (shouldUpload && new TextEncoder().encode(final).byteLength > MAX_SNAPSHOT_BYTES)
-        throw new Error('Settings exceed the Drive sync limit.');
+        throw new Error(t('driveSync.settingsExceedSyncLimit'));
     if (!active() || orderedJson(read()) !== before) return { retry: true, conflicts: 0 };
     apply(local, visible);
     if (shouldUpload && !allowWrites) return { retry: true, conflicts: hasConflicts.size };

@@ -36,7 +36,7 @@
 
 ```html
 <p><strong data-edit="text">Alex</strong> <span data-edit="rich">Are you there?</span></p>
-````
+```
 
 - `data-edit="text"` 只允许编辑普通文本。
 - `data-edit="rich"` 还会保留粗体、斜体、链接和 `style` 属性。
@@ -45,11 +45,11 @@ fanf.ink 会直接将修改结果写入块的 HTML 中。
 
 ## `data-edit-field`**：来自设置的值**
 
-如果块包含 Settings 节点，请使用这种方式（参见[块设置](https://group-settings.md?utm_source=chatgpt.com)）。
+如果块包含 Settings 节点，请使用这种方式（参见[块设置](group-settings.md)）。
 
 在显示相应值的元素上指定字段键：
 
-```
+```svelte
 <h3 data-edit-field="Title">{settings.Title}</h3>
 <span data-edit-field="Number" data-edit-prefix="No. ">No. {settings.Number}</span>
 ```
@@ -63,7 +63,7 @@ fanf.ink 会直接将修改结果写入块的 HTML 中。
 
 当作者点击元素时，fanf.ink 会直接在原位置打开输入的源文本：
 
-```
+```svelte
 <div data-edit-input="draft">{@html renderBody(draft)}</div>
 ```
 
@@ -94,7 +94,7 @@ fanf.ink 会直接将修改结果写入块的 HTML 中。
 
 然后使用 `data-edit-format` 告诉 fanf.ink 如何将这些部分重新组合成一行：
 
-```
+```svelte
 <script>
     const FORMAT = '{speaker}:: {text}';
 </script>
@@ -122,7 +122,7 @@ fanf.ink 会直接将修改结果写入块的 HTML 中。
 | `data-edit-format`      | 行元素上         | 将各部分重新组合成一行的规则。`{name}` 表示相应部分的值。`{{` 和 `}}` 表示真正的花括号。如果未指定格式，fanf.ink 会按顺序直接连接各部分的值。                  |
 | `data-edit-part`        | 行中的单个部分上     | 部分的名称。格式中使用的就是这个名称。如果一行没有单独划分的部分，则整行会被视为一个名为 `text` 的部分。                                               |
 | `data-edit-value`       | 行中的单个部分上     | 源输入中该部分的值，当它与模板显示的内容不同时使用。例如，源文本中写的是 `mylo`，而模板显示为 `MYLO`。如果未指定此属性，则使用该部分自身的文本。                        |
-| `data-edit-options`     | 行中的单个部分上     | 将该部分转换为选择字段。作者可以从下拉列表中选择值。可以指定一个包含值的 JSON 数组，或包含 `{ "value": …, "label": … }` 对象的数组。也可以使用 `\\|` 分隔多个值。 |
+| `data-edit-options`     | 行中的单个部分上     | 将该部分转换为选择字段。作者可以从下拉列表中选择值。可以指定一个包含值的 JSON 数组，或包含 `{ "value": …, "label": … }` 对象的数组。也可以使用 `\|` 分隔多个值。 |
 | `data-edit-label`       | 行中的单个部分上     | 下拉列表的名称。如果未指定，fanf.ink 会使用首字母大写的部分名称。                                                                  |
 | `data-edit-placeholder` | 行中的单个部分上     | 当该部分为空时，fanf.ink 显示的占位文本。                                                                              |
 | `data-edit-mode`        | 行中的单个部分上     | 值为 `rich` 时，允许将该部分作为格式化文本编辑（详见下文）。如果没有此属性，则使用普通文本模式。                                                   |
@@ -141,10 +141,10 @@ fanf.ink 会直接将修改结果写入块的 HTML 中。
 
 fanf.ink 会修改 `data-edit-line` 指定的那一行。因此，你必须按照 eo3 使用的方式读取行。
 
-- **HTML 输入**（格式化文本和 HTML 模式下的文本节点）：每个顶层元素都被视为单独的一行。通常，每个段落对应一个 `\<p>` 元素。
+- **HTML 输入**（格式化文本和 HTML 模式下的文本节点）：每个顶层元素都被视为单独的一行。通常，每个段落对应一个 `<p>` 元素。
 
   在模板中可以这样处理：
-  ```
+  ```js
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const lines = Array.from(doc.body.children).map((el) => el.textContent);
   ```
@@ -159,7 +159,7 @@ fanf.ink 会修改 `data-edit-line` 指定的那一行。因此，你必须按�
 
 你的模板可能会显示带有格式的行 HTML。若要允许编辑这类内容，请在相应部分添加 `data-edit-mode="rich"`：
 
-```
+```svelte
 <span data-edit-part="text" data-edit-mode="rich">{@html line.html}</span>
 ```
 
@@ -181,7 +181,7 @@ fanf.ink 会修改 `data-edit-line` 指定的那一行。因此，你必须按�
 
 例如，对于 `name:: text` 这样的行，需要从段落 HTML 的开头删除 `name::`：
 
-```
+```js
 const html = paragraph.innerHTML.replace(/^.*?::/s, '').trim();
 ```
 

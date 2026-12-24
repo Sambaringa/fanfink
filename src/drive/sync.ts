@@ -3,6 +3,7 @@ import { emptyRecovery } from '../storage/checkpoints';
 import { safeFileName } from '../util/download';
 import { DriveAccount, DriveApi, DriveFile, MAX_SNAPSHOT_BYTES } from './api';
 import { Clock, clockProperties, deviceId, dominates, nextClock, readClock } from './clock';
+import type { Translate } from '../i18n/messages';
 
 const HEX = /^[0-9a-f]{64}$/;
 const WORK_ID = /^[a-z0-9][a-z0-9:_-]{0,89}$/i;
@@ -35,7 +36,7 @@ export async function sha256(text: string) {
 const revisionFor = (workId: string, parent: string | null, digest: string) =>
     sha256(JSON.stringify([workId, parent, digest]));
 
-function versions(files: DriveFile[]): DriveVersion[] {
+function versions(files: DriveFile[], t: Translate): DriveVersion[] {
     const byRevision = new Map<string, DriveVersion>();
     // Independent browsers may create the same immutable revision concurrently.
     for (const file of [...files].sort((a, b) => a.id.localeCompare(b.id))) {
@@ -53,7 +54,7 @@ function versions(files: DriveFile[]): DriveVersion[] {
             continue;
         const clock = readClock(file);
         if (file.appProperties?.device && !clock)
-            throw new Error('Drive contains an invalid device revision; no work was overwritten.');
+            throw new Error(t('driveSync.invalidWorkDeviceRevision'));
         const legacy = file.appProperties?.legacy;
         byRevision.set(revision + ':' + file.id, {
             revision,
@@ -132,20 +133,26 @@ export interface DriveLibrary {
     versions: DriveVersion[];
 }
 
-export async function refreshLibrary(api: DriveApi): Promise<DriveLibrary> {
+export async function refreshLibrary(api: DriveApi, t: Translate): Promise<DriveLibrary> {
     const { folders, files } = await api.listSnapshots();
-    return { folders, versions: versions(files) };
+    return { folders, versions: versions(files, t) };
+}
+
+export interface UploadWorkResult {
+    message: string;
+    retry: boolean;
 }
 
 export async function uploadWork(
     api: DriveApi,
     account: DriveAccount,
     work: Omit<StoredWork, 'recovery'>,
-    existingLibrary?: DriveLibrary,
-    stillCurrent: () => Promise<boolean> = async () => true
-): Promise<string> {
-    if (!WORK_ID.test(work.id)) throw new Error('This work ID cannot be synced.');
-    const library = existingLibrary ?? (await refreshLibrary(api));
+    existingLibrary: DriveLibrary | undefined,
+    stillCurrent: () => Promise<boolean>,
+    t: Translate
+): Promise<UploadWorkResult> {
+    if (!WORK_ID.test(work.id)) throw new Error(t('driveSync.workIdCannotSync'));
+    const library = existingLibrary ?? (await refreshLibrary(api, t));
     const active = currentVersions(library.versions).filter(
         (version) => version.workId === work.id
     );
@@ -153,11 +160,14 @@ export async function uploadWork(
     const identical = active.find((head) => head.digest === digest);
     if (identical) {
         rememberBase(account, work.id, identical);
-        return 'This saved work is already on Drive.';
+        return { message: t('driveSync.alreadyOnDrive'), retry: false };
     }
     const base = readBase(account, work.id);
     if (base?.digest === digest) {
-        return 'No local changes to upload. Use the Drive versions list to get a newer copy.';
+        return {
+            message: t('driveSync.noLocalChangesToUpload'),
+            retry: false,
+        };
     }
     const parent = base?.revision ?? null;
     const snapshot: DriveSnapshot = {
@@ -170,18 +180,27 @@ export async function uploadWork(
     };
     const source = JSON.stringify(snapshot);
     if (new TextEncoder().encode(source).byteLength > MAX_SNAPSHOT_BYTES)
-        throw new Error('This work exceeds the 5 MiB Drive sync limit. File backup still works.');
+        throw new Error(t('driveSync.workExceedsSyncLimit'));
     const revision = await revisionFor(work.id, parent, digest);
     const exact = library.versions.find((version) => version.revision === revision);
     if (exact) {
         rememberBase(account, work.id, exact);
-        return 'This saved version is already on Drive. No other version was overwritten.';
+        return {
+            message: t('driveSync.versionAlreadyOnDrive'),
+            retry: false,
+        };
     }
     const fork = active.length > 1 || active.some((head) => head.revision !== parent);
-    if (!(await stillCurrent())) return 'The work changed before upload; will retry.';
+    if (!(await stillCurrent())) return {
+        message: t('driveSync.workChangedRetry'),
+        retry: true,
+    };
     const folder = await api.folder(account.permissionId, library.folders);
     if (!library.folders.length) library.folders.push({ id: folder, name: 'fanf.ink' });
-    if (!(await stillCurrent())) return 'The work changed before upload; will retry.';
+    if (!(await stillCurrent())) return {
+        message: t('driveSync.workChangedRetry'),
+        retry: true,
+    };
     const name = safeFileName((work.title || 'Untitled').slice(0, 150), 'fanfink.json');
     const device = deviceId();
     const own = library.versions.find(
@@ -211,11 +230,17 @@ export async function uploadWork(
     );
     rememberBase(account, work.id, { revision, digest, clock, legacy });
     return fork
-        ? 'Uploaded a separate version. Both edits are preserved in Drive.'
-        : 'Saved work uploaded to Drive.';
+    ? {
+          message: t('driveSync.uploadedSeparateVersion'),
+          retry: false,
+      }
+    : {
+          message: t('driveSync.savedWorkUploaded'),
+          retry: false,
+      };
 }
 
-export async function readSnapshot(api: DriveApi, chosen: DriveVersion) {
+export async function readSnapshot(api: DriveApi, chosen: DriveVersion, t: Translate) {
     const source = await api.read(chosen.file);
     const value = JSON.parse(source) as Partial<DriveSnapshot> | null;
     if (
@@ -228,14 +253,14 @@ export async function readSnapshot(api: DriveApi, chosen: DriveVersion) {
         typeof value.dateModified !== 'string' ||
         !Number.isFinite(Date.parse(value.dateModified))
     )
-        throw new Error('This file is not a valid fanf.ink Drive version.');
+        throw new Error(t('driveSync.invalidDriveVersion'));
     const digest = await sha256(value.data);
     if (
         digest !== chosen.digest ||
         (await revisionFor(chosen.workId, chosen.parent, digest)) !== chosen.revision
     )
         throw new Error(
-            'This Drive file does not match its original revision. Nothing was changed.'
+            t('driveSync.driveRevisionMismatch')
         );
     // Existing file parser checks the editor's actual document format before writing.
     const doc = deserialize(value.data);
@@ -265,9 +290,10 @@ export async function downloadWork(
     account: DriveAccount,
     storage: IStorage,
     chosen: DriveVersion,
-    asCopy: boolean
+    asCopy: boolean,
+    t: Translate
 ): Promise<{ message: string; id?: string }> {
-    const snapshot = await readSnapshot(api, chosen);
+    const snapshot = await readSnapshot(api, chosen, t);
     const id = chosen.workId;
     const base = readBase(account, id);
     const existing = await storage.getDocument(id);
@@ -281,33 +307,33 @@ export async function downloadWork(
             );
         if (await storage.getDocument(copyId))
             return {
-                message: 'You already saved this Drive version as a separate local copy.',
+                message: t('driveSync.alreadySavedAsCopy'),
                 id: copyId,
             };
         await storage.importStoredWorks([
             {
                 ...snapshot,
-                title: (snapshot.title || 'Untitled') + ' (Drive copy)',
+                title: (snapshot.title || t('driveSync.untitled')) + t('driveSync.driveCopySuffix'),
                 id: copyId,
                 recovery: emptyRecovery(),
             },
         ]);
-        return { message: 'Saved a separate local copy. The original is unchanged.', id: copyId };
+        return { message: t('driveSync.savedSeparateCopy'), id: copyId };
     }
     if (!existing) {
         await storage.importStoredWorks([{ ...snapshot, id, recovery: emptyRecovery() }]);
         rememberBase(account, id, chosen);
-        return { message: 'Drive work saved on this device.', id };
+        return { message: t('driveSync.driveWorkSavedLocally'), id };
     }
     const expected = revisionOfWork(existing, id);
     if (!expected || currentRow?.revision !== expected)
-        throw new Error('This local draft changed during the download. Try again or save a copy.');
+        throw new Error(t('driveSync.localDraftChangedDuringDownload'));
     const digest = await sha256(currentRow.work.data);
     if (digest === chosen.digest) {
         rememberBase(account, id, chosen);
-        return { message: 'This Drive version is already saved on this device.' };
+        return { message: t('driveSync.alreadySavedLocally') };
     }
-    const library = await refreshLibrary(api);
+    const library = await refreshLibrary(api, t);
     const heads = currentVersions(library.versions).filter((v) => v.workId === id);
     if (
         !base ||
@@ -317,10 +343,10 @@ export async function downloadWork(
         !descendsFrom(chosen, base.revision, library.versions, base.clock)
     ) {
         throw new Error(
-            'The local draft and this Drive version differ. Save as local copy to keep both.'
+            t('driveSync.localDriveVersionsDiffer')
         );
     }
     await storage.replaceClosedWorkFromDrive({ ...snapshot, id }, expected);
     rememberBase(account, id, chosen);
-    return { message: 'Updated the closed draft from Drive. Reopen it from Local Documents.' };
+    return { message: t('driveSync.updatedClosedDraft') };
 }

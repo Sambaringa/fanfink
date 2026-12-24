@@ -404,7 +404,7 @@ class ModuleListInner extends PureComponent<
             }
         }
 
-        // Собираем именованные входы по целевым модулям за один проход.
+        // Collects named inputs by target module in a single pass.
         const namedKeysByTarget = new Map<ModuleId, Set<string>>();
         for (const mod of document.modules) {
             for (const [targetId, names] of mod.namedSends) {
@@ -431,7 +431,7 @@ class ModuleListInner extends PureComponent<
             return next;
         };
 
-        // Ключ меняется при изменении названий, порядка или структуры модулей и частей.
+        // The key changes when module or part names, order, or structure change.
         const targetsKey =
             document.modules
                 .map((module) =>

@@ -37,7 +37,7 @@ Para compartir tus estilos, utiliza la pestaña **«Biblioteca y exportación»*
 
 El archivo de un paquete utiliza el formato JSON. El siguiente ejemplo muestra un paquete que contiene un único estilo:
 
-```
+```json
 {
     "eo3": "styles",
     "version": 1,
@@ -78,12 +78,12 @@ Antes de insertar los valores en el HTML, fanf.ink los procesa para garantizar q
 | Etiqueta                                      | En qué la convierte fanf.ink                                                                                                        |
 | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `{{selection}}`                               | El texto seleccionado. Si contiene varias líneas, fanf.ink las une mediante `<br>`.                                                 |
-| `{{selection\\|Texto inicial}}`               | El texto seleccionado. Si no hay nada seleccionado, se utiliza el texto inicial.                                                    |
+| `{{selection\|Texto inicial}}`               | El texto seleccionado. Si no hay nada seleccionado, se utiliza el texto inicial.                                                    |
 | `<p class="x">{{selection}}</p>`              | Un párrafo independiente por cada línea seleccionada.                                                                               |
-| `{{key}}`, `{{key\\|Valor predeterminado}}`   | El valor del campo correspondiente.                                                                                                 |
+| `{{key}}`, `{{key\|Valor predeterminado}}`   | El valor del campo correspondiente.                                                                                                 |
 | `{{#if key}}…{{else}}…{{/if}}`                | La primera parte si el campo de texto no está vacío o el interruptor está activado. En caso contrario, se muestra la segunda parte. |
 | `{{#if !key}}…{{/if}}`                        | La condición opuesta a `{{#if key}}`.                                                                                               |
-| `{{#lines\\|Línea uno⏎Línea dos}}…{{/lines}}` | El contenido entre las etiquetas se repite por cada línea seleccionada o por cada línea del texto inicial.                          |
+| `{{#lines\|Línea uno⏎Línea dos}}…{{/lines}}` | El contenido entre las etiquetas se repite por cada línea seleccionada o por cada línea del texto inicial.                          |
 
 Entre `{{#lines}}` y `{{/lines}}` puedes utilizar las siguientes etiquetas:
 
@@ -92,7 +92,7 @@ Entre `{{#lines}}` y `{{/lines}}` puedes utilizar las siguientes etiquetas:
 | `{{line}}`                      | La línea completa.                                                                                                                                                                               |
 | `{{text}}`, `{{speaker}}`       | En una línea con el formato `Nombre: mensaje`, el texto del mensaje y el nombre de su autor, respectivamente.                                                                                    |
 | `{{index}}`                     | Número de línea: 1, 2, 3, etc.                                                                                                                                                                   |
-| `{{alt:a\\|b\\|…}}`             | La siguiente opción de la lista, en orden. Si cada línea contiene el nombre de uno de dos o más participantes, las opciones se alternan entre ellos. De lo contrario, se alternan en cada línea. |
+| `{{alt:a\|b\|…}}`             | La siguiente opción de la lista, en orden. Si cada línea contiene el nombre de uno de dos o más participantes, las opciones se alternan entre ellos. De lo contrario, se alternan en cada línea. |
 | `{{#if speaker}}`               | Es verdadero si la línea contiene el nombre de un participante.                                                                                                                                  |
 | `{{#if many-speakers}}`         | Es verdadero si todas las líneas contienen el nombre de un participante y hay al menos tres participantes distintos.                                                                             |
 | `{{#if first}}`, `{{#if last}}` | Es verdadero para la primera o la última línea, respectivamente.                                                                                                                                 |
@@ -103,7 +103,7 @@ Si hay algún error en la plantilla, fanf.ink te lo indicará. Por ejemplo, pued
 
 Un campo es una pregunta que el autor responde al aplicar tu estilo. Por ejemplo:
 
-```
+```json
 "fields": [
     { "key": "summary", "label": "Resumen breve (siempre visible)", "default": "Spoiler" },
     { "key": "loud", "label": "Dar énfasis al texto", "type": "toggle", "default": false },
@@ -127,7 +127,7 @@ El HTML de una plantilla integrada debe comenzar con un elemento `<span>` que te
 
 El estilo integrado **Translate on hover** («Traducir al pasar el cursor») es un ejemplo de este tipo de plantilla:
 
-```
+```json
 {
     "label": "Traducir al pasar el cursor",
     "kind": "inline",
@@ -153,7 +153,7 @@ El estilo integrado **Translate on hover** («Traducir al pasar el cursor») es 
 | Texto tachado, versalitas, susurro y otros  | Estilos de tipo `inline`: una clase CSS y las reglas CSS correspondientes.                          |
 | Recuadro destacado, carta, terminal y otros | Estilos de tipo `block`: una clase CSS y las reglas CSS correspondientes.                           |
 | Traducir al pasar el cursor                 | Una plantilla integrada con dos campos de texto y un interruptor (consulta más arriba).             |
-| Mensajes de texto                           | Una plantilla que utiliza `{{#lines}}`, `{{alt:fx-msg-in\\|fx-msg-out}}` y `{{#if many-speakers}}`. |
+| Mensajes de texto                           | Una plantilla que utiliza `{{#lines}}`, `{{alt:fx-msg-in\|fx-msg-out}}` y `{{#if many-speakers}}`. |
 | Spoiler desplegable                         | Una plantilla basada en `<details>` con un campo `summary`.                                         |
 
 ## **Crea estilos accesibles para todos los lectores**

@@ -13,7 +13,7 @@ El formulario se crea mediante un nodo **Configuración (Settings)**. Añades es
 1. Añade un nodo **Configuración (Settings)** al grupo.
 2. Pasa el nodo Settings a un nodo Svelte como entrada con nombre. Utiliza el nombre `settings`.
 3. Importa la configuración en el código Svelte:
-   ```
+   ```js
    import settings from './settings';
    // settings.signature, settings.size, etc.
    ```
@@ -27,7 +27,7 @@ Ahora el autor podrá ver el formulario. Los demás nodos permanecerán en la se
 
 También puedes especificar manualmente los datos del nodo Settings. Se representan mediante JSON:
 
-```
+```json
 {
     "fields": [
         { "key": "signed", "label": "Añadir firma", "type": "toggle", "default": true },
@@ -104,15 +104,13 @@ Los campos y sus valores forman parte de los datos del nodo. Por tanto, se guard
 
 En el archivo de grupo, especifica el índice del nodo Settings en el array `inputs`. Por ejemplo:
 
-```
-"inputs": [{ "module": 0, "label": "Details" }]
-```
+`"inputs": [{ "module": 0, "label": "Details" }]`
 
 ## **Listas**
 
 Un campo de tipo `list` contiene un conjunto de elementos. El autor puede añadirlos, reordenarlos y eliminarlos. Cada elemento tiene sus propios `fields`, que pueden ser de cualquier tipo, incluso otra lista.
 
-```
+```json
 {
     "key": "people",
     "label": "Participantes",
@@ -128,11 +126,7 @@ Un campo de tipo `list` contiene un conjunto de elementos. El autor puede añadi
 }
 ```
 
-En este ejemplo, `settings.people` tendrá el siguiente valor:
-
-```
-[{ name: "Ann", color: "#aa3355" }]
-```
+En este ejemplo, `settings.people` tendrá el siguiente valor: `[{ name: "Ann", color: "#aa3355" }]`
 
 - `itemLabel` establece el nombre que aparece en el botón para añadir elementos, por ejemplo, «+ Añadir participante».
 - `minItems` y `maxItems` determinan el número mínimo y máximo de elementos. El formulario siempre conserva al menos `minItems` elementos. Si `minItems` es mayor que `maxItems`, fanf.ink ignora ambas restricciones.
@@ -147,7 +141,7 @@ Puedes crear campos mediante código. Esto resulta especialmente útil cuando ne
 
 Abre **Escribir los campos como código (Write the fields as code)** y escribe TypeScript o JavaScript. La exportación predeterminada debe contener un array de campos o una función que devuelva dicho array:
 
-```
+```ts
 const moods = ['calm', 'tense', 'happy'];
 
 export default [
@@ -176,7 +170,7 @@ Utiliza el parámetro **Generar como (Output as)** para indicar qué devuelve el
 
 Los demás nodos procesarán el resultado de acuerdo con el tipo especificado. Por ejemplo, el resultado CSS puede aplicar estilos al capítulo, mientras que el HTML puede utilizarse como su contenido.
 
-```
+```ts
 import settings from './settings';
 
 type Person = { name: string; color: string };
@@ -195,7 +189,7 @@ export default function (): string {
 - Si seleccionas **Módulo JavaScript (JavaScript module)** en **Generar como (Output as)**, el script puede devolver datos en lugar de texto. fanf.ink los transmitirá a otros nodos mediante `export default <data>`. Un nodo Svelte u otro script podrá importar esos datos.
 - fanf.ink elimina las anotaciones de tipos de TypeScript, pero no las comprueba. El navegador no dispone de un comprobador de TypeScript.
 
-Los scripts se ejecutan en un entorno aislado. Se trata de un espacio independiente: un marco oculto con su propio origen y un proceso de trabajo separado. El script no puede acceder a fanf.ink, a la página ni a tu biblioteca. fanf.ink detiene la ejecución del script después de 5 segundos.
+Los scripts se ejecutan en un entorno aislado. Es un espacio independiente: un `iframe` oculto con su propio `origin` y un `worker` en su interior. El script no puede acceder a fanf.ink, a la página ni a tu biblioteca. fanf.ink detiene la ejecución del script después de 5 segundos.
 
 También puedes utilizar TypeScript en otros dos lugares:
 
@@ -220,7 +214,7 @@ Para añadirla, pulsa **Añadir instrucciones de escritura para los autores (Add
 
 También puedes añadir un objeto `help` directamente a los datos del nodo:
 
-```
+```json
 {
     "language": "text",
     "contents": "",

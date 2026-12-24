@@ -17,6 +17,7 @@ import {
     refreshLibrary,
     uploadWork,
 } from '../../drive/sync';
+import { useI18n } from '../../i18n';
 
 interface Session {
     api: DriveApi;
@@ -29,6 +30,7 @@ export function DriveSyncControls({ onImported }: { onImported(ids: string[]): v
 }
 
 function ConfiguredDriveSync({ onImported }: { onImported(ids: string[]): void }) {
+    const { t } = useI18n();
     const storage = useContext(StorageContext);
     const [ready, setReady] = useState(false);
     const [remembered, setRemembered] = useState(rememberedDriveWorkspace);
@@ -63,7 +65,7 @@ function ConfiguredDriveSync({ onImported }: { onImported(ids: string[]): void }
                 disconnect();
             }
             setMessage({
-                title: error instanceof Error ? error.message : 'Drive sync failed. Try again.',
+                title: error instanceof Error ? error.message : t('driveSync.syncFailed'),
                 error: true,
             });
         } finally {
@@ -86,7 +88,7 @@ function ConfiguredDriveSync({ onImported }: { onImported(ids: string[]): void }
     };
 
     const refreshSession = async (api: DriveApi) => {
-        const library = await refreshLibrary(api);
+        const library = await refreshLibrary(api, t);
         const heads = currentVersions(library.versions);
         setVersions(heads);
         setRemoteId((id) => (heads.some(({ revision }) => revision === id) ? id : ''));
@@ -114,7 +116,7 @@ function ConfiguredDriveSync({ onImported }: { onImported(ids: string[]): void }
                 const connection = { api, account };
                 activeSession.current = connection;
                 setSession(connection);
-                setSyncMessage({ title: 'Starting automatic sync…' });
+                setSyncMessage({ title: t('driveSync.startingSync') });
             } catch (error) {
                 api.close();
                 throw error;
@@ -130,19 +132,20 @@ function ConfiguredDriveSync({ onImported }: { onImported(ids: string[]): void }
             () => {
                 disconnect();
                 setMessage({
-                    title: 'Drive sync paused. Reconnect with the same account to continue.',
+                    title: t('driveSync.paused'),
                     error: true,
                 });
             },
             () => {
                 if (manualExpanded.current) void refreshSession(session.api).catch(() => {});
-            }
+            },
+            t
         );
         return () => {
             autosync.current?.stop();
             autosync.current = null;
         };
-    }, [session, storage]);
+    }, [session, storage, t]);
 
     useEffect(() => {
         if (!session) return;
@@ -154,7 +157,7 @@ function ConfiguredDriveSync({ onImported }: { onImported(ids: string[]): void }
                 },
                 () => {
                     if (active)
-                        setMessage({ title: 'Could not read the local draft list.', error: true });
+                        setMessage({ title: t('driveSync.readLocalDraftsFailed'), error: true });
                 }
             );
         load();
@@ -163,15 +166,15 @@ function ConfiguredDriveSync({ onImported }: { onImported(ids: string[]): void }
             active = false;
             storage.removeEventListener('update-documents', load);
         };
-    }, [session, storage]);
+    }, [session, storage, t]);
 
     return (
         <div
             className="i-section i-backup i-drive-sync"
             role="group"
-            aria-label="Google Drive sync"
+            aria-label={t('driveSync.title')}
         >
-            <h2 className="i-title">Google Drive sync</h2>
+            <h2 className="i-title">{t('driveSync.title')}</h2>
             <details
                 className="i-card"
                 onToggle={(event) => {
@@ -180,51 +183,47 @@ function ConfiguredDriveSync({ onImported }: { onImported(ids: string[]): void }
                     if (!ready) void run(loadSignIn);
                 }}
             >
-                <summary>Sync works and settings</summary>
-                <p>
-                    Connecting automatically syncs saved works, My groups, custom styles and
-                    templates, and custom sites to this Google account. Local saves still work
-                    offline. This browser stays linked to the same account.
-                </p>
+                <summary>{t('driveSync.sectionSummary')}</summary>
+                <p>{t('driveSync.intro')}</p>
                 {!session ? (
                     ready ? (
                         remembered ? (
                             <div className="i-buttons">
                                 <Button run={() => connect(true)} disabled={busy}>
-                                    Reconnect Drive
+                                    {t('driveSync.reconnect')}
                                 </Button>
                                 <Button run={() => connect(false)} disabled={busy}>
-                                    Choose account
+                                    {t('driveSync.chooseAccount')}
                                 </Button>
                             </div>
                         ) : (
                             <Button run={() => connect(false)} disabled={busy}>
-                                Connect Drive
+                                {t('driveSync.connect')}
                             </Button>
                         )
                     ) : (
                         <Button run={() => run(loadSignIn)} disabled={busy}>
-                            {busy ? 'Loading Google sign-in' : 'Prepare Google sign-in'}
+                           {busy ? t('driveSync.loadingSignIn') : t('driveSync.prepareSignIn')}
                         </Button>
                     )
                 ) : (
                     <>
                         <p>
-                            Connected as <strong>{session.account.emailAddress}</strong>
+                            {t('driveSync.connectedAs')} <strong>{session.account.emailAddress}</strong>
                         </p>
                         <div className="i-buttons">
                             <Button run={disconnect} disabled={busy}>
-                                Disconnect
+                                {t('driveSync.disconnect')}
                             </Button>
                             <Button run={() => autosync.current?.syncNow()} disabled={busy}>
-                                Sync now
+                                {t('driveSync.syncNow')}
                             </Button>
                         </div>
                         {syncMessage && (
                             <p
                                 className={'i-message' + (syncMessage.error ? ' is-error' : '')}
                                 role="status"
-                                aria-label="Automatic Drive sync"
+                                aria-label={t('driveSync.automaticSync')}
                             >
                                 {syncMessage.title}
                             </p>
@@ -237,15 +236,15 @@ function ConfiguredDriveSync({ onImported }: { onImported(ids: string[]): void }
                                     void run(() => refreshSession(session.api));
                             }}
                         >
-                            <summary>Manual versions and recovery</summary>
+                            <summary>{t('driveSync.manualVersions')}</summary>
                             <Button
                                 run={() => run(() => refreshSession(session.api))}
                                 disabled={busy}
                             >
-                                Refresh versions
+                                {t('driveSync.refreshVersions')}
                             </Button>
                             <label>
-                                Saved work to upload
+                                {t('driveSync.savedWorkToUpload')}
                                 <select
                                     value={localId}
                                     disabled={busy}
@@ -254,10 +253,10 @@ function ConfiguredDriveSync({ onImported }: { onImported(ids: string[]): void }
                                         setConfirmed(false);
                                     }}
                                 >
-                                    <option value="">Choose a local work</option>
+                                    <option value="">{t('driveSync.chooseLocalWork')}</option>
                                     {localWorks.map((work) => (
                                         <option value={work.id} key={work.id}>
-                                            {work.title || 'Untitled'}
+                                           {work.title || t('driveSync.untitled')}
                                         </option>
                                     ))}
                                 </select>
@@ -270,14 +269,15 @@ function ConfiguredDriveSync({ onImported }: { onImported(ids: string[]): void }
                                         setMessage(null);
                                     }}
                                 >
-                                    Review manual upload
+                                    {t('driveSync.reviewManualUpload')}
                                 </Button>
                             )}
                             {localId && confirmed && (
                                 <div className="i-confirm">
                                     <p>
-                                        Upload the last locally saved version to the fanf.ink folder
-                                        in {session.account.emailAddress}?
+                                        {t('driveSync.uploadConfirm', {
+                                            email: session.account.emailAddress,
+                                        })}
                                     </p>
                                     <div className="i-buttons">
                                         <Button
@@ -291,7 +291,7 @@ function ConfiguredDriveSync({ onImported }: { onImported(ids: string[]): void }
                                                     );
                                                     if (!entry)
                                                         throw new Error(
-                                                            'This work is not saved on this device.'
+                                                            t('driveSync.notSavedLocally')
                                                         );
                                                     const result = await withManualDriveWrite(
                                                         session.account,
@@ -299,39 +299,40 @@ function ConfiguredDriveSync({ onImported }: { onImported(ids: string[]): void }
                                                             uploadWork(
                                                                 session.api,
                                                                 session.account,
-                                                                entry.work
+                                                                entry.work,
+                                                                undefined,
+                                                                async () => true,
+                                                                t
                                                             )
                                                     );
-                                                    setMessage({ title: result });
+                                                    setMessage({ title: result.message });
                                                     // If the refresh fails after upload, report the confirmed write.
                                                     try {
                                                         await refreshSession(session.api);
                                                     } catch {
                                                         setMessage({
-                                                            title:
-                                                                result +
-                                                                ' Refresh versions to update this list.',
+                                                            title: `${result.message} ${t('driveSync.refreshVersionsHint')}`,
                                                         });
                                                     }
                                                 })
                                             }
                                         >
-                                            Upload saved version
+                                            {t('driveSync.uploadSavedVersion')}
                                         </Button>
                                         <Button disabled={busy} run={() => setConfirmed(false)}>
-                                            Cancel
+                                            {t('driveSync.cancel')}
                                         </Button>
                                     </div>
                                 </div>
                             )}
                             <label>
-                                Drive versions
+                                {t('driveSync.driveVersions')}
                                 <select
                                     value={remoteId}
                                     disabled={busy}
                                     onChange={(event) => setRemoteId(event.target.value)}
                                 >
-                                    <option value="">Choose a Drive version</option>
+                                    <option value="">{t('driveSync.chooseDriveVersion')}</option>
                                     {versions.map((version) => (
                                         <option value={version.revision} key={version.revision}>
                                             {version.file.name.replace(/\.fanfink\.json$/, '')}
@@ -357,14 +358,15 @@ function ConfiguredDriveSync({ onImported }: { onImported(ids: string[]): void }
                                                     session.account,
                                                     storage,
                                                     chosen,
-                                                    false
+                                                    false,
+                                                    t
                                                 );
                                                 setMessage({ title: result.message });
                                                 if (result.id) onImported([result.id]);
                                             })
                                         }
                                     >
-                                        Get from Drive
+                                        {t('driveSync.getFromDrive')}
                                     </Button>
                                     <Button
                                         disabled={busy}
@@ -375,18 +377,19 @@ function ConfiguredDriveSync({ onImported }: { onImported(ids: string[]): void }
                                                     session.account,
                                                     storage,
                                                     chosen,
-                                                    true
+                                                    true,
+                                                    t
                                                 );
                                                 setMessage({ title: result.message });
                                                 if (result.id) onImported([result.id]);
                                             })
                                         }
                                     >
-                                        Save as local copy
+                                        {t('driveSync.saveAsLocalCopy')}
                                     </Button>
                                 </div>
                             )}
-                            {!versions.length && <p>No synced works in this account yet.</p>}
+                            {!versions.length && <p>{t('driveSync.noSyncedWorks')}</p>}
                         </details>
                     </>
                 )}

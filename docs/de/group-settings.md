@@ -197,7 +197,7 @@ export default function (): string {
 - Wenn unter **Output as** die Option **JavaScript module** ausgewählt ist, kann das Skript Daten statt Text zurückgeben. fanf.ink übergibt diese an andere Nodes in Form von `export default <data>`. Ein Svelte-Node oder ein anderes Skript kann diese Daten anschließend importieren.
 - fanf.ink entfernt TypeScript-Typannotationen, überprüft sie aber nicht. Im Browser gibt es keinen TypeScript-Typprüfer.
 
-Skripte werden in einer isolierten Umgebung ausgeführt. Diese ist vollständig abgeschottet: ein versteckter Frame mit eigenem Ursprung und einem separaten Ausführungskontext. Das Skript kann nicht auf fanf.ink, die Seite oder Ihre Bibliothek zugreifen. fanf.ink beendet die Ausführung eines Skripts nach 5 Sekunden.
+Skripte werden in einer isolierten Umgebung ausgeführt. Diese ist vollständig abgeschottet: Sie besteht aus ein verborgener iframe mit eigenem Origin und einem darin ausgeführten Worker. Das Skript kann nicht auf fanf.ink, die umgebende Seite oder Ihre Bibliothek zugreifen. fanf.ink beendet die Ausführung eines Skripts nach 5 Sekunden.
 
 TypeScript kann außerdem an zwei weiteren Stellen verwendet werden:
 
