@@ -3,6 +3,7 @@ import { Document, ModuleId, Part } from '../../document';
 import { copiedKey, targetTitle, useSiteTarget } from '../../targets/context';
 import { Modal } from '../../uikit/modal';
 import { useI18n } from '../../i18n';
+import { translatePlural } from '../../i18n/messages';
 import { Ao3Import } from './ao3-import';
 import { ActionMenu } from './action-menu';
 import { LineIcon } from './icons';
@@ -37,7 +38,7 @@ export function ChapterList({
     onOpenModule: openModule,
     removesContent,
 }: Props) {
-    const { t } = useI18n();
+    const { t, locale } = useI18n();
     const target = useSiteTarget();
     const shell = useShell();
     const onSelectPart = (partId: string) => {
@@ -76,7 +77,10 @@ export function ChapterList({
                     const status = posted
                         ? changedParts.includes(part.id)
                             ? { kind: 'warn', text: t('chapterList.status.editedSincePosted') }
-                            : { kind: 'ok', text: t('chapterList.status.postedAt', { date: posted.at }) }
+                            : {
+                                  kind: 'ok',
+                                  text: t('chapterList.status.postedAt', { date: posted.at }),
+                              }
                         : copiedParts.includes(copiedKey(target.id, part.id))
                         ? { kind: 'warn', text: t('chapterList.status.copiedNotMarked') }
                         : elsewhere.length
@@ -143,12 +147,9 @@ export function ChapterList({
             </div>
             {unsentStyles.length > 0 && (
                 <p className="chapter-notice">
-                    {unsentStyles.length === 1
-                        ? t('chapterList.unsentStyles.one', { label: lower })
-                        : t('chapterList.unsentStyles.many', {
-                              count: unsentStyles.length,
-                              label: lower,
-                          })}{' '}
+                    {translatePlural(t, 'chapterList.unsentStyles', unsentStyles.length, locale, {
+                        label: lower,
+                    })}{' '}
                     {unsentStyles.map((mod, i) => (
                         <span key={mod.id}>
                             {i > 0 && ', '}

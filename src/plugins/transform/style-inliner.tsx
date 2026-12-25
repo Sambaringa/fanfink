@@ -27,7 +27,7 @@ export type StyleInlinerData = {
 };
 
 function StyleInliner({ data, onChange, userData }: ModulePluginProps<StyleInlinerData>) {
-    const { t } = useI18n();
+    const { t, locale } = useI18n();
     const id1 = useId();
     const id2 = useId();
 
@@ -71,7 +71,8 @@ function StyleInliner({ data, onChange, userData }: ModulePluginProps<StyleInlin
             <ModuleStatus>
                 {stats?.mode === 'attr' ? (
                     <div>
-                        {t('styleInliner.status.affected')} {stats.inlinedToNodes}{' '}
+                        {t('styleInliner.status.affected')}{' '}
+                        {stats.inlinedToNodes.toLocaleString(locale)}{' '}
                         {t(
                             stats.inlinedToNodes === 1
                                 ? 'styleInliner.status.node'
@@ -81,7 +82,7 @@ function StyleInliner({ data, onChange, userData }: ModulePluginProps<StyleInlin
                 ) : stats?.mode === 'element' ? (
                     <div>
                         {t('styleInliner.status.inlined')}{' '}
-                        {stats.styleTagBytes.toLocaleString('en-US')}{' '}
+                        {stats.styleTagBytes.toLocaleString(locale)}{' '}
                         {t(
                             stats.styleTagBytes === 1
                                 ? 'styleInliner.status.byte'

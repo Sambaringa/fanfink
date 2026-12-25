@@ -1,6 +1,36 @@
-
 import { describe, expect, it } from 'vitest';
-import { translate, translatePlural } from '../../src/i18n/messages';
+import { matchLocale, resolveLocale } from '../../src/i18n/language';
+import { getMessages, translate, translatePlural } from '../../src/i18n/messages';
+
+describe('matchLocale', () => {
+    it.each([
+        ['en', 'en'],
+        ['en-US', 'en'],
+        ['ru-RU', 'ru'],
+        ['de_AT', 'de'],
+        ['fr-CA', 'fr'],
+        ['es-419', 'es'],
+        ['zh', 'zh-CN'],
+        ['zh-CN', 'zh-CN'],
+        ['zh-SG', 'zh-CN'],
+        ['zh-Hans', 'zh-CN'],
+        ['zh-Hans-CN', 'zh-CN'],
+        ['zh-Hans-SG', 'zh-CN'],
+        ['zh-Hant', null],
+        ['zh-Hant-TW', null],
+        ['zh-TW', null],
+        ['zh-HK', null],
+        ['ja', null],
+        ['', null],
+    ] as const)('maps %j to %j', (input, expected) => {
+        expect(matchLocale(input)).toBe(expected);
+    });
+
+    it('falls back to English when no browser language matches', () => {
+        expect(resolveLocale('system', ['zh-Hant-TW', 'ja-JP'])).toBe('en');
+        expect(resolveLocale('system', ['zh-Hans-CN', 'en-US'])).toBe('zh-CN');
+    });
+});
 
 describe('translatePlural', () => {
     const cases = [
@@ -32,23 +62,20 @@ describe('translatePlural', () => {
         { locale: 'zh-CN', count: 2, category: 'other' },
     ];
 
-    it.each(cases)(
-        '$locale: $count -> $category',
-        ({ locale, count, category }) => {
-            const messages = {
-                [`test.${category}`]: `${category}: {count}`,
-            };
+    it.each(cases)('$locale: $count -> $category', ({ locale, count, category }) => {
+        const messages = {
+            [`test.${category}`]: `${category}: {count}`,
+        };
 
-            const result = translatePlural(
-                (key, values) => translate(messages, key, values),
-                'test',
-                count,
-                locale
-            );
+        const result = translatePlural(
+            (key, values) => translate(messages, key, values),
+            'test',
+            count,
+            locale
+        );
 
-            expect(result).toBe(`${category}: ${count}`);
-        }
-    );
+        expect(result).toBe(`${category}: ${count}`);
+    });
 
     it('falls back to other when the selected category is missing', () => {
         const messages = {
@@ -95,5 +122,23 @@ describe('translatePlural', () => {
         );
 
         expect(result).toBe('1 (1,234 words)');
+    });
+
+    it('uses {count} in .one forms so Russian 21 and French 0 format the real number', () => {
+        const ruMessages = getMessages('ru');
+        const ruT = (key: string, values?: Record<string, string | number>) =>
+            translate(ruMessages, key, values);
+        expect(translatePlural(ruT, 'postPanel.issues', 21, 'ru')).toContain('21');
+        expect(translatePlural(ruT, 'postPanel.skin.removedOnly', 21, 'ru')).toContain('21');
+        expect(translatePlural(ruT, 'cohost.errors', 21, 'ru')).toContain('21');
+        expect(
+            translatePlural(ruT, 'chapterList.unsentStyles', 2, 'ru', { label: 'главы' })
+        ).toContain('2');
+
+        const frMessages = getMessages('fr');
+        const frT = (key: string, values?: Record<string, string | number>) =>
+            translate(frMessages, key, values);
+        expect(translatePlural(frT, 'cohost.errors', 0, 'fr')).toContain('0');
+        expect(translatePlural(frT, 'postPanel.issues', 0, 'fr')).toContain('0');
     });
 });

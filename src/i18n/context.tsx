@@ -41,6 +41,12 @@ export function I18nProvider({ children }: { children: ReactNode }) {
         writeLanguagePreference(preference, getLocalStorage());
     }, [preference]);
 
+    useEffect(() => {
+        if (typeof document !== 'undefined') {
+            document.documentElement.lang = locale;
+        }
+    }, [locale]);
+
     const value = useMemo<I18nContextValue>(
         () => ({
             locale,

@@ -31,7 +31,7 @@ export function DriveSyncControls({ onImported }: { onImported(ids: string[]): v
 }
 
 function ConfiguredDriveSync({ onImported }: { onImported(ids: string[]): void }) {
-    const { t } = useI18n();
+    const { t, locale } = useI18n();
     const storage = useContext(StorageContext);
     const [ready, setReady] = useState(false);
     const [remembered, setRemembered] = useState(rememberedDriveWorkspace);
@@ -221,13 +221,14 @@ function ConfiguredDriveSync({ onImported }: { onImported(ids: string[]): void }
                         )
                     ) : (
                         <Button run={() => run(loadSignIn)} disabled={busy}>
-                           {busy ? t('driveSync.loadingSignIn') : t('driveSync.prepareSignIn')}
+                            {busy ? t('driveSync.loadingSignIn') : t('driveSync.prepareSignIn')}
                         </Button>
                     )
                 ) : (
                     <>
                         <p>
-                            {t('driveSync.connectedAs')} <strong>{session.account.emailAddress}</strong>
+                            {t('driveSync.connectedAs')}{' '}
+                            <strong>{session.account.emailAddress}</strong>
                         </p>
                         <div className="i-buttons">
                             <Button run={disconnect} disabled={busy}>
@@ -274,7 +275,7 @@ function ConfiguredDriveSync({ onImported }: { onImported(ids: string[]): void }
                                     <option value="">{t('driveSync.chooseLocalWork')}</option>
                                     {localWorks.map((work) => (
                                         <option value={work.id} key={work.id}>
-                                           {work.title || t('driveSync.untitled')}
+                                            {work.title || t('driveSync.untitled')}
                                         </option>
                                     ))}
                                 </select>
@@ -329,7 +330,9 @@ function ConfiguredDriveSync({ onImported }: { onImported(ids: string[]): void }
                                                         await refreshSession(session.api);
                                                     } catch {
                                                         setMessage({
-                                                            title: `${result.message} ${t('driveSync.refreshVersionsHint')}`,
+                                                            title: `${result.message} ${t(
+                                                                'driveSync.refreshVersionsHint'
+                                                            )}`,
                                                         });
                                                     }
                                                 })
@@ -356,9 +359,9 @@ function ConfiguredDriveSync({ onImported }: { onImported(ids: string[]): void }
                                             {version.file.name.replace(/\.fanfink\.json$/, '')}
                                             {version.file.createdTime
                                                 ? ' · ' +
-                                                  new Date(
-                                                      version.file.createdTime
-                                                  ).toLocaleString()
+                                                  new Date(version.file.createdTime).toLocaleString(
+                                                      locale
+                                                  )
                                                 : ''}
                                             {' · ' + version.revision.slice(0, 7)}
                                         </option>

@@ -1,6 +1,6 @@
 export const LOCALES = ['en', 'ru', 'de', 'fr', 'es', 'zh-CN'] as const;
 
-export type Locale = (typeof LOCALES)[number];
+export type Locale = typeof LOCALES[number];
 export type LanguagePreference = 'system' | Locale;
 
 export const LANGUAGE_STORAGE_KEY = 'eo3-language';
@@ -15,12 +15,15 @@ export function matchLocale(language: string | undefined | null): Locale | null 
     if (!normalized) return null;
 
     // Chinese is intentionally simplified for the first release. Traditional Chinese
-    // browser tags are not treated as zh-CN; they fall back to English instead.
+    // browser tags (zh-Hant, zh-TW, zh-HK, zh-MO) fall back to English instead.
     if (
         normalized === 'zh' ||
         normalized === 'zh-cn' ||
         normalized.startsWith('zh-cn-') ||
-        normalized === 'zh-sg'
+        normalized === 'zh-sg' ||
+        normalized.startsWith('zh-sg-') ||
+        normalized === 'zh-hans' ||
+        normalized.startsWith('zh-hans-')
     ) {
         return 'zh-CN';
     }

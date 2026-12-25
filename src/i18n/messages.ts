@@ -1,4 +1,3 @@
-
 import en from './locales/en.json';
 import ru from './locales/ru.json';
 import de from './locales/de.json';
@@ -78,10 +77,18 @@ export function translate(
     return message;
 }
 
-export type Translate = (
-    key: string,
-    values?: Record<string, string | number>
-) => string;
+export type Translate = (key: string, values?: Record<string, string | number>) => string;
+
+const pluralRulesCache = new Map<string, Intl.PluralRules>();
+
+function getPluralRules(locale: string): Intl.PluralRules {
+    let rules = pluralRulesCache.get(locale);
+    if (!rules) {
+        rules = new Intl.PluralRules(locale);
+        pluralRulesCache.set(locale, rules);
+    }
+    return rules;
+}
 
 export function translatePlural(
     t: Translate,
@@ -90,7 +97,7 @@ export function translatePlural(
     locale: string,
     values?: Record<string, string | number>
 ): string {
-    const category = new Intl.PluralRules(locale).select(count);
+    const category = getPluralRules(locale).select(count);
     const candidates = [category, 'other', 'many', 'few', 'one'];
     const replacements = { count, ...values };
 
