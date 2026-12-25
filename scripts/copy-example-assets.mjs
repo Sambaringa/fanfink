@@ -4,8 +4,10 @@ import {
     copyFile,
     mkdir,
     readdir,
+    readFile,
     rm,
     stat,
+    writeFile,
 } from 'node:fs/promises';
 
 const root = path.resolve(
@@ -41,6 +43,9 @@ const copyPlan = rootFiles.map((entry) => ({
     target: path.join(target, entry.name),
 }));
 
+// One dictionary per language: the offline editor downloads every file it ships.
+const dictionaries = new Map();
+
 for (const locale of locales) {
     const localeSource = path.join(source, locale);
     const entries = await readdir(localeSource, { withFileTypes: true });
@@ -53,12 +58,17 @@ for (const locale of locales) {
         throw new Error(`No translation JSON files found for locale: ${locale}`);
     }
 
+    const merged = {};
     for (const entry of jsonFiles) {
-        copyPlan.push({
-            source: path.join(localeSource, entry.name),
-            target: path.join(target, locale, entry.name),
-        });
+        const messages = JSON.parse(await readFile(path.join(localeSource, entry.name), 'utf8'));
+        for (const [key, message] of Object.entries(messages)) {
+            if (Object.hasOwn(merged, key) && merged[key] !== message) {
+                throw new Error(`Two ${locale} examples translate ${key} differently.`);
+            }
+            merged[key] = message;
+        }
     }
+    dictionaries.set(locale, JSON.stringify(merged));
 }
 
 await rm(target, { recursive: true, force: true });
@@ -72,7 +82,12 @@ for (const file of copyPlan) {
     totalBytes += (await stat(file.source)).size;
 }
 
+for (const [locale, json] of dictionaries) {
+    await writeFile(path.join(target, `${locale}.json`), json);
+    totalBytes += Buffer.byteLength(json);
+}
+
 console.log(
-    `Copied ${copyPlan.length} example resources to dist/assets/examples ` +
+    `Wrote ${copyPlan.length + dictionaries.size} example resources to dist/assets/examples ` +
     `(${(totalBytes / 1024 / 1024).toFixed(2)} MiB).`
 );

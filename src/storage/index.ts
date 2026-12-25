@@ -65,7 +65,12 @@ export async function getExampleDocument(id: string, locale: Locale = 'en') {
     let docData = await res.text();
 
     if (id.endsWith('.toml')) {
-        const jsonFile = id.replace(/\.toml$/, '.json');
+        // A build joins each language's files into one, so the offline copy has fewer to fetch
+        // (scripts/copy-example-assets.mjs).
+        const dictionary = (language: Locale) =>
+            import.meta.env.DEV
+                ? `/assets/examples/${language}/${id.replace(/\.toml$/, '.json')}`
+                : `/assets/examples/${language}.json`;
 
         // Loads the JSON dictionary and reports when the server returns a non-JSON response.
         const loadTranslations = async (path: string) => {
@@ -107,17 +112,13 @@ export async function getExampleDocument(id: string, locale: Locale = 'en') {
         };
 
         // English dictionary.
-        const enTranslations = await loadTranslations(
-            `/assets/examples/en/${jsonFile}`
-        );
+        const enTranslations = await loadTranslations(dictionary('en'));
 
         let translations = { ...enTranslations };
 
         // Dictionary for the selected language.
         if (locale !== 'en') {
-            const localeTranslations = await loadTranslations(
-                `/assets/examples/${locale}/${jsonFile}`
-            );
+            const localeTranslations = await loadTranslations(dictionary(locale));
 
             translations = {
                 ...translations,
