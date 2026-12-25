@@ -353,9 +353,23 @@
         padding: 8px;
         border-block-start: 1px solid var(--P-popup-list-divider);
 
-        > .segmented > button {
-            flex: 1;
-            justify-content: center;
+        > .segmented {
+            width: 100%;
+            box-sizing: border-box;
+
+            > button {
+                flex: 1 1 0;
+                min-width: 0;
+                justify-content: center;
+                padding: 0 6px;
+                gap: 4px;
+
+                > span {
+                    min-width: 0;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                }
+            }
         }
     }
 }

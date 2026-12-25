@@ -458,6 +458,7 @@ class Eo3Inner extends PureComponent<Eo3Inner.Props, Eo3State> {
                 type="button"
                 className={'page-tool' + (isCurrent ? ' is-active' : '')}
                 aria-current={isCurrent || undefined}
+                title={label}
                 onClick={run}
             >
                 <LineIcon name={icon} />

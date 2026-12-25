@@ -183,7 +183,6 @@
   "sidebar.header": "Header",
   "sidebar.revision": "rev.",
   "sidebar.source": "source",
-  "sidebar.preprocessor": "preprocessor",
   "sidebar.postname.1": "ao3 fanfic",
   "sidebar.postname.2": "ao3 fanfiction",
   "sidebar.postname.3": "ao3 fic",
@@ -1720,5 +1719,6 @@
   "postPanel.skin.unusedSummary.one": "1 recorded style no posted chapter uses",
   "postPanel.skin.unusedSummary.other": "{count} recorded styles no posted chapter uses",
   "postPanel.skin.protectedSummary.one": "1 style kept for imported chapters",
-  "postPanel.skin.protectedSummary.other": "{count} styles kept for imported chapters"
+  "postPanel.skin.protectedSummary.other": "{count} styles kept for imported chapters",
+  "sidebar.tagline": "{post} preprocessor"
 }

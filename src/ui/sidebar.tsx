@@ -1,5 +1,5 @@
 import './sidebar.css';
-import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { Document } from '../document';
 import { ExamplesMenu } from './examples';
 // @ts-ignore
@@ -95,11 +95,7 @@ export function ApplicationSidebar({
                 </header>
             ) : (
                 <header className="i-heading">
-                    <h2>
-                        {isMemoryStorage
-                            ? t('sidebar.worksInMemory')
-                            : t('sidebar.works')}
-                    </h2>
+                    <h2>{isMemoryStorage ? t('sidebar.worksInMemory') : t('sidebar.works')}</h2>
                     <button
                         type="button"
                         className="icon-button"
@@ -188,6 +184,7 @@ export function ApplicationSidebar({
 /** The name across the top; it stays while a panel is open. */
 function Banner() {
     const { t } = useI18n();
+    const [taglineBefore, taglineAfter = ''] = t('sidebar.tagline', { post: '\0' }).split('\0');
     return (
         <div className="i-banner">
             <div className="i-title-line">
@@ -203,7 +200,9 @@ function Banner() {
                 </a>
             </div>
             <p className="i-tagline">
-                <PostName /> <span className="i-end">{t('sidebar.preprocessor')}</span>
+                {taglineBefore}
+                <PostName />
+                {taglineAfter}
             </p>
         </div>
     );
@@ -218,30 +217,28 @@ const NAMES_FOR_POSTS = [
 ];
 
 function PostName() {
-    const { t } = useI18n();
+    const { t, locale } = useI18n();
     const [nameIndex, setNameIndex] = useState(Math.floor(Math.random() * NAMES_FOR_POSTS.length));
     const node = useRef<HTMLSpanElement>(null);
-    const [width, setWidth] = useState(0);
-
-    useEffect(() => {
-        if (node.current) setWidth(node.current.offsetWidth);
-    }, []);
+    const prevWidth = useRef(0);
+    const prevLocale = useRef(locale);
 
     useLayoutEffect(() => {
         const domNode = node.current;
         if (!domNode) return;
         const nodeWidth = domNode.offsetWidth;
-        const prevWidth = width;
-        setWidth(nodeWidth);
+        const fromWidth = prevLocale.current === locale ? prevWidth.current : 0;
+        prevLocale.current = locale;
+        prevWidth.current = nodeWidth;
 
-        if (prevWidth) {
+        if (fromWidth && fromWidth !== nodeWidth) {
             for (const anim of domNode.getAnimations()) anim.cancel();
-            domNode.animate([{ width: prevWidth + 'px' }, { width: nodeWidth + 'px' }], {
+            domNode.animate([{ width: fromWidth + 'px' }, { width: nodeWidth + 'px' }], {
                 duration: 200,
                 easing: 'cubic-bezier(.2, .3, 0, 1)',
             });
         }
-    }, [nameIndex]);
+    }, [nameIndex, locale]);
 
     const cycle = () => {
         setNameIndex((nameIndex + 1) % NAMES_FOR_POSTS.length);

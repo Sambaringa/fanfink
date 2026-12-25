@@ -182,14 +182,13 @@
   "dialog.ok": "OK",
   "sidebar.header": "Kopfzeile",
   "sidebar.revision": "Rev.",
-  "sidebar.source": "Quelle",
-  "sidebar.preprocessor": "Präprozessor",
+  "sidebar.source": "Quellcode",
   "sidebar.postname.1": "AO3-Fanfic",
   "sidebar.postname.2": "AO3-Fanfiction",
   "sidebar.postname.3": "AO3-Fic",
   "sidebar.postname.4": "Archive-O3-Fanfic",
-  "sidebar.postname.5": "Fanfiction auf Archive of Our Own",
-  "sidebar.postname.6": "Fic auf Archive of Our Own",
+  "sidebar.postname.5": "Archive-of-Our-Own-Fanfiction",
+  "sidebar.postname.6": "Archive-of-Our-Own-Fic",
   "sidebar.documents": "Lokale Dokumente",
   "sidebar.documents.local": "Lokale Dokumente",
   "sidebar.documents.memory": "Dokumente im Arbeitsspeicher",
@@ -1720,5 +1719,6 @@
   "postPanel.skin.unusedSummary.one": "1 gespeicherter Stil, den kein veröffentlichtes Kapitel verwendet",
   "postPanel.skin.unusedSummary.other": "{count} gespeicherte Stile, die kein veröffentlichtes Kapitel verwendet",
   "postPanel.skin.protectedSummary.one": "1 Stil für importierte Kapitel behalten",
-  "postPanel.skin.protectedSummary.other": "{count} Stile für importierte Kapitel behalten"
+  "postPanel.skin.protectedSummary.other": "{count} Stile für importierte Kapitel behalten",
+  "sidebar.tagline": "{post}-Präprozessor"
 }

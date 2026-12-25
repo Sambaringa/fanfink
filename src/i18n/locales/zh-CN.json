@@ -181,9 +181,8 @@
   "dialog.cancel": "取消",
   "dialog.ok": "确定",
   "sidebar.header": "标题栏",
-  "sidebar.revision": "修订版本",
-  "sidebar.source": "来源",
-  "sidebar.preprocessor": "预处理器",
+  "sidebar.revision": "版本",
+  "sidebar.source": "源码",
   "sidebar.postname.1": "AO3 同人小说",
   "sidebar.postname.2": "AO3 同人作品",
   "sidebar.postname.3": "AO3 同人文",
@@ -1720,5 +1719,6 @@
   "postPanel.skin.unusedSummary.one": "1 条已记录样式未被任何已发布章节使用",
   "postPanel.skin.unusedSummary.other": "{count} 条已记录样式未被任何已发布章节使用",
   "postPanel.skin.protectedSummary.one": "为导入章节保留了 1 条样式",
-  "postPanel.skin.protectedSummary.other": "为导入章节保留了 {count} 条样式"
+  "postPanel.skin.protectedSummary.other": "为导入章节保留了 {count} 条样式",
+  "sidebar.tagline": "{post} 预处理器"
 }
