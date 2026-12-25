@@ -1,5 +1,7 @@
 import { parse } from 'css-tree';
 
+const LIFTED_SELECTOR = /^(?:#workskin )?\.(eo3-(?!part-)[a-z0-9]+(?:-[a-z0-9]+)?)$/;
+
 function rules(css: string): { selector: string; text: string; start: number; end: number }[] {
     if (!css.trim()) return [];
     try {
@@ -30,9 +32,7 @@ function rules(css: string): { selector: string; text: string; start: number; en
 export function liftedSkinRules(css: string): Record<string, string> {
     const result: Record<string, string> = {};
     for (const rule of rules(css)) {
-        const match = /^(?:#workskin )?\.(eo3-(?!part-)[a-z0-9]+(?:-[a-z0-9]+)?)$/.exec(
-            rule.selector
-        );
+        const match = LIFTED_SELECTOR.exec(rule.selector);
         if (match) result[match[1]] = rule.text;
     }
     return result;
@@ -41,19 +41,14 @@ export function liftedSkinRules(css: string): Record<string, string> {
 /** Remove selected single-class generated rules from an imported Work Skin. */
 export function removeLiftedSkinRules(css: string, names: string[]): string {
     const selected = new Set(names);
-    const ranges = rules(css)
-        .filter((rule) => {
-            const match = /^(?:#workskin )?\.(eo3-(?!part-)[a-z0-9]+(?:-[a-z0-9]+)?)$/.exec(
-                rule.selector
-            );
-            return !!match && selected.has(match[1]);
-        })
-        .sort((a, b) => a.start - b.start);
     let result = '';
     let offset = 0;
-    for (const range of ranges) {
-        result += css.slice(offset, range.start);
-        offset = range.end;
+    // The parser already visits rules in source order.
+    for (const rule of rules(css)) {
+        const match = LIFTED_SELECTOR.exec(rule.selector);
+        if (!match || !selected.has(match[1])) continue;
+        result += css.slice(offset, rule.start);
+        offset = rule.end;
     }
     return (result + css.slice(offset)).replace(/\n{3,}/g, '\n\n').trim();
 }

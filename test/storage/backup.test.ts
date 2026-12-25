@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Document } from '../../src/document';
 import { createBackup, importBackup, parseBackup } from '../../src/storage/backup';
 import { appendCheckpoint, checkpointSource, emptyRecovery } from '../../src/storage/checkpoints';
-import { MemoryStorage, serialize } from '../../src/storage';
+import { deserialize, MemoryStorage, serialize } from '../../src/storage';
 import { listLibraryGroups, saveLibraryGroup } from '../../src/storage/group-library';
 import { listProfiles, saveProfile } from '../../src/targets/profile/store';
 import { newProfile } from '../../src/targets/profile/types';
@@ -43,6 +43,7 @@ describe('complete library backups', () => {
         expect(ids[0]).not.toBe('work');
         expect((await destination.getDocument(ids[0]))?.title).toBe('Latest unsaved edit');
         const recovery = await destination.getRecovery(ids[0]);
+        expect(recovery).toEqual(backup.works[0].recovery);
         expect(checkpointSource(recovery, recovery.entries[0].id)).toContain('Saved draft');
         expect(listLibraryGroups().map((g) => g.file.title)).toEqual(['Reusable letter']);
         expect(listProfiles().map((p) => p.id)).toEqual(['custom']);
@@ -66,6 +67,13 @@ describe('complete library backups', () => {
         await storage.updateRecovery('work', () =>
             appendCheckpoint({ ...emptyRecovery(), enabled: true }, serialize(doc))
         );
+        const titles = ['First edit', 'Second edit', 'Full snapshot', 'Last edit'];
+        for (const [index, title] of titles.entries()) {
+            doc.setTitle(title);
+            await storage.updateRecovery('work', (state) =>
+                appendCheckpoint(state, serialize(doc), 60_000, index === 2)
+            );
+        }
         const backup = await createBackup(storage);
         saveProfile({ ...newProfile('custom'), title: 'Existing different site' });
         const ids = await importBackup(storage, JSON.stringify(backup));
@@ -77,7 +85,19 @@ describe('complete library backups', () => {
         expect(Object.keys(copy.parts[0].postedTo)).toEqual([target]);
         expect(copy.state.skinBaselines[target]).toBe('css');
         const recovery = await storage.getRecovery(ids[0]);
-        expect(checkpointSource(recovery, recovery.entries[0].id)).toContain(target);
+        expect(recovery.entries.map((entry) => entry.kind)).toEqual([
+            'snapshot',
+            'diff',
+            'diff',
+            'snapshot',
+            'diff',
+        ]);
+        for (const [index, entry] of recovery.entries.entries()) {
+            const source = checkpointSource(recovery, entry.id);
+            expect(source).toContain(target);
+            expect(source).not.toContain('profile:custom');
+            expect(deserialize(source).title).toBe(['Saved draft', ...titles][index]);
+        }
         expect(
             (await storage.getDocument('work'))?.parts[0].postedTo['profile:custom']
         ).toBeDefined();

@@ -414,6 +414,8 @@ Each entry: the files that implement it (most important first), its tests, and w
 -   **Tests:** `test/storage/*`, `test/ui/save-recovery.test.ts`,
     `test/ui/save-lifecycle.test.ts`, `test/ui/library-errors.test.ts`,
     `test/ui/startup-error.test.ts`.
+-   Backup validation and conflicting-site remapping use `checkpointSources` to restore history
+    in one pass; `checkpointSource` restores one selected revision from its nearest snapshot.
 
 ### Examples and workskin gallery
 
@@ -560,3 +562,12 @@ defaults, bounds, and group-file round trips.
 | `test/plugins/`      | Svelte bundler worker handling; script compiling, output types and MIME-typed data.                                                           |
 | `test/util/`         | Split HTML, changelog, word count.                                                                                                            |
 | `test/examples/`     | Workskin examples: content, layout, writing parser.                                                                                           |
+
+Test review (2026-10-04): retain the parity matrices (including AO3's second-pass behavior),
+saved-format migrations, checkpoint corruption/retention, failed-save ordering, and UI error
+recovery. These check different contracts even when they exercise the same feature. Keep all
+examples' rendering and writing-parser checks; their content differs. The generated example
+graph has one shared shape, so layout checks use one example plus mixed imported groups.
+Group translation and immutability are covered by the drag/undo interaction test rather than
+repeating the same move in a helper test. Avoid pinning examples to a compiler version or module
+count when their output and wiring are the behavior that matters.

@@ -23,6 +23,9 @@ describe('dragging a collapsed group card', () => {
     it('tracks the controlled card position and commits one undoable move', async () => {
         const document = new Document();
         const instance = await addExample(document, 'Letter');
+        const other = await addExample(document, 'Letter');
+        const untouched = document.findModule(other.moduleIds[0]);
+        const original = instance.moduleIds.map((id) => document.findModule(id)!);
         const graph = new ModuleGraph({
             document,
             selected: null,
@@ -43,15 +46,17 @@ describe('dragging a collapsed group card', () => {
         const nodeId = `group:${instance.id}`;
         graph.onNodeDragStart({ id: nodeId, position: { x: 30, y: 40 } });
         graph.onNodesChange([
-            { id: nodeId, type: 'position', position: { x: 130, y: 60 }, dragging: true },
+            { id: nodeId, type: 'position', position: { x: 130, y: 30 }, dragging: true },
         ]);
-        expect(graph.state.groupDragPosition?.position).toEqual({ x: 130, y: 60 });
-        graph.onNodeDragStop({ id: nodeId, position: { x: 130, y: 60 } });
+        expect(graph.state.groupDragPosition?.position).toEqual({ x: 130, y: 30 });
+        graph.onNodeDragStop({ id: nodeId, position: { x: 130, y: 30 } });
 
-        expect(document.findModule(instance.moduleIds[0])!.graphPos).toEqual({ x: 110, y: 40 });
-        expect(document.findModule(instance.moduleIds[1])!.graphPos).toEqual({ x: 130, y: 60 });
+        expect(document.findModule(instance.moduleIds[0])!.graphPos).toEqual({ x: 110, y: 10 });
+        expect(document.findModule(instance.moduleIds[1])!.graphPos).toEqual({ x: 130, y: 30 });
+        expect(document.findModule(other.moduleIds[0])).toBe(untouched);
+        expect(original.map((module) => module.graphPos)).toEqual([null, null]);
         expect(graph.state.groupDragPosition).toBeNull();
         document.undo();
-        expect(document.findModule(instance.moduleIds[0])!.graphPos).toBeNull();
+        expect(instance.moduleIds.map((id) => document.findModule(id))).toEqual(original);
     });
 });

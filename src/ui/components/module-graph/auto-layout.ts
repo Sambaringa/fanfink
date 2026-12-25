@@ -37,20 +37,17 @@ interface LayoutItem {
 
 /** Items ordered so everything an item sends to comes before it. */
 function toposort(items: Map<string, LayoutItem>): LayoutItem[] {
-    const unmarked = new Set(items.values());
-    const tmpMarked = new Set<LayoutItem>();
+    const visited = new Set<LayoutItem>();
     const sorted: LayoutItem[] = [];
 
     const visit = (item: LayoutItem | undefined) => {
-        if (!item || !unmarked.has(item) || tmpMarked.has(item)) return;
-        tmpMarked.add(item);
+        if (!item || visited.has(item)) return;
+        visited.add(item);
         for (const target of item.targets) visit(items.get(target));
-        tmpMarked.delete(item);
-        unmarked.delete(item);
-        sorted.unshift(item);
+        sorted.push(item);
     };
-    while (unmarked.size) visit([...unmarked][0]);
-    return sorted.reverse();
+    for (const item of items.values()) visit(item);
+    return sorted;
 }
 
 export type NodeLayout = {
