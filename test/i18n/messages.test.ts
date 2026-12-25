@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { matchLocale, resolveLocale } from '../../src/i18n/language';
-import { getMessages, translate, translatePlural } from '../../src/i18n/messages';
+import { getMessages, loadMessages, translate, translatePlural } from '../../src/i18n/messages';
 
 describe('matchLocale', () => {
     it.each([
@@ -124,8 +124,8 @@ describe('translatePlural', () => {
         expect(result).toBe('1 (1,234 words)');
     });
 
-    it('uses {count} in .one forms so Russian 21 and French 0 format the real number', () => {
-        const ruMessages = getMessages('ru');
+    it('uses {count} in .one forms so Russian 21 and French 0 format the real number', async () => {
+        const ruMessages = await loadMessages('ru');
         const ruT = (key: string, values?: Record<string, string | number>) =>
             translate(ruMessages, key, values);
         expect(translatePlural(ruT, 'postPanel.issues', 21, 'ru')).toContain('21');
@@ -135,10 +135,14 @@ describe('translatePlural', () => {
             translatePlural(ruT, 'chapterList.unsentStyles', 2, 'ru', { label: 'главы' })
         ).toContain('2');
 
-        const frMessages = getMessages('fr');
+        const frMessages = await loadMessages('fr');
         const frT = (key: string, values?: Record<string, string | number>) =>
             translate(frMessages, key, values);
         expect(translatePlural(frT, 'cohost.errors', 0, 'fr')).toContain('0');
         expect(translatePlural(frT, 'postPanel.issues', 0, 'fr')).toContain('0');
+
+        // Loaded locales are cached for synchronous getMessages() reads.
+        expect(getMessages('ru')).toBe(ruMessages);
+        expect(getMessages('fr')).toBe(frMessages);
     });
 });

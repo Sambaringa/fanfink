@@ -1,66 +1,49 @@
 import en from './locales/en.json';
-import ru from './locales/ru.json';
-import de from './locales/de.json';
-import fr from './locales/fr.json';
-import es from './locales/es.json';
-import zhCN from './locales/zh-CN.json';
 import type { Locale } from './language';
 
 export type Messages = Record<string, string>;
 
-const dictionaries: Record<Locale, Messages> = {
-    en,
-    ru,
-    de,
-    fr,
-    es,
-    'zh-CN': zhCN,
+const loaders: Record<Exclude<Locale, 'en'>, () => Promise<{ default: Messages }>> = {
+    ru: () => import('./locales/ru.json'),
+    de: () => import('./locales/de.json'),
+    fr: () => import('./locales/fr.json'),
+    es: () => import('./locales/es.json'),
+    'zh-CN': () => import('./locales/zh-CN.json'),
 };
 
-const exampleTranslations = {
-    en: import.meta.glob('../../assets/examples/en/ao3-*.json', {
-        eager: true,
-        import: 'default',
-    }),
-    ru: import.meta.glob('../../assets/examples/ru/ao3-*.json', {
-        eager: true,
-        import: 'default',
-    }),
-    de: import.meta.glob('../../assets/examples/de/ao3-*.json', {
-        eager: true,
-        import: 'default',
-    }),
-    fr: import.meta.glob('../../assets/examples/fr/ao3-*.json', {
-        eager: true,
-        import: 'default',
-    }),
-    es: import.meta.glob('../../assets/examples/es/ao3-*.json', {
-        eager: true,
-        import: 'default',
-    }),
-    'zh-CN': import.meta.glob('../../assets/examples/zh-CN/ao3-*.json', {
-        eager: true,
-        import: 'default',
-    }),
-};
+const loaded = new Map<Locale, Messages>([['en', en]]);
+const inflight = new Map<Locale, Promise<Messages>>();
 
-function getExampleMessages(locale: Locale): Messages {
-    const files = exampleTranslations[locale];
-    const result: Messages = {};
-
-    for (const dictionary of Object.values(files)) {
-        Object.assign(result, dictionary as Messages);
-    }
-
-    return result;
+export function hasLoadedMessages(locale: Locale): boolean {
+    return loaded.has(locale);
 }
+
+/** Returns already-loaded messages for `locale`, falling back to English while loading. */
 export function getMessages(locale: Locale): Messages {
-    return {
-        ...en,
-        ...getExampleMessages('en'),
-        ...dictionaries[locale],
-        ...getExampleMessages(locale),
-    };
+    return loaded.get(locale) ?? en;
+}
+
+/** Loads a locale dictionary on demand and merges it over English fallbacks. */
+export async function loadMessages(locale: Locale): Promise<Messages> {
+    const cached = loaded.get(locale);
+    if (cached) return cached;
+
+    let pending = inflight.get(locale);
+    if (!pending) {
+        pending = loaders[locale as Exclude<Locale, 'en'>]()
+            .then((mod) => {
+                const merged: Messages = { ...en, ...mod.default };
+                loaded.set(locale, merged);
+                inflight.delete(locale);
+                return merged;
+            })
+            .catch((err) => {
+                inflight.delete(locale);
+                throw err;
+            });
+        inflight.set(locale, pending);
+    }
+    return pending;
 }
 
 export function translate(

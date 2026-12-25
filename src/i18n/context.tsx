@@ -6,7 +6,7 @@ import {
     type LanguagePreference,
     type Locale,
 } from './language';
-import { getMessages, translate } from './messages';
+import { getMessages, hasLoadedMessages, loadMessages, translate, type Messages } from './messages';
 
 export interface I18nContextValue {
     locale: Locale;
@@ -30,12 +30,22 @@ function getBrowserLanguages(): string[] {
     return navigator.languages?.length ? [...navigator.languages] : [navigator.language];
 }
 
+/** Preloads the active locale dictionary before initial mount so non-English UIs avoid an English flash. */
+export async function preloadInitialLocale(): Promise<void> {
+    const locale = resolveLocale(readLanguagePreference(getLocalStorage()), getBrowserLanguages());
+    try {
+        await loadMessages(locale);
+    } catch {
+        // Fall back to English if the locale chunk fails to load.
+    }
+}
+
 export function I18nProvider({ children }: { children: ReactNode }) {
     const [preference, setPreferenceState] = useState<LanguagePreference>(() =>
         readLanguagePreference(getLocalStorage())
     );
     const locale = resolveLocale(preference, getBrowserLanguages());
-    const messages = useMemo(() => getMessages(locale), [locale]);
+    const [messages, setMessages] = useState<Messages>(() => getMessages(locale));
 
     useEffect(() => {
         writeLanguagePreference(preference, getLocalStorage());
@@ -45,6 +55,24 @@ export function I18nProvider({ children }: { children: ReactNode }) {
         if (typeof document !== 'undefined') {
             document.documentElement.lang = locale;
         }
+    }, [locale]);
+
+    useEffect(() => {
+        if (hasLoadedMessages(locale)) {
+            setMessages(getMessages(locale));
+            return;
+        }
+        let cancelled = false;
+        loadMessages(locale)
+            .then((loadedMessages) => {
+                if (!cancelled) setMessages(loadedMessages);
+            })
+            .catch((err) => {
+                console.error(`Failed to load locale ${locale}:`, err);
+            });
+        return () => {
+            cancelled = true;
+        };
     }, [locale]);
 
     const value = useMemo<I18nContextValue>(
