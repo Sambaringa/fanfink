@@ -66,7 +66,8 @@ export class DirPopover extends PureComponent<DirPopover.Props, DirPopoverState>
             this.width.target = nextW;
             this.height.target = nextH;
 
-            if (this.snapToNextContentSize) {
+            // contents that arrive after opening appear at their size instead of growing to it
+            if (this.snapToNextContentSize || this.height.value <= 0) {
                 this.width.value = nextW;
                 this.width.velocity = 0;
                 this.height.value = nextH;
@@ -215,7 +216,18 @@ export class DirPopover extends PureComponent<DirPopover.Props, DirPopoverState>
             arrowLocType = 'left';
         };
 
-        if (this.props.anchorBias === 'above' && hasEnoughSpaceAbove) {
+        if (this.props.anchorBias === 'corner') {
+            // like a system menu: a corner at the anchor, opening away from the edges
+            const gap = Array.isArray(this.props.anchor) ? 0 : 6;
+            const fitsRight = anchorMin[0] + popoverSize[0] + WINDOW_MARGIN < window.innerWidth;
+            const fitsBelow =
+                anchorMax[1] + gap + popoverSize[1] + WINDOW_MARGIN < window.innerHeight;
+            popoverLoc = [
+                fitsRight ? anchorMin[0] : anchorMax[0] - popoverSize[0],
+                fitsBelow ? anchorMax[1] + gap : anchorMin[1] - gap - popoverSize[1],
+            ];
+            this.anchorLoc = [anchorMin[0], anchorMax[1]];
+        } else if (this.props.anchorBias === 'above' && hasEnoughSpaceAbove) {
             placeAbove();
         } else if (this.props.anchorBias === 'below' && hasEnoughSpaceBelow) {
             placeBelow();
@@ -401,6 +413,13 @@ export class DirPopover extends PureComponent<DirPopover.Props, DirPopoverState>
         this.props.onClose();
     };
 
+    onBackdropContextMenu = (e: React.MouseEvent) => {
+        if (!this.props.open || !this.props.onBackdropContextMenu) return;
+        e.preventDefault();
+        e.stopPropagation();
+        this.props.onBackdropContextMenu([e.clientX, e.clientY]);
+    };
+
     onDialogClose = (e: Event) => {
         e.preventDefault();
         if (this.props.open) this.props.onClose();
@@ -417,6 +436,7 @@ export class DirPopover extends PureComponent<DirPopover.Props, DirPopoverState>
                     className="inner-backdrop"
                     onMouseDown={this.onBackdropMouseDown}
                     onClick={this.onBackdropClick}
+                    onContextMenu={this.onBackdropContextMenu}
                 />
                 <div ref={this.popover} className="inner-popover">
                     <LayoutRootContext.Provider value={this.dialog}>
@@ -442,11 +462,13 @@ namespace DirPopover {
         label?: string;
         /** Anchor where the popover will appear from. Either an element or client coordinates */
         anchor?: HTMLElement | [number, number] | null;
-        anchorBias?: 'above' | 'below' | 'left' | 'right';
+        anchorBias?: 'above' | 'below' | 'left' | 'right' | 'corner';
         /** Whether the popover is open */
         open: boolean;
         /** Close callback. */
         onClose: () => void;
+        /** Right-click outside the popover, in client coordinates. */
+        onBackdropContextMenu?: (at: [number, number]) => void;
         /** Popover contents */
         children: React.ReactNode;
         shade?: boolean;

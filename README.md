@@ -6,7 +6,7 @@ Write directly inside a live AO3 work page with WYSIWYG formatting, one-click AO
 
 [**Open fanf.ink**](https://fanf.ink/) · [**About & Workskin Gallery**](https://fanf.ink/about)
 
-![Writing directly on a live AO3 page in fanf.ink Simple view, showing inline-editable title and author, hover translation, redacted text, a parchment letter block, chat bubbles, the floating side rail, and AO3 export controls](docs/screenshots/hero-wysiwyg.png)
+![Writing directly on a live AO3 page in fanf.ink, showing inline-editable title and author, hover translation, redacted text, a parchment letter block, chat bubbles, the floating side rail, and AO3 export controls](docs/screenshots/hero-wysiwyg.png)
 
 > Built upon the work of cpsdqs on [prechoster](https://github.com/cpsdqs/prechoster). Eggbug forever!
 
@@ -18,7 +18,7 @@ Formatting fancy fics on AO3 usually means wrestling with raw HTML, guessing whi
 
 fanf.ink fixes that at both ends:
 
-- **Write visually, right on the page.** Simple view puts a chrome-less WYSIWYG editor directly inside a live AO3 mockup—edit the work title, author, chapter title, prose, and styled blocks in place.
+- **Write visually, right on the page.** The **Page** view puts a chrome-less WYSIWYG editor directly inside a live AO3 mockup—edit the work title, author, chapter title, prose, and styled blocks in place.
 - **What you see is what AO3 allows.** Preview and export both run through a port of AO3's real Ruby (`otwarchive`) HTML sanitizer and Work Skin CSS validator, parity-tested against AO3's actual codebase.
 - **Zero-code effects, full power when you want it.** Start with one-click styles and templates; flip to **Nodes view** anytime for Svelte components, Sass/Less, custom pipelines, and reusable blocks.
 
@@ -32,13 +32,14 @@ Highlight any text to bring up the floating formatting bar—and click its chevr
 
 ![Highlighting prose in fanf.ink to open the expanded three-row floating formatting bar over the live AO3 chapter](docs/screenshots/wysiwyg-formatting.png)
 
-A compact floating **side rail** stays at the edge of the chapter for quick access to:
+A small toolbar floats over the page (at the bottom of the screen on a phone) for quick access to:
 
 - **`✦` Styles** — apply built-in or imported AO3-safe CSS pieces and selection templates
 - **`Aa` Format** — open the formatting toolbar from the cursor
 - **`+` Insert** — add text sections, chapter styles, ready-made workskin blocks, or mirrored items from other chapters
 - **`{ }` Work Skin CSS** — inspect or tweak the work's CSS without leaving the chapter
-- **Panel toggle** — expand the left panel for multi-chapter navigation, raw HTML, and block settings
+
+Choose **Split** at the top to see the chapter's sections beside the page, with raw HTML, CSS and block settings.
 
 ### One-click AO3-safe styles & interactive effects
 
@@ -69,7 +70,7 @@ Custom styles are saved in your browser's library across all works and are inclu
 
 ## 14 Ready-Made AO3 Workskin Templates
 
-Open **Examples and Templates** in the sidebar (or **+ add → Blocks** in any chapter) to drop in complete, accessible AO3 workskin templates. Each template separates a **Details** form (dates, names, labels, plus **Advanced settings → Appearance** for text size, width, and typeface) from a plain-text writing box with built-in **Writing help**—and many regions can also be clicked and edited directly in the live preview.
+Open **Templates** in the sidebar (or **+ Add section → Blocks** in Split) to drop in complete, accessible AO3 workskin templates. Each template separates a **Details** form (dates, names, labels, plus **Advanced settings → Appearance** for text size, width, and typeface) from a plain-text writing box with built-in **Writing help**—and many regions can also be clicked and edited directly in the live preview.
 
 ![The AO3 Group chat workskin template with the side panel open, showing the Chapters list, Details form, plain-text chat input, and live styled AO3 group chat preview](docs/screenshots/workskin-templates.png)
 
@@ -90,9 +91,9 @@ Browse live styled vs. unstyled comparisons and download offline bundles in the 
 fanf.ink is built for multi-chapter works and real posting workflows—not just one-off snippets:
 
 - **Exact AO3 sanitization & Work Skin validation:** Inline styles are automatically lifted into canonical, sorted `eo3-*` classes and merged into one Work Skin with `#workskin` scoping; chapter-specific CSS is scoped automatically to its chapters.
-- **Multi-chapter works & mirroring:** Manage chapters in the panel, share Work Skin rules via **All chapters**, and **mirror** any text, style, or block across multiple chapters (editing it anywhere updates it everywhere, with its CSS emitted once).
+- **Multi-chapter works & mirroring:** Manage chapters in the sidebar, share Work Skin rules via **All chapters**, and **mirror** any text, style, or block across multiple chapters (editing it anywhere updates it everywhere, with its CSS emitted once).
 - **Size meter & chapter splitting:** Tracks chapter size against AO3's 500,000-character limit and splits cleanly at top-level blocks—or right at your own `+ Break` (`<!-- eo3:split -->`) markers—while keeping both halves editable.
-- **Posting tracker & Work Skin diffs:** Click **mark as posted** after copying a chapter to record its classes and Work Skin baseline. Later edits show exactly how many styles were added or removed, protect rules still used by already-posted chapters, and let you review and clean up unused styles.
+- **Posting tracker & Work Skin diffs:** The **Post** panel lists everything to paste, in order. Click **Mark as posted** after copying a chapter to record its classes and Work Skin baseline. Later edits show exactly how many styles were added or removed, protect rules still used by already-posted chapters, and let you review and clean up unused styles.
 - **Import existing AO3 works:** Paste an existing Work Skin and chapter HTML to bring an in-progress fic into fanf.ink without breaking rules on chapters you haven't imported yet.
 - **Crossposting & custom sites:** Switch the preview/export target between **Archive of Our Own**, **wafrn** (parity-tested against wafrn's `sanitize-html` config), **Cohost** (legacy), or **custom sites** defined with declarative, no-code profiles (shared stylesheet, inline styles, `<style>` block, or plain HTML). Posting state is tracked independently per site.
 
@@ -100,7 +101,7 @@ fanf.ink is built for multi-chapter works and real posting workflows—not just 
 
 ## Full Power Under the Hood: Nodes View
 
-Every fanf.ink work is a directed graph of modules. Simple view reads and rewrites that graph automatically (`src/linear.ts`), and you can switch between **Simple** and **Nodes** in the toolbar (under **More** on a phone).
+Every fanf.ink work is a directed graph of modules. **Page** and **Split** read and rewrite that graph automatically (`src/linear.ts`), and you can switch to **Nodes** at the top (in the ⋯ menu on a phone).
 
 ![fanf.ink Nodes view showing the module editor list on the left, live AO3 preview on the top right, and the interactive node graph wiring modules and Work Skin CSS to the AO3 output on the bottom right](docs/screenshots/nodes-view.png)
 
@@ -109,7 +110,7 @@ Use **Nodes view** whenever you want to:
 - Wire **HTML / TipTap rich text**, **CSS**, **Sass**, **Less**, **JavaScript / TypeScript**, **Svelte 3 / 4 / 5** components (with `<script lang="ts">`), **Settings** forms, uploaded files, and external URLs together with ordered sends and named side-inputs.
 - Generate CSS, HTML, JavaScript, Svelte or any other type of text from a Settings form with a sandboxed **Script** (TypeScript or JavaScript); its output goes wherever that type is accepted.
 - Run transforms like **Style Inliner**, **SVG to backgrounds**, **SVGO**, and data/blob URL converters.
-- Package any sub-graph into a reusable **block** (`.eo3group.json`) with a declarative Settings form—see [Block settings](docs/group-settings.md)—and save it to **My groups** so writers can drop it into Simple view with one click.
+- Package any sub-graph into a reusable **block** (`.eo3group.json`) with a declarative Settings form—see [Block settings](docs/group-settings.md)—and save it to **My groups** so writers can drop it into a chapter with one click.
 
 ---
 
@@ -117,9 +118,9 @@ Use **Nodes view** whenever you want to:
 
 Everything runs 100% client-side in your browser; no server ever sees your drafts.
 
-- **Automatic saving:** Works save continuously to browser storage (IndexedDB) as you edit, with a live status indicator in the toolbar and retry/download recovery if a write fails.
-- **Opt-in Version History:** Click **history** (or the save indicator) and enable **Keep versions of this work** to snapshot active editing minutes (up to 120 versions / ~20 MiB, with full snapshots every 10 active minutes, word/chapter diff summaries, and undoable restores).
-- **Whole-library Backups:** Use **Backups** in the sidebar to export all works, version history, **My groups**, custom **Styles**, and **custom sites** as a single JSON file—and import backups safely as copies without overwriting existing works.
+- **Automatic saving:** Works save continuously to browser storage (IndexedDB) as you edit, with a live status at the top and retry/download recovery if a write fails.
+- **Opt-in Version History:** Click the save status and enable **Keep versions of this work** to snapshot active editing minutes (up to 120 versions / ~20 MiB, with full snapshots every 10 active minutes, word/chapter diff summaries, and undoable restores).
+- **Whole-library Backups:** Open **Backup and sync** in the sidebar to export all works, version history, **My groups**, custom **Styles**, and **custom sites** as a single JSON file—and import backups safely as copies without overwriting existing works.
 
 > Browser storage can be cleared by the browser or OS; download periodic backups (or individual `.toml` work files) for anything you can't afford to lose.
 

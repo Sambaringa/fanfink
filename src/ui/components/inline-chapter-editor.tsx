@@ -1,4 +1,5 @@
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import parse from 'html-react-parser';
 import {
     AnyModule,
@@ -24,7 +25,7 @@ import { setEditorView } from '../editor-view';
 import { RichEditor } from './rich-editor';
 import { InlinePreviewIsland } from './inline-preview-island';
 import { AddMenu, Added, BlockBody, itemName, ModuleEditor, pinnedModules } from './simple-editor';
-import { CodeBracesIcon, FormatTextIcon, PlusIcon, EditIcon, SparklesIcon } from './icons';
+import { LineIcon } from './icons';
 import './inline-chapter-editor.css';
 
 export interface InlineChapterEditorProps {
@@ -33,9 +34,10 @@ export interface InlineChapterEditorProps {
     renderOutput: RenderOutput | null;
     /** Exported AO3 HTML used as fallback when a chapter has effects or non-linear wiring. */
     fallbackHtml: string;
-    panelOpen: boolean;
-    onTogglePanel: () => void;
-    onOpenModule?: (moduleId: ModuleId) => void;
+    /** Where the writing tools go: a pill over the page, or a phone's bottom bar. */
+    toolsNode?: HTMLElement | null;
+    /** Shows the chapter's sections; left out when they are on screen already. */
+    onOpenSections?: () => void;
 }
 
 const CSS_PLUGIN_IDS = new Set([
@@ -62,7 +64,7 @@ function isRichTextModule(mod: AnyModule | undefined): boolean {
     );
 }
 
-/** Keeps focus inside the active inline editor when clicking side-rail popover buttons. */
+/** Keeps focus inside the active inline editor when clicking a tool. */
 function preventFocusSteal(e: React.MouseEvent) {
     e.preventDefault();
 }
@@ -72,16 +74,16 @@ function preventFocusSteal(e: React.MouseEvent) {
  *
  * Rich-text (`html-contenteditable`) modules render as chrome-less inline TipTap surfaces that
  * inherit AO3 typography and Work Skin CSS directly. Ready-made blocks and custom modules render
- * as live AO3 preview islands with hover/focus popovers for editing their inputs. A compact
- * floating side rail provides Styles, Format, Insert (+), Work Skin CSS ({ }), and Panel (☰).
+ * as live AO3 preview islands with hover/focus popovers for editing their inputs. The tools for
+ * writing (Styles, Format, Insert, Work Skin) go to `toolsNode`, outside the page.
  */
 export function InlineChapterEditor({
     document,
     partId,
     renderOutput,
     fallbackHtml,
-    panelOpen,
-    onTogglePanel,
+    toolsNode,
+    onOpenSections,
 }: InlineChapterEditorProps) {
     const part = document.findPart(partId ?? '') ?? document.parts[0];
     const linear = document.linear;
@@ -152,25 +154,16 @@ export function InlineChapterEditor({
         <style data-eo3-inline-live-css="">{inlineLiveCss}</style>
     ) : null;
 
-    // Non-linear graph: fall back to rendered HTML with quick buttons to open panel or Nodes view.
+    // Non-linear graph: fall back to rendered HTML with a way to the Nodes view.
     if (!part || !('layout' in linear)) {
         return (
             <div className={'eo3-inline-chapter is-fallback ' + scopedClass}>
                 {liveStyleTag}
                 <div className="eo3-inline-banner" role="note">
-                    <span>
-                        This work has custom node wiring. Edit it in Sections or Nodes view.
-                    </span>
-                    <div className="eo3-inline-banner-actions">
-                        {!panelOpen ? (
-                            <button type="button" onClick={onTogglePanel}>
-                                Open Sections
-                            </button>
-                        ) : null}
-                        <button type="button" onClick={() => setEditorView('nodes')}>
-                            Nodes view
-                        </button>
-                    </div>
+                    <span>This work has custom node wiring, so it’s edited in Nodes.</span>
+                    <button type="button" onClick={() => setEditorView('nodes')}>
+                        Open Nodes
+                    </button>
                 </div>
                 <Ao3FallbackHtml source={fallbackHtml} />
             </div>
@@ -335,75 +328,74 @@ export function InlineChapterEditor({
         await document.partStyles(part.id, 'Chapter styles');
     };
 
-    const sideRail = (
-        <aside className="eo3-side-rail" aria-label="Chapter editing tools">
+    const tools = (
+        <div className="page-tools" role="toolbar" aria-label="Chapter editing tools">
             <button
                 type="button"
-                className="eo3-rail-btn"
+                className="page-tool is-accent"
                 title={
                     hasRichEditor
-                        ? 'CSS Pieces & Styles'
-                        : 'Add a text section to apply CSS pieces & styles'
+                        ? 'CSS pieces and styles'
+                        : 'Add a text section to apply CSS pieces and styles'
                 }
                 aria-label="Styles and CSS pieces"
                 disabled={!hasRichEditor}
                 onMouseDown={preventFocusSteal}
                 onClick={(e) => getActiveEditor()?.openStyles(e.currentTarget)}
             >
-                <SparklesIcon />
+                <LineIcon name="spark" />
+                <span>Styles</span>
             </button>
             <button
                 type="button"
-                className="eo3-rail-btn"
+                className="page-tool"
                 title={
                     hasRichEditor
-                        ? 'Text formatting, links, ruby & chapter break'
+                        ? 'Text formatting, links, ruby and chapter break'
                         : 'Add a text section to format text'
                 }
-                aria-label="Text formatting toolbar"
+                aria-label="Format text"
                 disabled={!hasRichEditor}
                 onMouseDown={preventFocusSteal}
                 onClick={(e) => getActiveEditor()?.openFormat(e.currentTarget)}
             >
-                <FormatTextIcon />
+                <b className="i-letters" aria-hidden="true">
+                    Aa
+                </b>
+                <span>Format</span>
             </button>
             <AddMenu
                 onAdd={addItem}
                 mirrorChoices={mirrorChoices}
-                buttonClassName="eo3-rail-btn"
-                buttonLabel={<PlusIcon />}
-                buttonTitle="Insert text, block, or module"
+                buttonClassName="page-tool"
+                buttonLabel={
+                    <>
+                        <LineIcon name="plus" />
+                        <span>Insert</span>
+                    </>
+                }
+                buttonTitle="Insert text, a block or a module"
                 ariaLabel="Insert text, block, or module"
-                anchorBias="right"
+                anchorBias="above"
                 compact
             />
             <button
                 ref={stylesBtnRef}
                 type="button"
-                className={'eo3-rail-btn' + (stylesOpen ? ' is-active' : '')}
-                title="Edit Work Skin CSS"
+                className={'page-tool' + (stylesOpen ? ' is-active' : '')}
+                title="Edit the Work Skin’s CSS"
                 aria-label="Edit Work Skin CSS"
                 aria-expanded={stylesOpen}
                 onClick={() => setStylesOpen((v) => !v)}
             >
-                <CodeBracesIcon />
-            </button>
-            <span className="eo3-rail-sep" aria-hidden="true" />
-            <button
-                type="button"
-                className={'eo3-rail-btn' + (panelOpen ? ' is-active' : '')}
-                title={panelOpen ? 'Hide Sections' : 'Open Sections'}
-                aria-label={panelOpen ? 'Hide Sections' : 'Open Sections'}
-                aria-pressed={panelOpen}
-                onClick={onTogglePanel}
-            >
-                <EditIcon />
+                <LineIcon name="css" />
+                <span>Work Skin</span>
             </button>
 
             <DirPopover
                 portal
                 anchor={stylesBtnRef.current}
-                anchorBias="left"
+                anchorBias="above"
                 open={stylesOpen}
                 onClose={() => setStylesOpen(false)}
             >
@@ -447,10 +439,11 @@ export function InlineChapterEditor({
                     </div>
                 ) : null}
             </DirPopover>
-        </aside>
+        </div>
     );
+    const placedTools = toolsNode ? createPortal(tools, toolsNode) : null;
 
-    // Chapter with a transform/effect module: show full rendered HTML + side rail + panel prompt.
+    // Chapter with a transform/effect module: show the rendered HTML and a way to its sections.
     if (hasEffect) {
         return (
             <div className={'eo3-inline-chapter is-effect-chapter ' + scopedClass}>
@@ -458,17 +451,17 @@ export function InlineChapterEditor({
                 <div className="eo3-inline-body">
                     <div className="eo3-inline-banner" role="note">
                         <span>
-                            This chapter includes an effect. Open Sections to edit its items.
+                            This chapter includes an effect, so it’s edited in its sections.
                         </span>
-                        {!panelOpen ? (
-                            <button type="button" onClick={onTogglePanel}>
+                        {onOpenSections ? (
+                            <button type="button" onClick={onOpenSections}>
                                 Open Sections
                             </button>
                         ) : null}
                     </div>
                     <Ao3FallbackHtml source={fallbackHtml} />
                 </div>
-                {sideRail}
+                {placedTools}
             </div>
         );
     }
@@ -657,7 +650,7 @@ export function InlineChapterEditor({
                     })
                 )}
             </div>
-            {sideRail}
+            {placedTools}
         </div>
     );
 }

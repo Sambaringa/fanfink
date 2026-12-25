@@ -37,7 +37,8 @@ import {
 import { listCustomCssPieces, subscribeLibraryStyles } from '../../storage/style-library';
 import { DirPopover } from '../../uikit/dir-popover';
 import { ColorPickerPanel } from '../../uikit/color-picker';
-import { useFocusWhenShown } from '../focus-when-shown';
+import { isCoarsePointer, useFocusWhenShown } from '../focus-when-shown';
+import { useCompact } from '../shell';
 import { StyleLibraryModal, type StyleLibraryTab } from './style-library-modal';
 import { StyleSwatch } from './style-swatch';
 import Checkbox from '../../uikit/checkbox';
@@ -52,10 +53,20 @@ const BLOCK_STYLE_OPTIONS = [
     { value: 'h4', label: 'Heading 4' },
 ] as const;
 
-const BUBBLE_FLOATING_OPTIONS = {
+const BUBBLE_FLOATING_OPTIONS_TOP = {
+    // The page scrolls sideways inside the Work Skin, which would cut the bar off on a phone.
+    strategy: 'fixed' as const,
+    placement: 'top' as const,
     offset: 8,
     flip: { padding: 8 },
     shift: { padding: 8 },
+};
+
+const BUBBLE_FLOATING_OPTIONS_BOTTOM = {
+    ...BUBBLE_FLOATING_OPTIONS_TOP,
+    // Phones and tablets show the OS selection popup above selected text, so put ours underneath.
+    placement: 'bottom' as const,
+    offset: 12,
 };
 
 const BUBBLE_CONTAINER_STYLE: React.CSSProperties = {
@@ -1184,6 +1195,9 @@ function EditorToolbar({
         selector: ({ editor: e }) => selectToolbarState(e),
     });
 
+    /** The one-row toolbar keeps what's used least behind its ⋯. */
+    const [showAll, setShowAll] = useState(false);
+
     const hasActiveStyle = !!(
         state.styledBlockClass ||
         state.styledSpanClass ||
@@ -1239,6 +1253,11 @@ function EditorToolbar({
             >
                 <u>U</u>
             </ToolbarButton>
+        </>
+    );
+
+    const moreMarks = (
+        <>
             <ToolbarButton
                 label="Strikethrough"
                 active={state.strike}
@@ -1302,16 +1321,19 @@ function EditorToolbar({
         </>
     );
 
+    const linkButton = (
+        <ToolbarButton
+            label="Link"
+            active={state.link}
+            disabled={disabled}
+            onClick={(e) => onOpenLink(e.currentTarget)}
+        >
+            Link
+        </ToolbarButton>
+    );
+
     const insertButtons = (
         <>
-            <ToolbarButton
-                label="Link"
-                active={state.link}
-                disabled={disabled}
-                onClick={(e) => onOpenLink(e.currentTarget)}
-            >
-                Link
-            </ToolbarButton>
             <ToolbarButton
                 label="Insert image"
                 disabled={disabled}
@@ -1462,14 +1484,16 @@ function EditorToolbar({
                     </ToolbarButton>
                 </>
             ) : null}
-
-            <ActiveStyleChips
-                editor={editor}
-                state={state}
-                customPieces={customPieces}
-                onEditTranslate={onOpenTranslate}
-            />
         </>
+    );
+
+    const activeChips = (
+        <ActiveStyleChips
+            editor={editor}
+            state={state}
+            customPieces={customPieces}
+            onEditTranslate={onOpenTranslate}
+        />
     );
 
     if (layout === 'rows') {
@@ -1480,15 +1504,20 @@ function EditorToolbar({
                     {stylesBtn}
                     <span className="i-sep" aria-hidden="true" />
                     {primaryMarks}
+                    {moreMarks}
                 </div>
                 <div className="i-toolbar-row">
                     {colorAndClear}
                     <span className="i-sep" aria-hidden="true" />
+                    {linkButton}
                     {insertButtons}
                     <span className="i-sep" aria-hidden="true" />
                     {blockButtons}
                 </div>
-                <div className="i-toolbar-row">{alignAndHistory}</div>
+                <div className="i-toolbar-row">
+                    {alignAndHistory}
+                    {activeChips}
+                </div>
             </div>
         );
     }
@@ -1496,16 +1525,33 @@ function EditorToolbar({
     return (
         <div className="i-toolbar" role="toolbar" aria-label="Text formatting">
             {blockSelectBtn}
-            {stylesBtn}
             <span className="i-sep" aria-hidden="true" />
             {primaryMarks}
-            {colorAndClear}
+            {linkButton}
             <span className="i-sep" aria-hidden="true" />
-            {insertButtons}
-            <span className="i-sep" aria-hidden="true" />
-            {blockButtons}
-            <span className="i-sep" aria-hidden="true" />
-            {alignAndHistory}
+            {stylesBtn}
+            {activeChips}
+            <button
+                type="button"
+                className="i-tool-btn i-more-toggle"
+                aria-label="More formatting"
+                aria-expanded={showAll}
+                title="More formatting"
+                onMouseDown={preventFocusSteal}
+                onClick={() => setShowAll(!showAll)}
+            >
+                ⋯
+            </button>
+            <div className="i-more-tools" hidden={!showAll}>
+                {moreMarks}
+                {colorAndClear}
+                <span className="i-sep" aria-hidden="true" />
+                {insertButtons}
+                <span className="i-sep" aria-hidden="true" />
+                {blockButtons}
+                <span className="i-sep" aria-hidden="true" />
+                {alignAndHistory}
+            </div>
         </div>
     );
 }
@@ -1556,6 +1602,9 @@ function SelectionBubble({
     onInsertChapterBreak?: () => void;
 }) {
     const [expanded, setExpanded] = useState(false);
+    const compact = useCompact();
+    const bubbleOptions =
+        compact || isCoarsePointer() ? BUBBLE_FLOATING_OPTIONS_BOTTOM : BUBBLE_FLOATING_OPTIONS_TOP;
     const bubblePluginKey = useMemo(() => new PluginKey('selectionBubble'), []);
     const bubbleRef = useRef<HTMLDivElement>(null);
 
@@ -1619,7 +1668,7 @@ function SelectionBubble({
             pluginKey={bubblePluginKey}
             editor={editor}
             updateDelay={50}
-            options={BUBBLE_FLOATING_OPTIONS}
+            options={bubbleOptions}
             style={BUBBLE_CONTAINER_STYLE}
             shouldShow={shouldShowSelectionBubble}
         >

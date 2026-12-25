@@ -10,7 +10,7 @@ import {
     removeLibraryGroup,
     subscribeLibraryGroups,
 } from '../../storage/group-library';
-import { EXAMPLE_GROUPS, exampleGroupDescription } from '../../groups/examples';
+import { useExamples } from '../../groups/use-examples';
 import { downloadGroupFile, pickGroupFile } from '../group-files';
 import { ActionMenu } from './action-menu';
 import { isCoarsePointer, useFocusWhenShown } from '../focus-when-shown';
@@ -42,6 +42,7 @@ export function ModulePicker({ open, anchor, onClose, onPick, onPickGroup }: Mod
     const [loading, setLoading] = useState<string | null>(null);
     const [failed, setFailed] = useState<string | null>(null);
     const library = useLibraryGroups();
+    const examples = useExamples(open);
     const container = useRef<HTMLDivElement | null>(null);
     const search = useRef<HTMLInputElement | null>(null);
     const isOpen = useRef(open);
@@ -125,7 +126,9 @@ export function ModulePicker({ open, anchor, onClose, onPick, onPickGroup }: Mod
         );
         const saved = onPickGroup ? library.filter((entry) => matches(entry.file.title)) : [];
         const templates = onPickGroup
-            ? EXAMPLE_GROUPS.filter((file) => matches(file.title, exampleGroupDescription(file)))
+            ? (examples?.EXAMPLE_GROUPS ?? []).filter((file) =>
+                  matches(file.title, examples?.exampleGroupDescription(file))
+              )
             : [];
         contents = (
             <>
@@ -133,7 +136,9 @@ export function ModulePicker({ open, anchor, onClose, onPick, onPickGroup }: Mod
                 {saved.length > 0 && <h3 className="i-section">My groups</h3>}
                 {saved.map((entry) => groupRow(entry.file, entry.id, moduleCount(entry.file)))}
                 {templates.length > 0 && <h3 className="i-section">Templates</h3>}
-                {templates.map((file) => groupRow(file, file.title, templateDescription(file)))}
+                {templates.map((file) =>
+                    groupRow(file, file.title, templateDescription(file, examples))
+                )}
                 {!modules.length && !saved.length && !templates.length && (
                     <p className="i-empty" role="status">
                         Nothing matches “{query.trim()}”.
@@ -243,7 +248,8 @@ function useLibraryGroups(): LibraryGroup[] {
 const moduleCount = (file: GroupFile) =>
     file.modules.length === 1 ? '1 module' : `${file.modules.length} modules`;
 
-const templateDescription = (file: GroupFile) => exampleGroupDescription(file) ?? moduleCount(file);
+const templateDescription = (file: GroupFile, examples: ReturnType<typeof useExamples>) =>
+    examples?.exampleGroupDescription(file) ?? moduleCount(file);
 
 function GroupsLevel({
     library,
@@ -254,6 +260,7 @@ function GroupsLevel({
     onBack: () => void;
     onPick: (f: GroupFile) => void;
 }) {
+    const examples = useExamples(true);
     return (
         <>
             <div className="i-level-header">
@@ -324,11 +331,16 @@ function GroupsLevel({
             ))}
             <h3 className="i-section">Templates</h3>
             <p className="i-empty">Ready-made pieces to add to this work, then make your own.</p>
-            {EXAMPLE_GROUPS.map((file) => (
+            {!examples && (
+                <p className="i-empty" role="status">
+                    Loading templates…
+                </p>
+            )}
+            {examples?.EXAMPLE_GROUPS.map((file) => (
                 <Item
                     key={file.title}
                     title={file.title}
-                    description={templateDescription(file)}
+                    description={templateDescription(file, examples)}
                     onPick={() => onPick(file)}
                 />
             ))}

@@ -1,0 +1,70 @@
+.uikit-modal {
+    box-sizing: border-box;
+    width: min(34rem, calc(100vw - 32px));
+    max-height: calc(100dvh - 32px);
+    padding: 0;
+    overflow: hidden;
+    font-size: var(--P-font-size-ui);
+    color: var(--P-ink);
+    background: var(--P-raised);
+    border: 1px solid var(--P-line);
+    border-radius: var(--P-radius-popover);
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
+
+    &::backdrop {
+        background: rgb(0 0 0 / 0.3);
+    }
+
+    > .i-frame {
+        display: flex;
+        flex-direction: column;
+        max-height: inherit;
+    }
+
+    .i-heading {
+        display: flex;
+        flex: none;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 14px 10px 16px;
+
+        h2 {
+            margin: 0;
+            font-size: 16px;
+            line-height: 22px;
+        }
+    }
+
+    .i-body {
+        min-height: 0;
+        padding: 0 16px 16px;
+        overflow: hidden auto;
+    }
+
+    &.is-sheet {
+        width: 100%;
+        max-width: none;
+        max-height: min(85dvh, 640px);
+        margin: auto 0 0;
+        border-width: 1px 0 0;
+        border-radius: 16px 16px 0 0;
+        animation: P-sheet-in 0.2s var(--P-ease-default);
+
+        .i-body {
+            padding-bottom: calc(24px + env(safe-area-inset-bottom));
+        }
+    }
+}
+
+@keyframes P-sheet-in {
+    from {
+        transform: translateY(40%);
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .uikit-modal.is-sheet {
+        animation: none;
+    }
+}

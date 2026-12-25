@@ -1,0 +1,36 @@
+/* The open chapter in a pane's header: looks like the bar until pointed at, and gives way first. */
+.action-menu-button.part-picker {
+    display: inline-flex;
+    flex: 0 1 auto;
+    align-items: center;
+    gap: 4px;
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 22em;
+    min-height: 26px;
+    margin: 0;
+    padding: 0 6px 0 8px;
+    line-height: 18px;
+    background: var(--P-raised);
+    border-color: var(--P-line);
+    border-radius: var(--P-radius);
+
+    &:hover {
+        background: color-mix(in srgb, var(--P-raised), var(--P-ink) 8%);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--P-accink);
+        outline-offset: 1px;
+    }
+
+    > .i-name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    > .line-icon {
+        color: var(--P-mute);
+    }
+}

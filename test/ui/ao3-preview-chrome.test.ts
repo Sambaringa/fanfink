@@ -25,7 +25,7 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-const render = (editPanel?: { open: boolean; onOpen: () => void }) => {
+const render = (changes: Partial<SiteTargetPreviewProps<any>> = {}) => {
     const html = '<p>One two three.</p><p>Four five.</p>';
     const props = {
         plugin: {} as any,
@@ -34,18 +34,10 @@ const render = (editPanel?: { open: boolean; onOpen: () => void }) => {
         onWorkTitleChange: () => {},
         onAuthorChange: () => {},
         onPartTitleChange: () => {},
+        partMenu: { open: false, show: () => {} },
         markdown: html,
         exportOutput: new Map([['html', html]]),
         part: { index: 0, count: 1, title: '' },
-        posting: {
-            posted: null,
-            copiedUnmarked: false,
-            changedSincePosted: false,
-            onCopied: () => {},
-            markPosted: () => {},
-            unmarkPosted: () => {},
-        },
-        sizing: { size: html.length, max: null, split: () => null },
         config: DEFAULT_RENDER_CONFIG,
         previewConfig: {} as any,
         onPreviewConfigChange: () => {},
@@ -53,35 +45,36 @@ const render = (editPanel?: { open: boolean; onOpen: () => void }) => {
         error: null,
         renderErrors: [],
         asyncErrors: [],
-        editPanel,
+        ...changes,
     } as unknown as SiteTargetPreviewProps<any>;
     act(() => root.render(createElement(Ao3PreviewHeader, props)));
 };
 
-const panelButton = () =>
-    [...container.querySelectorAll('button')].find((b) => b.textContent === 'Open Sections');
-
 describe('AO3 preview chrome', () => {
-    it('shows the chapter word count above the chapter and next to the size', () => {
+    it('leaves posting to the Post panel: the page has the chapter and its titles only', () => {
         render();
-        expect(container.querySelector('.chapter-word-count')?.textContent).toBe('5 words');
-        expect(container.querySelector('.post-word-count')?.textContent).toBe('≈ 5 words');
-        expect(container.textContent).not.toContain('Edit Chapter');
+        expect(container.querySelectorAll('button')).toHaveLength(0);
+        expect(container.textContent).not.toMatch(/Copy|words/);
     });
 
-    it('opens the edit panel, and is disabled while it is open', () => {
-        const onOpen = vi.fn();
-        render({ open: false, onOpen });
-        act(() => Simulate.click(panelButton()!));
-        expect(onOpen).toHaveBeenCalledTimes(1);
-
-        render({ open: true, onOpen });
-        expect(panelButton()!.disabled).toBe(true);
+    it('edits titles in place, on one line however they are pasted', () => {
+        const onWorkTitleChange = vi.fn();
+        render({ onWorkTitleChange });
+        const field = container.querySelector<HTMLTextAreaElement>('[aria-label="Work title"]')!;
+        expect(field.value).toBe('A work');
+        act(() => Simulate.change(field, { target: { value: 'A longer\r\n  title' } as any }));
+        expect(onWorkTitleChange).toHaveBeenCalledWith('A longer title');
     });
 
-    it('leaves the button out when the view has no edit panel', () => {
-        render();
-        expect(panelButton()).toBeUndefined();
+    it('opens the menu of chapters from the chapter’s heading, by pointer or keyboard', () => {
+        const show = vi.fn();
+        render({ partMenu: { open: false, show }, part: { index: 1, count: 3, title: 'Two' } });
+        const heading = container.querySelector<HTMLElement>('.chapter.preface [role="button"]')!;
+        expect(heading.textContent).toBe('Chapter 2');
+        act(() => heading.click());
+        for (const key of ['Enter', ' ', 'a']) act(() => Simulate.keyDown(heading, { key }));
+        expect(show).toHaveBeenCalledTimes(3);
+        expect(show).toHaveBeenCalledWith(heading);
     });
 
     it('renders the decorative AO3 chrome as inert non-textual glyphs with no interactive controls', () => {

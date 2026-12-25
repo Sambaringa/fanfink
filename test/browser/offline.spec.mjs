@@ -112,8 +112,7 @@ test.afterEach(async () => {
 async function openOfflineInfo(page) {
     const opener = page.getByRole('button', { name: 'Open Works and settings' });
     if (await opener.isVisible()) await opener.click();
-    const info = page.locator('summary.i-sidebar-summary').getByText('Info', { exact: true });
-    await info.click();
+    await page.getByRole('button', { name: 'Help and about' }).click();
 }
 
 const status = (page) => page.locator('.i-offline-download').getByRole('status');
@@ -136,7 +135,7 @@ test('waits for foreground network, resumes a partial download and reopens draft
     ).url;
     state.fail = neverVisitedCompiler;
     await page.goto(`${origin}/?open-url=${encodeURIComponent(origin + '/slow-remote')}`);
-    await page.getByRole('button', { name: /^Simple Each chapter/ }).click();
+    await page.getByRole('button', { name: /^Page Write on/ }).click();
     const openUrl = page.locator('.application-open-from-url');
     await openUrl.getByRole('button', { name: 'open', exact: true }).click();
     await expect.poll(() => Boolean(state.resumeRemote)).toBe(true);
@@ -238,7 +237,7 @@ test('a bad update cannot evict the active release; a good update waits for the 
 }) => {
     const { state, origin } = app;
     await page.goto(origin + '/');
-    await page.getByRole('button', { name: /^Simple Each chapter/ }).click();
+    await page.getByRole('button', { name: /^Page Write on/ }).click();
     await openOfflineInfo(page);
     await page.getByRole('button', { name: 'Download now' }).click();
     await expect(status(page)).toContainText('Ready offline');
@@ -276,11 +275,15 @@ test('a bad update cannot evict the active release; a good update waits for the 
     // Close all clients before starting a new editor visit.
     await old.close();
     await tab.close();
-    const updated = await context.newPage();
+    // The browser needs a moment to retire the old release once its last tab is gone, and a tab
+    // opened before then keeps it, so each try is a visit of its own.
     await expect
         .poll(async () => {
-            const response = await updated.goto(origin + '/');
-            return (await response.text()).includes('test-next-release');
+            const visit = await context.newPage();
+            const response = await visit.goto(origin + '/');
+            const text = await response.text();
+            await visit.close();
+            return text.includes('test-next-release');
         })
         .toBe(true);
 });

@@ -1,0 +1,30 @@
+.issue-list {
+    box-sizing: border-box;
+    width: min(360px, calc(100vw - 48px));
+    max-height: min(60dvh, 420px);
+    margin: 0;
+    padding: 0;
+    overflow: hidden auto;
+    list-style: none;
+    font-size: 13px;
+    line-height: 18px;
+    user-select: text;
+
+    > li {
+        padding: 10px 14px;
+        overflow-wrap: anywhere;
+
+        & + li {
+            border-top: 1px solid var(--P-line);
+        }
+    }
+
+    .quick-help {
+        margin-top: 8px;
+        padding: 8px 10px;
+        font-size: 12px;
+        line-height: 17px;
+        background: var(--P-info-box-bg);
+        border-radius: var(--P-radius);
+    }
+}

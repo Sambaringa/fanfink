@@ -10,7 +10,7 @@ export const EXPORT_ACTIONS: SiteTargetExportAction[] = [
     },
     {
         id: 'copy-workskin',
-        label: 'Copy Workskin CSS',
+        label: 'Copy CSS',
         outputId: 'css',
     },
 ];

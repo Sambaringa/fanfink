@@ -6,7 +6,7 @@ sharedStyles = 1
 plugin = "source.text"
 title = "Chapter text"
 data.contents = '''
-<p>This page is a live Archive of Our Own preview. Tap the text to edit, or choose <strong>+ New</strong> from the Works menu on a phone (<strong>new</strong> in the desktop toolbar) for a blank chapter. Select any text to open the floating formatting bar, and tap its chevron to expand all formatting controls.</p>
+<p>This page is a live Archive of Our Own preview. Tap the text to edit, or choose <strong>+</strong> beside its tab (<strong>New work</strong> in the ⋯ menu on a phone) for a blank chapter. Select any text to open the floating formatting bar, and tap its chevron to expand all formatting controls.</p>
 
 <h3>Try styles right on the page</h3>
 
@@ -28,14 +28,14 @@ data.contents = '''
 </ul>
 
 <div class="fx-callout">
-  <p><strong>Ready to post?</strong> Use <strong>Copy HTML</strong> and <strong>Copy Workskin CSS</strong> in the preview header whenever you’re ready — fanf.ink automatically sanitizes HTML and scopes CSS for AO3’s <code>#workskin</code> rules.</p>
+  <p><strong>Ready to post?</strong> Open <strong>Post</strong> in the top right corner and use <strong>Copy CSS</strong> and <strong>Copy HTML</strong> whenever you’re ready — fanf.ink automatically sanitizes HTML and scopes CSS for AO3’s <code>#workskin</code> rules.</p>
 </div>
 
 <details class="fx-spoiler">
   <summary>Tips for getting started</summary>
-  <p><strong>Multi-chapter works:</strong> Add chapters from the chapter bar — your Work Skin CSS stays shared across every chapter automatically.</p>
-  <p><strong>Simple vs. Nodes:</strong> Choose <em>nodes</em> for graph wiring, Sass/Less, or custom Svelte templates. Use the <strong>Simple / Nodes</strong> switch in the toolbar (under <strong>More</strong> on a phone).</p>
-  <p><strong>Start fresh:</strong> Press <code>Ctrl+A</code> / <code>⌘A</code> here to clear this guide and write right away, or click <strong>new</strong> in the toolbar.</p>
+  <p><strong>Multi-chapter works:</strong> Add chapters in the sidebar (from the chapter’s name at the top on a phone) — your Work Skin CSS stays shared across every chapter automatically.</p>
+  <p><strong>Page, Split, Nodes:</strong> Write on the page, open <strong>Split</strong> to see the chapter’s sections beside it, or choose <strong>Nodes</strong> for graph wiring, Sass/Less, or custom Svelte templates. Switch at the top (in the ⋯ menu on a phone).</p>
+  <p><strong>Start fresh:</strong> Press <code>Ctrl+A</code> / <code>⌘A</code> here to clear this guide and write right away, or start a new work with <strong>+</strong>.</p>
 </details>'''
 data.language = "html-contenteditable"
 sends = ["output"]

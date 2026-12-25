@@ -111,7 +111,7 @@ const priority: Record<Trigger, number> = { auto: 0, login: 1, manual: 2 };
 export function startAutosync(
     session: DriveConnection,
     storage: IStorage,
-    report: (message: string, error?: boolean) => void,
+    report: (message: string, error?: boolean, synced?: boolean) => void,
     expire: () => void,
     onSynced: () => void
 ) {
@@ -210,7 +210,11 @@ export function startAutosync(
                         notes.push('Conflicting versions were kept separately.');
                     if (works?.pending || settings?.retry)
                         notes.push('Local changes are waiting for the next batch.');
-                    report('Drive checked saved works and settings. ' + notes.join(' '));
+                    report(
+                        'Drive checked saved works and settings. ' + notes.join(' '),
+                        false,
+                        true
+                    );
                 }
                 if (works?.count) onSynced();
             };

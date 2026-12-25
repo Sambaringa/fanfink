@@ -71,6 +71,8 @@ type HistoryChangeDesc =
       }
     | {
           type: ChangeType.RearrangeModules;
+          /** Repeated moves of the same nodes (held arrow keys) become one undo step. */
+          moving?: string;
       }
     | {
           type: ChangeType.SetTitle;
@@ -87,6 +89,9 @@ const HISTORY_COALESION_TIME_MS = 5000;
 function shouldCoalesceChanges(a: HistoryChangeDesc, b: HistoryChangeDesc) {
     if (a.type === ChangeType.UpdateModule && b.type === ChangeType.UpdateModule) {
         if (a.module === b.module) return true;
+    }
+    if (a.type === ChangeType.RearrangeModules && b.type === ChangeType.RearrangeModules) {
+        return !!a.moving && a.moving === b.moving;
     }
     if (a.type === ChangeType.SetTitle && a.type === b.type) return true;
     if (a.type === ChangeType.SetAuthor && a.type === b.type) return true;
@@ -263,6 +268,43 @@ export async function instantiateGroupFile(
         .map((input) => ({ moduleId: modules[input.module].id, label: input.label }));
     if (inputs.length) group.inputs = inputs;
     return { modules, group };
+}
+
+/** Modules copied out of a work with the links and groups among them, ready to insert again. */
+export interface ModuleCopies {
+    modules: AnyModule[];
+    groups: ModuleGroup[];
+}
+
+/** The same modules and groups under new ids. Links to modules outside the set are dropped. */
+function withFreshIds({ modules, groups }: ModuleCopies): ModuleCopies {
+    const ids = new Map(modules.map((mod) => [mod.id, Module.genModuleId()]));
+    return {
+        modules: modules.map((mod) => {
+            const copy = new Module(mod.plugin, structuredClone(mod.data));
+            copy.id = ids.get(mod.id)!;
+            copy.title = mod.title;
+            copy.graphPos = mod.graphPos && { ...mod.graphPos };
+            copy.sends = mod.sends.flatMap((target) => ids.get(target) ?? []);
+            copy.namedSends = new Map(
+                [...mod.namedSends]
+                    .filter(([target]) => ids.has(target))
+                    .map(([target, names]) => [ids.get(target)!, new Set(names)])
+            );
+            return copy;
+        }),
+        groups: groups.map((group) => ({
+            ...group,
+            id: Module.genModuleId(),
+            moduleIds: group.moduleIds.map((id) => ids.get(id)!),
+            ...(group.inputs && {
+                inputs: group.inputs.map((input) => ({
+                    ...input,
+                    moduleId: ids.get(input.moduleId)!,
+                })),
+            }),
+        })),
+    };
 }
 
 const linearCache = new WeakMap<DocumentState, LinearResult>();
@@ -536,42 +578,91 @@ export class Document extends EventTarget {
     }
 
     removeModule(moduleId: ModuleId) {
-        const modules = this.modules.slice();
-        const index = modules.findIndex((module) => module.id === moduleId);
-        if (index === -1) return;
+        this.removeModules([moduleId]);
+    }
 
-        modules.splice(index, 1);
-        const parts = this.parts.map((part) =>
-            part.stylesModuleId === moduleId ? { ...part, stylesModuleId: null } : part
-        );
+    /** Removes modules and every link to them. One undo step. */
+    removeModules(moduleIds: readonly ModuleId[]) {
+        const removed = new Set(moduleIds.filter((id) => this.findModule(id)));
+        if (!removed.size) return;
 
-        for (let i = 0; i < modules.length; i++) {
-            if (modules[i].sends.includes(moduleId) || modules[i].namedSends.has(moduleId)) {
-                modules[i] = modules[i].shallowClone();
-                if (modules[i].sends.includes(moduleId)) {
-                    modules[i].sends = modules[i].sends.slice();
-                    modules[i].sends.splice(modules[i].sends.indexOf(moduleId), 1);
-                }
-                modules[i].namedSends = new Map(modules[i].namedSends);
-                modules[i].namedSends.delete(moduleId);
-            }
-        }
+        const modules = this.modules
+            .filter((mod) => !removed.has(mod.id))
+            .map((mod) => {
+                const targets = [...mod.sends, ...mod.namedSends.keys()];
+                if (!targets.some((id) => removed.has(id))) return mod;
+                const copy = mod.shallowClone();
+                copy.sends = mod.sends.filter((id) => !removed.has(id));
+                copy.namedSends = new Map([...mod.namedSends].filter(([id]) => !removed.has(id)));
+                return copy;
+            });
+        const kept = (id: ModuleId | null | undefined) => (id && removed.has(id) ? null : id);
 
         this.pushHistoryState(
             {
                 ...this.state,
                 modules,
-                parts,
-                importedSkinModuleId:
-                    this.importedSkinModuleId === moduleId ? null : this.importedSkinModuleId,
-                ...(this.sharedStylesModuleId === moduleId ? { sharedStylesModuleId: null } : {}),
+                parts: this.parts.map((part) =>
+                    kept(part.stylesModuleId) === part.stylesModuleId
+                        ? part
+                        : { ...part, stylesModuleId: null }
+                ),
+                importedSkinModuleId: kept(this.importedSkinModuleId) ?? null,
+                ...(kept(this.sharedStylesModuleId) === this.sharedStylesModuleId
+                    ? {}
+                    : { sharedStylesModuleId: null }),
                 // A group of one is just a module again.
                 groups: this.groups
-                    .map((group) => withoutMember(group, moduleId))
+                    .map((group) => [...removed].reduce(withoutMember, group))
                     .filter((group) => group.moduleIds.length > 1),
             },
             { type: ChangeType.RemoveModule }
         );
+    }
+
+    /**
+     * Copies modules with the links among them, and any group that is copied whole. The copies
+     * stay as they are now, whatever happens to the originals. `positions` gives the graph
+     * position of modules without a saved one.
+     */
+    copyModules(
+        moduleIds: readonly ModuleId[],
+        positions: ReadonlyMap<ModuleId, { x: number; y: number }> = new Map()
+    ): ModuleCopies {
+        const ids = new Set(moduleIds);
+        return withFreshIds({
+            modules: this.modules
+                .filter((mod) => ids.has(mod.id))
+                .map((mod) => {
+                    const placed = mod.shallowClone();
+                    placed.graphPos = mod.graphPos ?? positions.get(mod.id) ?? null;
+                    return placed;
+                }),
+            groups: this.groups.filter((group) => group.moduleIds.every((id) => ids.has(id))),
+        });
+    }
+
+    /**
+     * Adds copies as new modules at the end of the work, so nothing already there is renumbered,
+     * moved in the graph by `offset`. They keep the links among themselves but send nothing to the
+     * rest of the work, so adding them never changes a finished page. One undo step.
+     */
+    insertCopies(copies: ModuleCopies, offset = { x: 0, y: 0 }): ModuleCopies {
+        const added = withFreshIds(copies);
+        if (!added.modules.length) return added;
+        for (const mod of added.modules) {
+            if (!mod.graphPos) continue;
+            mod.graphPos = { x: mod.graphPos.x + offset.x, y: mod.graphPos.y + offset.y };
+        }
+        this.pushHistoryState(
+            {
+                ...this.state,
+                modules: [...this.modules, ...added.modules],
+                groups: [...this.groups, ...added.groups],
+            },
+            { type: ChangeType.AddModule }
+        );
+        return added;
     }
 
     private pushParts(parts: Part[], modules = this.modules as AnyModule[]) {

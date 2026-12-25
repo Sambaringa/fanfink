@@ -1,70 +1,7 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo } from 'react';
 import parse from 'html-react-parser';
-import { DirPopover } from '../../uikit/dir-popover';
-import { CopyToClipboardButton } from '../../ui/components/post-preview/copy-to-clipboard-button';
-import { PostedStatus } from '../../ui/components/post-preview/posted-status';
-import { SplitPrompt } from '../../ui/components/post-preview/split-prompt';
-import { SiteTargetPreviewProps, ErrorMessage as GenericErrorMessage } from '../types';
+import { SiteTargetPreviewProps } from '../types';
 import { RenderConfig } from './config';
-import { ERRORS, AO3_APPROX_MAX_PAYLOAD_SIZE } from './diagnostics';
-import { EXPORT_ACTIONS } from './export-actions';
-import { countWords } from '../../util/word-count';
-
-function ErrorList({ errors }: { errors: GenericErrorMessage[] }) {
-    const seenTypes = new Set<string>();
-
-    return (
-        <ul className="i-errors">
-            {errors.map(({ id, props }, i) => {
-                const Component = (ERRORS as any)[id];
-                const isFirstOfType = !seenTypes.has(id.toString());
-                seenTypes.add(id.toString());
-                return (
-                    <li className="i-error" key={'r' + i}>
-                        <Component {...props} isFirstOfType={isFirstOfType} />
-                    </li>
-                );
-            })}
-        </ul>
-    );
-}
-
-function PostSize({ size }: { size: number }) {
-    const byteSize = size;
-
-    let sizeLabel;
-    if (size < 1000) {
-        sizeLabel = size + ' bytes';
-    } else {
-        size = +(size / 1000).toFixed(2);
-        if (size < 1000) {
-            sizeLabel = size + ' kB';
-        } else {
-            size = +(size / 1000).toFixed(2);
-            sizeLabel = size + ' MB';
-        }
-    }
-
-    let sizeOfMax = byteSize / AO3_APPROX_MAX_PAYLOAD_SIZE;
-
-    return (
-        <span
-            className="post-size-meter"
-            style={
-                {
-                    '--size-of-max': Math.min(1, sizeOfMax),
-                } as any
-            }
-        >
-            {sizeLabel}{' '}
-            {sizeOfMax >= 1 ? (
-                <span className="i-warning">probably too large</span>
-            ) : sizeOfMax >= 0.95 ? (
-                <span className="i-warning">close to size limit</span>
-            ) : null}
-        </span>
-    );
-}
 
 function ChromeGlyph({
     width,
@@ -104,14 +41,19 @@ function PrefaceField({
 }) {
     return (
         <span className="eo3-preface-field" data-value={value || placeholder}>
-            <input
+            {/* A textarea, so a long title wraps as it does on the page. */}
+            <textarea
                 aria-label={label}
                 title={`Edit the ${label.toLowerCase()}`}
                 placeholder={placeholder}
                 value={value}
                 maxLength={maxLength}
-                size={1}
-                onChange={(e) => onChange(e.target.value)}
+                rows={1}
+                cols={1}
+                onChange={(e) => onChange(e.target.value.replace(/\s*[\r\n]+\s*/g, ' '))}
+                onKeyDown={(e) => {
+                    if (e.key === 'Enter') e.preventDefault();
+                }}
             />
         </span>
     );
@@ -124,23 +66,12 @@ export function Ao3PreviewHeader({
     onWorkTitleChange,
     onAuthorChange,
     onPartTitleChange,
+    partMenu,
     part,
-    posting,
-    sizing,
-    error,
-    renderErrors,
-    asyncErrors,
     chapterBody,
-    editPanel,
 }: SiteTargetPreviewProps<RenderConfig>) {
-    const errorBtn = useRef<HTMLButtonElement>(null);
-    const [errorsOpen, setErrorsOpen] = useState(false);
-
-    const errorCount = renderErrors.length + asyncErrors.length;
     const html = exportOutput.get('html') ?? '';
-    const words = useMemo(() => countWords(html), [html]);
     const parsedHtml = useMemo(() => parse(html), [html]);
-    const wordsLabel = `${words.toLocaleString('en-US')} word${words === 1 ? '' : 's'}`;
 
     return (
         <React.Fragment>
@@ -259,66 +190,29 @@ export function Ao3PreviewHeader({
                                                 <h3 className="landmark heading">
                                                     Chapter Management
                                                 </h3>
-                                                <div
-                                                    className="post-header"
-                                                    style={{ float: 'right', clear: 'left' }}
-                                                >
-                                                    <span className="i-errors-container">
-                                                        <button
-                                                            ref={errorBtn}
-                                                            className={
-                                                                'i-errors-button action' +
-                                                                (errorCount ? ' has-errors' : '')
-                                                            }
-                                                            disabled={!errorCount}
-                                                            onClick={() => setErrorsOpen(true)}
-                                                            aria-label={
-                                                                errorCount === 1
-                                                                    ? '1 error'
-                                                                    : `${errorCount} errors`
-                                                            }
-                                                        >
-                                                            <span className="i-errors-icon">!</span>
-                                                            <span className="i-errors-count">
-                                                                {errorCount}
-                                                            </span>
-                                                        </button>
-                                                        <DirPopover
-                                                            anchor={errorBtn.current}
-                                                            open={errorsOpen}
-                                                            onClose={() => setErrorsOpen(false)}
-                                                        >
-                                                            <ErrorList
-                                                                errors={renderErrors.concat(
-                                                                    asyncErrors
-                                                                )}
-                                                            />
-                                                        </DirPopover>
-                                                    </span>
-                                                </div>
-                                                <div className="chapter-edit-tools">
-                                                    <span className="chapter-word-count">
-                                                        {wordsLabel}
-                                                    </span>
-                                                    {editPanel && (
-                                                        <button
-                                                            className="action"
-                                                            disabled={editPanel.open}
-                                                            title={
-                                                                editPanel.open
-                                                                    ? 'The edit panel is open'
-                                                                    : undefined
-                                                            }
-                                                            onClick={editPanel.onOpen}
-                                                        >
-                                                            Open Sections
-                                                        </button>
-                                                    )}
-                                                </div>
-
                                                 <div className="chapter preface group">
                                                     <h3 className="title">
-                                                        <a className="eo3-chrome-dead-link">
+                                                        {/* AO3 has a link here, which Work Skins can style. */}
+                                                        <a
+                                                            className="eo3-chapter-menu"
+                                                            role="button"
+                                                            tabIndex={0}
+                                                            title="Go to another chapter"
+                                                            aria-haspopup="menu"
+                                                            aria-expanded={partMenu.open}
+                                                            onClick={(e) =>
+                                                                partMenu.show(e.currentTarget)
+                                                            }
+                                                            onKeyDown={(e) => {
+                                                                if (
+                                                                    e.key !== 'Enter' &&
+                                                                    e.key !== ' '
+                                                                )
+                                                                    return;
+                                                                e.preventDefault();
+                                                                partMenu.show(e.currentTarget);
+                                                            }}
+                                                        >
                                                             Chapter {part.index + 1}
                                                         </a>
                                                         :{' '}
@@ -344,40 +238,6 @@ export function Ao3PreviewHeader({
                             </div>
                             <div id="feedback" className="feedback">
                                 <h3 className="landmark heading">Actions</h3>
-                                <div
-                                    className="post-footer-simulate"
-                                    data-export-actions
-                                    role="region"
-                                    aria-label="Export options"
-                                    tabIndex={-1}
-                                >
-                                    <span
-                                        className="post-word-count"
-                                        title="Counted here; AO3's count can differ slightly"
-                                    >
-                                        ≈ {wordsLabel}
-                                    </span>
-                                    <PostSize size={html.length} />
-                                    <SplitPrompt
-                                        sizing={sizing}
-                                        partName={`Chapter ${part.index + 1}`}
-                                        siteName="AO3"
-                                    />
-                                    <PostedStatus
-                                        posting={posting}
-                                        partName={`Chapter ${part.index + 1}`}
-                                    />
-                                    {EXPORT_ACTIONS.map((action) => (
-                                        <CopyToClipboardButton
-                                            key={action.id}
-                                            action={action}
-                                            exportOutput={exportOutput}
-                                            disabled={!!error}
-                                            onCopied={posting.onCopied}
-                                        />
-                                    ))}
-                                </div>
-
                                 <div id="kudos_message"></div>
 
                                 <div id="kudos" className="eo3-chrome-inert" aria-hidden="true">

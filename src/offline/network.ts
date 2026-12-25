@@ -13,8 +13,11 @@ export async function foregroundNetwork<T>(run: () => Promise<T>): Promise<T> {
     }
 }
 
+let observing = false;
+
 export function observeOfflineNetwork() {
-    if (typeof PerformanceObserver === 'undefined') return;
+    if (observing || typeof PerformanceObserver === 'undefined') return;
+    observing = true;
     try {
         // Dynamic imports and built tool assets don't pass through foregroundNetwork().
         const observer = new PerformanceObserver((list) => {

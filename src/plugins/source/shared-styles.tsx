@@ -1,5 +1,3 @@
-import { useMemo } from 'react';
-import { css } from '@codemirror/lang-css';
 import { CssData, ModulePlugin, ModulePluginProps } from '../../document';
 import { CodeEditor } from '../../ui/components/code-editor';
 
@@ -8,13 +6,12 @@ export type SharedStylesData = {
 };
 
 function SharedStylesEditor({ data, onChange }: ModulePluginProps<SharedStylesData>) {
-    const extensions = useMemo(() => [css()], []);
     return (
         <div className="plugin-plain-text-editor">
             <CodeEditor
                 value={data.contents}
                 onChange={(contents) => onChange({ ...data, contents })}
-                extensions={extensions}
+                language="css"
                 footer={
                     <div className="i-footer">
                         CSS here, and CSS connected to this node, goes to every chapter it’s

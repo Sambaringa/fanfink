@@ -22,7 +22,7 @@ new files, update the matching section here in the same commit.
     APIs, remote assets, and drafts are not worker cache entries. Deploy verification checks the
     current worker, cache headers, manifest and actual bytes for every expected file.
 -   `src/offline/client.ts` stages verified files one at a time after page load and an app network
-    lull. Download now (sidebar Settings) overrides the quiet delay. An interrupted tab resumes
+    lull. Download now (sidebar, Help and about) overrides the quiet delay. An interrupted tab resumes
     missing files on the next visit. In data-saving mode it waits for Download now where the
     browser exposes that setting. `src/offline/network.ts` tracks foreground requests alongside
     resource timing; wrap future user-initiated network operations with it.
@@ -36,9 +36,21 @@ new files, update the matching section here in the same commit.
     browser profile; Vite development mode intentionally never registers an offline worker.
     Before rollout, verify reopening, clipboard and downloads manually on iPad Safari.
 
+## First load
+
+-   The entry chunk has what the page needs; the rest loads when it's first shown: CodeMirror
+    (`code-editor.tsx` wraps `code-view.tsx`; give it a `language`, or `extensions` for others),
+    the node graph (`eo3.tsx`), the built-in templates (`src/groups/use-examples.ts`; don't import
+    `groups/examples.ts` from the UI, it holds every template's source) and `react-dom/server`.
+-   `src/ui/warm-up.ts`: `startFirstPage` asks for the AO3 target, text sections and the writing
+    editor as the app starts; `warmUp` fetches the pieces above once the page is ready and the
+    network is quiet, except in data-saving mode.
+-   Measure with a production build. `npm run dev` serves hundreds of uncompressed files, so it
+    says nothing about how fast the site loads.
+
 ## Google Drive sync
 
--   The Settings section in `src/ui/sidebar.tsx` links the static policies under `site/legal/`.
+-   The Help and about panel in `src/ui/sidebar.tsx` links the static policies under `site/legal/`.
     `scripts/build-about-page.mjs` copies them into `dist/privacy/` and `dist/terms/` without
     adding them to the offline editor cache. `scripts/verify-deploy.mjs` checks the served copies.
 
@@ -80,9 +92,10 @@ new files, update the matching section here in the same commit.
 -   **Parts** are the work's chapters/posts. Each part has an output pseudo-module id
     (`output` for the first, `output:<partId>` for the rest). What a part publishes is
     whatever is sent to its output.
--   **Views.** The nodes view edits the graph directly. The simple view (default) shows each
-    part as an ordered list and derives the wiring from the order (`src/linear.ts`); a
-    graph it can't express just isn't listable, and the author switches to nodes.
+-   **Views.** Page (default) is the finished page, written on directly; Split adds the part as
+    an ordered list of sections beside it. Both derive the wiring from the order
+    (`src/linear.ts`); a graph they can't express just isn't listable, and the author switches
+    to Nodes, which edits the graph directly.
 -   **Targets** (sites) turn evaluated output into what you paste on the site, and draw the
     preview. Built-in: AO3 (exact port of its sanitizer), wafrn, cohost (legacy). Custom sites
     are data ("profiles") turned into targets at runtime.
@@ -149,56 +162,62 @@ new files, update the matching section here in the same commit.
 | `context.tsx` | `SiteTargetProvider`/`useSiteTarget` (selected target, loads built-ins or builds profile targets), `targetTitle`, `copiedKey`.                                                                                                                                                              |
 | `scan-css.ts` | CSS warnings shared by inline-style targets.                                                                                                                                                                                                                                                |
 | `delivery/`   | How CSS reaches a site: `shared-stylesheet.ts` (lift + merge into one sheet, part scoping), `inline.ts`, `part-css.ts` (CSS for one part in cascade order), `scope-css.ts` (preview scoping), `skin-record.ts` (recorded rules, diffs), `css-conflicts.ts`.                                 |
-| `ao3/`        | AO3 target: `index.tsx` (plugin), `export.ts`, `preview-chrome.tsx` (page mockup, copy buttons, size meter, posting controls), `diagnostics.tsx` (**own `ERRORS` registry**), `styles.scss` (mirrored AO3 CSS).                                                                             |
+| `ao3/`        | AO3 target: `index.tsx` (plugin), `export.ts`, `preview-chrome.tsx` (page mockup), `diagnostics.tsx` (**own `ERRORS` registry**), `styles.scss` (mirrored AO3 CSS).                                                                             |
 | `ao3/render/` | **Port of otwarchive's sanitizer and Work Skin validator.** `index.ts` pipeline; `sanitize.ts`, `paragraph-maker.ts`, `transformers.ts`, `archive-config.ts`; `css-cleaner.ts`, `css-value.ts`, `css-config.ts`; `lift-styles.ts` (style attributes → `eo3-<hash>` classes). Parity-tested. |
-| `profile/`    | Custom sites: `types.ts` (`TargetProfile`, `parseProfile`, `newProfile`), `store.ts` (localStorage), `target.tsx` (`createProfileTarget`, footer), `filter-css.ts`, `diagnostics.tsx` (own `ERRORS`).                                                                                       |
+| `profile/`    | Custom sites: `types.ts` (`TargetProfile`, `parseProfile`, `newProfile`), `store.ts` (localStorage), `target.tsx` (`createProfileTarget`), `filter-css.ts`, `diagnostics.tsx` (own `ERRORS`).                                                                                       |
 | `wafrn/`      | wafrn = a profile built from `sanitizer-config.json` (extracted from wafrn's source) + own `ERRORS`.                                                                                                                                                                                        |
-| `cohost/`     | Legacy target (site closed): live renderer loader, fallback markdown renderer, header/footer. Kept for old documents.                                                                                                                                                                       |
+| `cohost/`     | Legacy target (site closed): live renderer loader, fallback markdown renderer, header. Kept for old documents.                                                                                                                                                                       |
 
 ### `src/ui/` — the application shell
 
 | File                                               | What it is                                                                                                                                                                                                                                                                             |
 | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `index.tsx`                                        | `ApplicationFrame`: toolbar (new/load/export/versions on desktop, Simple/Nodes switch (under More on mobile), save status, undo/redo, tabs), sidebar split, one `ApplicationTab` per open work (loads it, owns its `SaveController`, error banner, version history dialog).                                                     |
-| `eo3.tsx`                                          | `Eo3`: the editor for one work. Render scheduling, left panel (project title, parts list, then the simple editor or the module list — collapsed by default in desktop Simple view with a toggle in the preview header), preview, graph (nodes view only); phone layout with pane tabs. |
-| `editor-view.tsx`, `editor-canvas-context.tsx`     | Simple / nodes preference (`EditorViewSwitch`, `EditorViewWelcome`); `EditorCanvasContext` supplying live Work Skin CSS and CSS-piece injection to the WYSIWYG editor.                                                                                                                 |
-| `sidebar.tsx`                                      | Sidebar disclosures: Work Library (local works and Drive sync), Example Templates, Import & Export (work files, share URL and backups), and Info (offline editor, guides and legal links).                                                                                                                                                                                                                  |
+| `index.tsx` | `ApplicationFrame`: the title bar, sidebar, status bar, and one `ApplicationTab` per open work (loads it, owns its `SaveController`, error banner, version history dialog). Provides `ShellContext`. |
+| `shell.tsx` | How the open work reaches the frame around it: `ShellSlot` portals its Post button, chapters, status and phone controls into places `index.tsx` provides (`slotRef`). Also `useCompact` / `isCompact` (phone-sized window). |
+| `title-bar.tsx`, `title-bar.css` | `TitleBar`: work tabs, Page / Split / Nodes, undo, save status, Post; on phones the chapter title, a ⋯ menu (`PhoneMenu`) and Post. The CSS also styles the status bar. |
+| `status-bar.tsx` | Along the bottom on desktops: chapter, words, size, what the site changes, Drive, Live update. |
+| `works-list.tsx` | The sidebar's works: open, rename, duplicate, download, delete with time to undo. The open one lists its chapters (`components/chapter-list.tsx`) underneath. |
+| `load-file.tsx`, `node-reach.ts` | Pick a work file; which parts a node feeds ("to chapters 2 and 4", what the graph lights up). |
+| `eo3.tsx` | `Eo3`: the editor for one work. Render scheduling, the panes of each view (sections or node list, preview, graph), which part is open, and jumping to a module; phone layout with one pane at a time and a bar at the bottom. |
+| `editor-view.tsx`, `editor-canvas-context.tsx` | Page / Split / Nodes preference (`EditorViewSwitch`, `EditorViewWelcome`; the old "simple" reads as Page); `EditorCanvasContext` supplying live Work Skin CSS and CSS-piece injection to the WYSIWYG editor. |
+| `sidebar.tsx` | The fanf.ink banner (tagline, revision) and the works list, with three panels that open in its place: Templates, Backup and sync (Drive, backups, work files, share URL), and Help and about (guides, offline editor, legal links). |
 | `dialogs.tsx`                                      | `showAlert` / `showConfirm` + `DialogHost`. **Never use native `alert/confirm/prompt`.**                                                                                                                                                                                               |
-| `help.tsx`, `help-content.ts`, `help.css`          | Help dialog (`HelpHost`, opened by `openHelp(topic?)` from the phone’s More menu and the sidebar’s Info section): the author guides in `docs/`, loaded as text and rendered from Markdown on demand.                                                                                                                |
+| `help.tsx`, `help-content.ts`, `help.css`          | Help dialog (`HelpHost`, opened by `openHelp(topic?)` from the phone’s ⋯ menu and the sidebar’s Help and about panel): the author guides in `docs/`, loaded as text and rendered from Markdown on demand.                                                                                                                |
 | `startup-error.tsx`                                | Shown when fanf.ink can't open its storage: reload, download a backup, and only then delete everything.                                                                                                                                                                                     |
 | `update-notice.tsx`                                | "fanf.ink has been updated" toast and changelog (via `util/changelog.ts`).                                                                                                                                                                                                                  |
 | `group-files.ts`                                   | Pick / download group files.                                                                                                                                                                                                                                                           |
 | `viewport.ts`, `opt-held.tsx`, `render-context.ts` | On-screen keyboard sizing; Alt-key hook; context to schedule a re-render.                                                                                                                                                                                                              |
 | `render-inputs.ts`                                 | What a render reads from the document, by reference: tells `Eo3` when the preview is out of date while Live Update is off.                                                                                                                                                             |
-| `focus-when-shown.ts`                              | `useFocusWhenShown`: focus something once a `DirPopover` is really open (menus, the picker's search field); `isCoarsePointer`.                                                                                                                                                         |
+| `focus-when-shown.ts`                              | `useFocusWhenShown`: focus something once a `DirPopover` is really open (menus, the picker's search field); `focusEditor`: the cursor in an editor that may still be loading; `isCoarsePointer`.                                                                                                                                                         |
 | `examples.tsx`, `examples.css`                     | Examples menu. **Upstream prechoster code: don't modify.**                                                                                                                                                                                                                             |
 
 ### `src/ui/components/`
 
-On phones, the first toolbar row has the Works and settings icon, the Works picker (open tabs
-and + New), and More (import, work tools and the Editor mode switch). The sidebar takes the
-editor's place while open without unmounting it. On the second row, View switches between the editor panes
-and module previews. Preview and Sections/Modules share the chapter picker, which also has + New.
-Every chapter row has a separate action button for title, reorder and styles. Preview options holds Export,
-which focuses the existing target copy controls rather than copying or posting by itself.
+On phones (up to 700px) the title bar has the sidebar button, the open chapter (a picker with
++ New, and a separate action button per chapter), a ⋯ menu with the rest (undo, view, site, Live
+update, files) and Post, which opens as a sheet. A bar at the bottom has the page's tools and the
+way to Sections, or the three panes of Nodes. The sidebar takes the editor's place while open
+without unmounting it.
 
 | File                                                                                                          | What it is                                                                                                                                                                                                                                                                                 |
 | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `parts-list.tsx`                                                                                              | Chapters list in the left panel: select, rename, ⋯ menu (styles, split at break, move, remove), posted badges.                                                                                                                                                                             |
+| `chapter-list.tsx`, `part-actions.ts` | The open work's chapters in the sidebar: select, rename, ⋯ menu (styles, split at break, move, remove), where each stands with posting. The actions themselves are in `part-actions.ts`, shared with the phone's chapter picker (`compact-chapter-picker.tsx`). |
+| `part-picker.tsx`, `part-picker.css` | Changing chapter without the sidebar: `PartPicker`, the button beside "Sections" / "Nodes" (and in the preview's header in Page, for sites whose page doesn't name the chapter), and `PartMenu`, the same menu opened from the chapter's heading on the page (`partMenu` in `SiteTargetPreviewProps`, `pageHasPartMenu` on the target). |
 | `ao3-import.tsx`                                                                                              | "Import existing AO3 work": paste Work Skin, then chapters.                                                                                                                                                                                                                                |
-| `module-list.tsx`                                                                                             | The module editor list (each module's plugin UI, sends, named sends, reorder by drag).                                                                                                                                                                                                     |
-| `module-picker.tsx`                                                                                           | "add node" (and the simple view's "Other module types…"): search, module types by category (loading and failed-load states per row), and the "Groups and templates" level (import, My groups, templates).                                                                                  |
-| `simple-editor.tsx`                                                                                           | Simple view left panel: the selected part as a list (pinned managed styles, draggable items with in-place names and ⋯ menus, blocks showing their inputs with the rest under Customize), "+ add" menu (text, styles, blocks, all module types). Shows a notice for works it can't list.    |
-| `inline-chapter-editor.tsx`                                                                                   | Direct in-preview WYSIWYG chapter editor mounted inside AO3's `#workskin .userstuff` in Simple view: chrome-less inline TipTap editors, live preview islands with edit popovers for blocks/custom modules, and a floating side rail (Styles, Format, Insert, Work Skin CSS, Panel toggle). |
+| `module-list.tsx`                                                                                             | The Nodes view's list, filtered by Selected / Scoped / Full, with what each node feeds (each module's plugin UI, sends, named sends, reorder by drag; right-click or ⋯ on a row for its actions, `rowActions` adds more).                                                                                                                                                                                                     |
+| `module-picker.tsx`                                                                                           | "Add node" (and Split's "Other module types…"): search, module types by category (loading and failed-load states per row), and the "Groups and templates" level (import, My groups, templates).                                                                                  |
+| `simple-editor.tsx` | Split's Sections: the open part as a list (draggable items with in-place names and ⋯ menus, "Also in chapter 4" for shared ones, blocks showing their inputs with the rest under Customize, managed styles last), "+ Add section" menu (text, styles, blocks, all module types). Shows a notice for works it can't list. |
+| `inline-chapter-editor.tsx` | The WYSIWYG chapter editor inside AO3's `#workskin .userstuff`: chrome-less inline TipTap editors, live preview islands with edit popovers for blocks/custom modules, and the page's tools (Styles, Format, Insert, Work Skin CSS), which are portaled to a bar over the page or the phone's bottom bar (`toolsNode`). |
 | `inline-preview-island.tsx`, `inline-template-helpers.ts`                                                     | A block or custom module shown live in the chapter: control pill, Edit popover, and in-place editing through the `data-edit-*` hooks in template output, incl. the line toolbar. Guide: `docs/inline-editing.md`.                                                                          |
-| `module-graph/`                                                                                               | React Flow graph. `index.tsx` (`ModuleGraph`: nodes, edges, connect, drag, grouping), `auto-layout.ts`, `group-cards.ts` (collapsed group rows and edge routing), `module-node.tsx`, `output-node.tsx`, `part-styles-node.tsx`, `group-node.tsx`, `consts.ts`.                             |
-| `preview.tsx`                                                                                                 | Preview pane plus the work-wide desktop toolbar (Edit sections (Simple mode), chapter, + Chapter, Post, preview/site and live/manual update). Also owns the out-of-date notice and error actions; wires `PostPreview` (and `InlineChapterEditor` for AO3 Simple view) to document actions.              |
-| `post-preview/index.tsx`                                                                                      | `PostPreview`: runs the target's fallback render and `export()`, builds `posting`/`sizing`, injects CSS, renders header/footer (with optional `chapterBody` override). Also `RenderConfigEditor`.                                                                                          |
-| `post-preview/posted-status.tsx`, `split-prompt.tsx`, `copy-to-clipboard-button.tsx`, `dark-theme-button.tsx` | Shared controls targets use in their chrome.                                                                                                                                                                                                                                               |
+| `module-graph/`                                                                                               | React Flow graph. `index.tsx` (`ModuleGraph`: nodes, edges, selection, connect, drag, grouping, right-click menus, keys, the tool bar above the canvas), `interactions.ts` (geometry for dropping, pasting and panning), `examined-mark.tsx` (the eye on the node the preview shows), `auto-layout.ts`, `group-cards.ts` (collapsed group rows and edge routing), `module-node.tsx`, `output-node.tsx`, `part-styles-node.tsx`, `group-node.tsx`, `consts.ts`.                             |
+| `preview.tsx` | Preview pane: its header (what to preview, Update, and a ⋯ menu with the site, Live update and Work Skin), the bar shown while examining one node, the out-of-date notice and error actions. Puts the Post button and the status bar's contents in the frame, and wires `PostPreview` and `InlineChapterEditor` to document actions. |
+| `post-preview/index.tsx` | `PostPreview`: runs the target's fallback render and `export()`, injects CSS, renders the header/footer (with optional `chapterBody` override), and works out what there is to post (`PostData`, in `post-data.ts`): every part, the shared stylesheet, sizes and issues. Also `RenderConfigEditor`. |
+| `post-preview/post-panel.tsx`, `issue-list.tsx`, `size.ts` | The Post panel (Work Skin, the open chapter, the others; copy, mark as posted, split when too long, clean up unused styles) and the status bar's `StatusDetails`; what the site changes; sizes in words. |
+| `post-preview/copy-to-clipboard-button.tsx`, `dark-theme-button.tsx` | Controls shared by the Post panel and target chrome. |
 | `profile-editor.tsx`                                                                                          | Custom sites dialog (create/edit/import/export/delete profiles; forget retired sites' history).                                                                                                                                                                                            |
-| `save-recovery.tsx`                                                                                           | `SaveStatus` (toolbar), `SaveErrorBanner`, `VersionHistory` dialog.                                                                                                                                                                                                                        |
-| `library-backup.tsx`                                                                                          | Sidebar Backups section.                                                                                                                                                                                                                                                                   |
-| `action-menu.tsx`, `name-popover.tsx`                                                                         | "⋯" menus (arrow-key navigation, finger-sized on touch screens); in-app naming popover (instead of `prompt()`).                                                                                                                                                                            |
+| `save-recovery.tsx`                                                                                           | `SaveStatus` (title bar), `SaveCaption` (phone), `SaveErrorBanner`, `VersionHistory` dialog.                                                                                                                                                                                                                        |
+| `library-backup.tsx`                                                                                          | Backups, in the sidebar's Backup and sync panel.                                                                                                                                                                                                                                                                   |
+| `action-menu.tsx`, `name-popover.tsx`                                                                         | "⋯" menus and right-click menus (`ActionMenu`, `ContextMenu`; arrow-key navigation, finger-sized on touch screens); in-app naming popover (instead of `prompt()`).                                                                                                                                                                            |
 | `code-editor.tsx`, `codemirror.tsx`, `rich-editor.tsx`, `tiptap-rich-editor.tsx`                              | CodeMirror and lazy-loaded TipTap WYSIWYG editor wrappers (`card` and chrome-less `inline` variants, live Work Skin canvas, CSS pieces & selection templates, floating selection menu, Format/Styles/Link/Ruby popovers).                                                                  |
 | `split-panel.tsx`, `data-preview.tsx`, `icons.tsx`, `module-status.tsx`                                       | Layout and small widgets.                                                                                                                                                                                                                                                                  |
 
@@ -207,9 +226,9 @@ which focuses the existing target copy controls rather than copying or posting b
 | Path                              | What it is                                                                                                                                                                                                                                                                                                                 |
 | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/editor/`                     | Framework-agnostic TipTap / ProseMirror extensions (`extensions.ts`, `ruby.ts`, `chapter-break.ts`, `ao3-attributes.ts`), HTML boundary conversion (`html-sync.ts`), live canvas CSS scoping (`canvas-css.ts`), built-in styles (`css-pieces.ts`, all plain style data), the style template language and field forms (`style-template.ts`), inline templates as editor nodes (`inline-template.ts`, e.g. Translate on hover), Document style wiring (`work-styles.ts`), and line reads/writes on a text input's source for line-mapped blocks (`source-lines.ts`). |
-| `src/uikit/`                      | Upstream widget kit: `Button` (async `run`), `DirPopover` (anchored modal popover), text field, checkbox, springs; eo3's `Select`, `ColorPicker`/`ColorPickerPanel` (react-colorful), `FileButton`, and `controls.css` (`.uikit-action` buttons, `.uikit-text-area`).                                                                                                                                                                                                         |
+| `src/uikit/`                      | Upstream widget kit; for the app's frame use `shell.css` (pane headers, icon buttons, `.shell-button`), `Segmented` and `Modal` (a dialog, or a sheet on phones). Also `Button` (async `run`), `DirPopover` (anchored modal popover), text field, checkbox, springs; eo3's `Select`, `ColorPicker`/`ColorPickerPanel` (react-colorful), `FileButton`, and `controls.css` (`.uikit-action` buttons, `.uikit-text-area`).                                                                                                                                                                                                         |
 | `src/util/`                       | `hash.ts` (fnv1a36), `lazy.ts`, `split-html.ts` (chapter splitting), `download.ts`, `changelog.ts`, `word-count.ts` (`countWords`, `workWordCount`: version labels and the AO3 mockup's word count).                                                                                                                       |
-| `src/groups/examples.ts`          | Built-in example groups (letters, chat, all 14 workskins) offered as Blocks in the simple view and Templates in "add node"; `exampleGroupDescription`.                                                                                                                                                                     |
+| `src/groups/examples.ts`          | Built-in example groups (letters, chat, all 14 workskins) offered as Blocks in Split and Templates in "Add node"; `exampleGroupDescription`.                                                                                                                                                                     |
 | `assets/examples/`                | Bundled example documents (`index.json` lists them; `workskins.json` is the workskin gallery catalog).                                                                                                                                                                                                                     |
 | `assets/workskins/`               | Source of the 14 workskin examples: Svelte components, `writing.js` parser, `examples.mjs`, `styles/`.                                                                                                                                                                                                                     |
 | `site/`                           | Static pages for `fanf.ink`: `site/about/` (About & Workskin Gallery) and `site/404.html`. `site/legacy/` is the old domain `eo3.dev`: a "moved" page that hands saved works to fanf.ink.                                                                                                                                  |
@@ -228,7 +247,12 @@ Each entry: the files that implement it (most important first), its tests, and w
     `src/plugins/index.ts`, `src/ui/eo3.tsx` (`renderPreview`, debounce, `stale`, `openModule`),
     `src/ui/render-inputs.ts`, `src/ui/components/preview.tsx` (errors, out-of-date notice),
     `src/ui/components/module-list.tsx`, `src/ui/components/module-graph/`.
--   **Tests:** `test/document/*`.
+-   **Copy and remove:** `copyModules`, `insertCopies` and `removeModules` in `document.ts`. Copies
+    keep the links among themselves and lose the rest, so a copy never changes the page by itself.
+-   **Examine output:** `Eo3#examine` points the preview at one node (`render.target`);
+    `ExamineBar` in `preview.tsx` and `ExaminedMark` show it.
+-   **Tests:** `test/document/*`, `test/ui/graph-interactions.test.ts`, `test/ui/node-reach.test.ts`,
+    `test/browser/graph.spec.mjs` (menus, dragging, connecting and keys in a real browser).
 -   **Start:** evaluation semantics → `document.ts`; how the editor shows modules →
     `module-list.tsx`; the graph → `module-graph/index.tsx`.
 
@@ -236,9 +260,9 @@ Each entry: the files that implement it (most important first), its tests, and w
 
 -   **Files:** `src/document.ts` (`Part`, `addPart`, `addPartWithText`, `movePart`,
     `removePart`, `partStyles`, `updatePart`, `modulesWiredToNewPart`),
-    `src/ui/components/parts-list.tsx`, `src/ui/components/module-graph/output-node.tsx` and
+    `src/ui/components/chapter-list.tsx`, `src/ui/components/module-graph/output-node.tsx` and
     `part-styles-node.tsx`, `auto-layout.ts` (one output per part), `src/storage/versions/v1.ts`
-    (`parts` in files), `preview.tsx` (part selector).
+    (`parts` in files).
 -   **Tests:** `test/document/parts.test.ts`.
 -   **Labels** ("Chapter", "Post") come from the target's `partLabel`.
 
@@ -252,19 +276,19 @@ Each entry: the files that implement it (most important first), its tests, and w
 
 -   **Files:** `src/util/split-html.ts` (`splitHtml`, `splitHtmlAtMarker`, `SPLIT_MARKER`),
     `src/document.ts` (`splittableContent`, `splitPart`), `src/ui/components/preview.tsx`
-    (`splitPart` helper), `post-preview/split-prompt.tsx` (size warning), `parts-list.tsx`
+    (`splitPart` helper), `post-preview/post-panel.tsx` (size warning), `part-actions.ts`
     ("Split at chapter break"), `src/plugins/source/text.tsx` ("insert chapter break", both
     editors).
 -   **Tests:** `test/util/split-html.test.ts`, split cases in
     `test/document/groups-and-splitting.test.ts`.
 -   **Limit** comes from the target's `partMaxChars`.
 
-### Simple view, blocks and Settings
+### Page and Split, blocks and Settings
 
 -   **Files:** `src/linear.ts` (rules, read and write), `src/document.ts` (`linear`,
     `applyLinearLayout`, `setGroupInputs`, `instantiateGroupFile`, `GroupInput`),
     `src/ui/components/simple-editor.tsx`, `src/ui/editor-view.tsx`, `src/ui/eo3.tsx`,
-    `src/ui/index.tsx` (toolbar mode switch, welcome), `src/plugins/source/settings*.ts(x)`,
+    `src/ui/index.tsx` (title bar, welcome), `src/plugins/source/settings*.ts(x)`,
     `v1.ts` and `group-file.ts` (group `inputs`).
 -   **Tests:** `test/document/linear.test.ts` (rules, rewiring, inputs round trip, every bundled
     AO3 example has a layout).
@@ -333,19 +357,19 @@ Each entry: the files that implement it (most important first), its tests, and w
 -   **Rules:** see "AO3 parity tests" in AGENTS.md. Add cases to `cases.json`, regenerate,
     never hand-edit `expected.json`.
 
-### AO3 preview page (mockup, title/author, copy buttons)
+### AO3 preview page (mockup, title/author)
 
 -   **Files:** `src/targets/ao3/preview-chrome.tsx`, `src/targets/ao3/styles.scss`,
-    `src/ui/components/post-preview/*`, `src/ui/eo3.tsx` (`DocumentSettings`: project title).
+    `src/ui/components/post-preview/*`.
 -   Copy buttons (`copy-to-clipboard-button.tsx`) report a copy, and start the posting
     reminders, only once the browser confirms it; a refused copy shows the text to copy by
     hand. Tests: `test/ui/copy-button.test.ts`.
 -   The mockup has no work details box (tags, dates, stats): those could only be made-up
     examples.
--   Above the chapter, the mockup shows the chapter's word count and an "Open Sections"
-    button (`editPanel`, passed down from `preview.tsx`); an approximate count sits next to the
-    size at the bottom. Tests: `test/ui/ao3-preview-chrome.test.ts`.
+-   The mockup holds the page only: copying, sizes and posting are in the Post panel. Tests:
+    `test/ui/ao3-preview-chrome.test.ts`.
 -   The chapter title is edited in place too (`onPartTitleChange`), like the title and byline.
+    "Chapter 2" before it opens the menu of chapters (`partMenu`).
 -   The work title and byline are edited in place in the AO3 mockup (`PrefaceField` in
     `preview-chrome.tsx`, via `onWorkTitleChange` / `onAuthorChange` in
     `SiteTargetPreviewProps`). They come from the document, not from the render, so they
@@ -355,10 +379,11 @@ Each entry: the files that implement it (most important first), its tests, and w
 
 -   **Files:** `src/document.ts` (`setPartPosted`, `cleanupUnusedSkinRules`,
     `pruneImportedSkinRules`, `forgetTargetPostingState`, per-target maps),
-    `src/ui/components/post-preview/index.tsx` (builds `PartPosting`, `markPosted`),
-    `posted-status.tsx`, `src/targets/delivery/skin-record.ts`, `parts-list.tsx` (badges),
+    `src/ui/components/post-preview/index.tsx` (builds `PostData`),
+    `post-panel.tsx`, `src/targets/delivery/skin-record.ts`, `chapter-list.tsx` (dots),
     `v1.ts` (`LEGACY_TARGET` migration).
--   **Tests:** `test/document/parts.test.ts` ("crossposting"), `test/ao3/export.test.ts`.
+-   **Tests:** `test/document/parts.test.ts` ("crossposting"), `test/ao3/export.test.ts`,
+    `test/ui/post-panel.test.ts`, `test/browser/ux-pass.spec.mjs` (copied, posted, edited).
 
 ### Importing an existing AO3 work
 
@@ -369,16 +394,16 @@ Each entry: the files that implement it (most important first), its tests, and w
 ### Custom sites (profiles) and wafrn
 
 -   **Files:** `src/targets/profile/*`, `src/ui/components/profile-editor.tsx`,
-    `src/ui/components/preview.tsx` (site selector), `src/targets/context.tsx`,
+    `src/ui/components/preview.tsx` (sites in the ⋯ menu), `src/targets/context.tsx`,
     `src/targets/wafrn/*`.
 -   **Tests:** `test/targets/profile.test.ts`, `test/wafrn-parity/`.
 
 ### Saving, version history, backups
 
 -   **Files:** `src/storage/save-controller.ts`, `checkpoints.ts`, `index.ts`, `backup.ts`,
-    `versions/v2.ts`; UI in `src/ui/components/save-recovery.tsx` (toolbar status, what changed per version, error
+    `versions/v2.ts`; UI in `src/ui/components/save-recovery.tsx` (title bar status, what changed per version, error
     banner, version history dialog), `library-backup.tsx`, `src/ui/index.tsx`
-    (toolbar "versions" button; `ApplicationTab` creates the controller and flushes on
+    (the save status opens them; `ApplicationTab` creates the controller and flushes on
     hide/blur/close), `src/ui/startup-error.tsx`.
 -   A work's local revision comes from the same IndexedDB read as its contents.
     Autosave checks that revision and writes in one transaction. If a different tab
@@ -411,7 +436,7 @@ Each entry: the files that implement it (most important first), its tests, and w
 
 -   **Files:** `src/ui/help-content.ts` (`HELP_TOPICS`, Markdown rendering, link handling,
     `openHelp`), `src/ui/help.tsx` (`HelpHost`, mounted in `src/index.tsx`), `help.css`; entry
-    points in `src/ui/index.tsx` (phone’s More menu) and `src/ui/sidebar.tsx` (Info).
+    points in `src/ui/index.tsx` (phone’s ⋯ menu, in `title-bar.tsx`) and `src/ui/sidebar.tsx` (Help and about).
 -   **Tests:** `test/ui/help.test.ts` (every guide loads and renders).
 -   **Rule:** the guides are the files in `docs/`, written for authors. Links between them
     open in Help; other relative links open the file on GitHub. To add a guide, add the file
@@ -471,8 +496,8 @@ Edit `src/targets/ao3/render/`, add inputs to `test/ao3-parity/cases.json`, run
 
 ### Add a dialog, menu or confirmation
 
-Use `showAlert`/`showConfirm` (`src/ui/dialogs.tsx`), `ActionMenu`, `NamePopover`, or a
-`<dialog>` with `showModal()` like `VersionHistory`. Never `alert/confirm/prompt`. To put
+Use `showAlert`/`showConfirm` (`src/ui/dialogs.tsx`), `ActionMenu`, `NamePopover`, or `Modal`
+(`src/uikit/modal.tsx`). Never `alert/confirm/prompt`. To put
 focus inside a `DirPopover` when it opens, use `useFocusWhenShown` (its dialog opens a frame
 or two after `open` turns true).
 
@@ -525,13 +550,13 @@ defaults, bounds, and group-file round trips.
 | Folder               | Covers                                                                                                                                        |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | `test/editor/`       | Style templates, source line reads and writes.                                                                                                |
-| `test/document/`     | Parts, groups, splitting, shared styles, evaluation, simple view layout.                                                                      |
+| `test/document/`     | Parts, groups, splitting, copying, shared styles, evaluation, Page and Split layout.                                                                      |
 | `test/ao3/`          | AO3 export, lift-styles naming.                                                                                                               |
 | `test/ao3-parity/`   | The AO3 port against otwarchive's Ruby (`expected.json` is generated).                                                                        |
 | `test/wafrn-parity/` | wafrn target against the real sanitize-html with wafrn's config.                                                                              |
 | `test/targets/`      | Custom site profiles.                                                                                                                         |
 | `test/storage/`      | Checkpoints, save controller, recovery store, backups, browser libraries.                                                                     |
-| `test/ui/`           | Save UI and lifecycle, library errors, group cards and drag, copy buttons, module picker, action menu keys, preview freshness, startup error, Help. |
+| `test/ui/`           | Save UI and lifecycle, library errors, group cards and drag, graph interactions, Post panel, works list, copy buttons, module picker, action menu keys, preview freshness, startup error, Help. |
 | `test/plugins/`      | Svelte bundler worker handling; script compiling, output types and MIME-typed data.                                                           |
 | `test/util/`         | Split HTML, changelog, word count.                                                                                                            |
 | `test/examples/`     | Workskin examples: content, layout, writing parser.                                                                                           |

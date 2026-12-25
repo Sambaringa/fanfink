@@ -4990,46 +4990,6 @@ IN REVIEW: this block is very old (2008), a bit wonky and has an unexpected effe
         display: none;
     }
 
-    /* The chapter's word count and the button that opens the edit panel, above the chapter. */
-    .chapter-edit-tools {
-        float: right;
-        display: flex;
-        align-items: center;
-        gap: 0.75em;
-        margin-right: 8px;
-
-        /* AO3's buttons look the same when disabled; this one is while the panel is open. */
-        .action:disabled {
-            opacity: 0.5;
-            cursor: default;
-            box-shadow: none;
-        }
-    }
-
-    /* AO3 turns its buttons red on hover and focus; the preview's own controls use the accent. */
-    .chapter-edit-tools,
-    .post-header,
-    #feedback {
-        .action:hover,
-        .action:focus,
-        .actions button:hover,
-        .actions button:focus {
-            color: $eo3-accent;
-        }
-    }
-
-    .chapter-word-count,
-    .post-word-count {
-        font-size: 0.9em;
-        opacity: 0.75;
-        white-space: nowrap;
-    }
-
-    .post-word-count {
-        line-height: 1.5;
-        padding-top: 2px;
-    }
-
     /* Decorative AO3 preview chrome: non-interactive, non-textual glyph framing. */
     .eo3-chrome-inert {
         pointer-events: none;
@@ -5263,10 +5223,21 @@ IN REVIEW: this block is very old (2008), a bit wonky and has an unexpected effe
         }
     }
 
-    /* Non-navigable chapter heading prefix keeps AO3's `<a>` hook for Work Skins without hover. */
-    .chapter.preface .title > a.eo3-chrome-dead-link {
-        pointer-events: none;
-        cursor: default;
+    /* "Chapter 2" opens the menu of chapters. */
+    .chapter.preface .title > a.eo3-chapter-menu {
+        cursor: pointer;
+
+        &::after {
+            content: '';
+            display: inline-block;
+            width: 0.3em;
+            height: 0.3em;
+            margin: 0 0.2em 0.2em 0.35em;
+            border: solid currentColor;
+            border-width: 0 1px 1px 0;
+            opacity: 0.6;
+            transform: rotate(45deg);
+        }
     }
 
     /* Titles and byline edited in place: the hidden copy sizes the field to its text. */
@@ -5276,29 +5247,35 @@ IN REVIEW: this block is very old (2008), a bit wonky and has an unexpected effe
         vertical-align: top;
 
         &::after,
-        > input {
+        > textarea {
             grid-area: 1 / 1;
+            box-sizing: border-box;
+            min-width: 2em;
             font: inherit;
             color: inherit;
             letter-spacing: inherit;
+            line-height: inherit;
             text-align: inherit;
             padding: 0 0.15em;
             margin: 0;
+            border: 1px dashed transparent;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
         }
 
         &::after {
             content: attr(data-value) ' ';
             visibility: hidden;
-            white-space: pre;
-            overflow: hidden;
         }
 
-        > input {
+        > textarea {
             width: 100%;
-            min-width: 2em;
+            height: 100%;
+            min-height: 0;
+            overflow: hidden;
+            resize: none;
             background: none;
             /* a faint dashed underline says "you can type here", also where nothing hovers */
-            border: 1px dashed transparent;
             border-bottom-color: color-mix(in srgb, currentColor 40%, transparent);
             border-radius: 0.2em;
             box-shadow: none;
@@ -5361,177 +5338,6 @@ IN REVIEW: this block is very old (2008), a bit wonky and has an unexpected effe
         &:active,
         &:focus {
             outline: 1px dotted;
-        }
-    }
-
-    .post-footer-simulate {
-        flex-wrap: wrap;
-        justify-content: flex-end;
-        width: 100%;
-        margin-bottom: 0.5em;
-        border-bottom-left-radius: inherit;
-        border-bottom-right-radius: inherit;
-
-        --size-meter-fg: 0 0 0;
-
-        .posted-status {
-            flex: 1 0 100%;
-            min-width: 0;
-            margin: 0;
-            justify-content: flex-end;
-
-            .i-note,
-            .skin-cleanup {
-                flex-basis: 100%;
-                min-width: 0;
-                max-width: 100%;
-                overflow-wrap: anywhere;
-                line-height: 1.5;
-            }
-        }
-
-        button {
-            flex-shrink: 0;
-            box-sizing: border-box;
-            max-width: 100%;
-            height: auto;
-            white-space: normal;
-            overflow-wrap: anywhere;
-        }
-
-        .post-size-meter {
-            min-width: 0;
-            overflow-wrap: anywhere;
-            line-height: 1.5;
-            padding-top: 2px;
-            --size-of-max: 0;
-            color: color-mix(
-                in oklab,
-                rgb(var(--size-meter-fg)),
-                rgb(var(--P-color-warning)) calc(var(--size-of-max) * 100%)
-            );
-
-            .i-warning {
-                border: 1px solid;
-                border-radius: 0.5em;
-                padding: 0.1em 0.4em;
-            }
-        }
-
-        .copy-to-clipboard {
-            --color-stop-1: rgb(255 255 255);
-            --color-stop-2: rgb(221 221 221);
-            --color-stop-3: rgb(187 187 187);
-
-            background-image: linear-gradient(
-                var(--color-stop-1) 2%,
-                var(--color-stop-2) 95%,
-                var(--color-stop-3) 100%
-            );
-
-            background-origin: border-box;
-            background-clip: padding-box, border-box;
-            transition: --color-stop-1 0.2s, --color-stop-2 0.2s, --color-stop-3 0.2s, color 0.2s;
-
-            &:disabled {
-                opacity: 0.5;
-            }
-
-            &:active {
-                --color-stop-1: rgb(var(--P-color-accent));
-                --color-stop-2: rgb(var(--P-color-accent) / 0.9);
-                --color-stop-3: rgb(var(--P-color-accent) / 0.8);
-                color: white;
-            }
-
-            &.did-copy {
-                --color-stop-1: rgb(var(--P-color-accent));
-                --color-stop-2: rgb(var(--P-color-accent) / 0.9);
-                --color-stop-3: rgb(var(--P-color-accent) / 0.5);
-
-                animation: P-post-preview-copy-to-clipboard-did-copy 1.5s;
-
-                @keyframes P-post-preview-copy-to-clipboard-did-copy {
-                    0% {
-                        --color-stop-1: rgb(var(--P-color-accent));
-                        --color-stop-2: rgb(var(--P-color-accent) / 0.9);
-                        --color-stop-3: rgb(var(--P-color-accent) / 0.5);
-                        color: transparent;
-                    }
-
-                    90% {
-                        --color-stop-1: rgb(var(--P-color-accent));
-                        --color-stop-2: rgb(var(--P-color-accent) / 0.9);
-                        --color-stop-3: rgb(var(--P-color-accent) / 0.5);
-                        color: transparent;
-                    }
-
-                    100% {
-                        --color-stop-1: rgb(255 255 255);
-                        --color-stop-2: rgb(221 221 221);
-                        --color-stop-3: rgb(187 187 187);
-                        color: transparent;
-                    }
-                }
-
-                &::after {
-                    content: '✓ Copied!';
-                    letter-spacing: -0.1em;
-                    font-weight: bold;
-                    position: absolute;
-                    top: 50%;
-                    left: 50%;
-                    transform: translate(-50%, -50%);
-                    color: white;
-
-                    animation: P-post-preview-copy-to-clipboard-did-copy-after 1s;
-
-                    @keyframes P-post-preview-copy-to-clipboard-did-copy-after {
-                        0% {
-                            transform: translate(-50%, -50%) scale(0.01);
-                            animation-timing-function: cubic-bezier(0.2, 0.7, 0.6, 1);
-                        }
-
-                        15% {
-                            transform: translate(-50%, -50%) scale(1.2);
-                            animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
-                        }
-
-                        40% {
-                            transform: translate(-50%, -50%);
-                        }
-
-                        90% {
-                            color: white;
-                        }
-
-                        100% {
-                            color: transparent;
-                        }
-                    }
-                }
-            }
-        }
-
-        .copy-to-clipboard-warnings {
-            .i-warnings {
-                list-style: none;
-                padding: 0;
-                margin: 0;
-                width: 80vw;
-                max-width: 32ch;
-
-                li {
-                    padding: 0.5em 1em;
-                    border-bottom: 1px solid var(--P-separator);
-                }
-            }
-
-            .i-buttons {
-                padding: 0.5em 1em;
-                display: flex;
-                justify-content: space-between;
-            }
         }
     }
 }

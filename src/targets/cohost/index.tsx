@@ -2,12 +2,12 @@ import { SiteTargetPlugin } from '../types';
 import { RenderConfig, DEFAULT_RENDER_CONFIG, CONFIG_ITEMS } from './config';
 import { loadRenderer, COHOST_RENDERER_VERSION } from './live-renderer';
 import {
+    ERRORS,
     renderMarkdown,
     handleAsyncErrors,
     COHOST_APPROX_MAX_PAYLOAD_SIZE,
 } from './fallback-renderer';
 import { CohostPreviewHeader } from './preview-header';
-import { CohostPreviewFooter } from './preview-footer';
 import { EXPORT_ACTIONS } from './export-actions';
 import { exportWork } from './export';
 import { CohostPlusIcon, CohostRegularIcon, PreviewRenderIcon } from '../../ui/components/icons';
@@ -32,7 +32,7 @@ const plugin: SiteTargetPlugin<RenderConfig> = {
     scanForAsyncErrors: handleAsyncErrors,
 
     PreviewHeader: CohostPreviewHeader,
-    PreviewFooter: CohostPreviewFooter,
+    errorRegistry: ERRORS,
 
     previewSettings: ['darkTheme', 'siteDarkTheme', 'prefersReducedMotion'],
 

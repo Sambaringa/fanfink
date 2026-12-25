@@ -25,7 +25,7 @@ questions to ask.
 
 4. Open the nodes view. On the Settings node, open **Fields**.
 5. Add a field for each question. To change a field, open **Options for** that field.
-6. Go to the simple view. Open **Customize** and click **show up front** on the Settings node.
+6. Go to **Split**. Open **Customize** and click **show up front** on the Settings node.
 
 Now the writer sees the form. The other nodes stay in **Customize**, out of the way.
 
@@ -174,7 +174,7 @@ never runs the code when someone opens a work.
 ## Make CSS, HTML or Svelte from settings: the Script node
 
 A **Script** node runs TypeScript or JavaScript and gives its result to other nodes. To add
-one, open the nodes view, click "add node" and look under **Advanced**.
+one, open the nodes view, click **+ Add node** and look under **Advanced**.
 
 The default export is the output. It can be text, or a function that returns text. The
 function can be `async`.

@@ -1,0 +1,234 @@
+.title-bar {
+    display: grid;
+    flex: none;
+    grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
+    gap: 12px;
+    align-items: center;
+    box-sizing: border-box;
+    height: var(--P-title-bar);
+    padding: 0 10px 0 8px;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--P-ink);
+    background: var(--P-chrome);
+    border-bottom: 1px solid var(--P-line);
+
+    > .i-start,
+    > .i-end {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        min-width: 0;
+    }
+
+    > .i-end {
+        justify-content: end;
+    }
+
+    .i-post {
+        display: contents;
+    }
+
+    .i-memory-storage-warning {
+        min-height: 26px;
+        margin-right: 4px;
+        padding: 0 8px;
+        font: inherit;
+        color: rgb(var(--P-color-danger-fg));
+        background: rgb(var(--P-color-danger));
+        border: none;
+        border-radius: var(--P-radius);
+        cursor: pointer;
+    }
+
+    .i-memory-storage-warning-details {
+        width: 90vw;
+        max-width: 30em;
+        padding: 1em;
+
+        .i-title {
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+
+        .i-error-title {
+            margin-top: 1em;
+            margin-bottom: 0.5em;
+        }
+
+        .i-error {
+            margin: 0;
+            padding: 0.5em;
+            background: rgb(var(--P-card-bg));
+            border-radius: 0.5em;
+            overflow: auto;
+        }
+    }
+
+    /* narrow windows: the view switch keeps its icons, saving keeps its dot */
+    @media (max-width: 960px) {
+        > .segmented > button {
+            padding: 0 10px;
+
+            > span {
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                overflow: hidden;
+                clip-path: inset(50%);
+            }
+        }
+    }
+}
+
+.application-tabs {
+    display: flex;
+    gap: 2px;
+    min-width: 0;
+    margin-left: 4px;
+
+    > .i-tab {
+        display: flex;
+        flex: 0 1 auto;
+        align-items: center;
+        min-width: 32px;
+        max-width: 220px;
+        height: 30px;
+        color: var(--P-mute);
+        border-radius: var(--P-radius);
+
+        &:hover {
+            color: var(--P-ink);
+            background: var(--P-hover);
+        }
+
+        &.is-active {
+            flex-shrink: 0.5;
+            color: var(--P-ink);
+            background: var(--P-raised);
+            box-shadow: 0 0 0 1px var(--P-line);
+        }
+
+        > .i-open {
+            flex: 1;
+            align-self: stretch;
+            min-width: 0;
+            margin: 0;
+            padding: 0 4px 0 10px;
+            overflow: hidden;
+            font: inherit;
+            text-align: left;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: inherit;
+            background: none;
+            border: none;
+            border-radius: inherit;
+            cursor: pointer;
+        }
+
+        > .i-close {
+            display: grid;
+            flex: none;
+            place-items: center;
+            width: 20px;
+            height: 20px;
+            margin: 0 5px 0 0;
+            padding: 0;
+            color: var(--P-mute);
+            background: none;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+
+            > .line-icon {
+                width: 12px;
+                height: 12px;
+            }
+
+            &:hover {
+                color: var(--P-ink);
+                background: var(--P-pressed);
+            }
+        }
+
+        > button:focus-visible {
+            outline: 2px solid var(--P-accink);
+            outline-offset: -2px;
+        }
+    }
+}
+
+.title-bar.is-compact {
+    display: flex;
+    gap: 4px;
+    height: 52px;
+    padding: 0 10px 0 6px;
+
+    > .i-chapter {
+        flex: 1;
+        min-width: 0;
+    }
+}
+
+.status-bar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 16px;
+    box-sizing: border-box;
+    height: 26px;
+    padding: 0 12px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--P-mute);
+    background: var(--P-chrome);
+    border-top: 1px solid var(--P-line);
+    white-space: nowrap;
+
+    > .i-work {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        gap: 16px;
+        min-width: 0;
+        overflow: hidden;
+
+        > * {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* rendered by another part of the preview, so it may come first in the page */
+        > .i-live {
+            order: 1;
+            margin-left: auto;
+        }
+    }
+
+    .is-ok {
+        color: var(--P-ok);
+    }
+
+    .is-warn {
+        color: var(--P-warn);
+    }
+
+    button {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        align-self: stretch;
+        padding: 0;
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: none;
+        cursor: pointer;
+
+        &:hover {
+            text-decoration: underline;
+        }
+    }
+}

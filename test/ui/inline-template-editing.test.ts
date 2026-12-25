@@ -159,8 +159,6 @@ describe('InlineChapterEditor inline CSS template editing', () => {
                         partId: doc.parts[0].id,
                         renderOutput: null,
                         fallbackHtml: '',
-                        panelOpen: false,
-                        onTogglePanel: () => {},
                     })
                 );
             });
@@ -246,8 +244,6 @@ describe('InlineChapterEditor inline CSS template editing', () => {
                         partId: doc.parts[0].id,
                         renderOutput: null,
                         fallbackHtml: '',
-                        panelOpen: false,
-                        onTogglePanel: () => {},
                     })
                 );
             });
@@ -320,8 +316,6 @@ describe('InlineChapterEditor inline CSS template editing', () => {
                         partId: doc.parts[0].id,
                         renderOutput: fakeRenderOutput,
                         fallbackHtml: '',
-                        panelOpen: false,
-                        onTogglePanel: () => {},
                     })
                 );
             });
@@ -466,8 +460,6 @@ describe('InlineChapterEditor inline CSS template editing', () => {
                     partId: doc.parts[0].id,
                     renderOutput: fakeRenderOutput,
                     fallbackHtml: '',
-                    panelOpen: false,
-                    onTogglePanel: () => {},
                 })
             );
         });
@@ -563,8 +555,6 @@ describe('InlineChapterEditor inline CSS template editing', () => {
                         partId: doc.parts[0].id,
                         renderOutput: null,
                         fallbackHtml: '',
-                        panelOpen: false,
-                        onTogglePanel: () => {},
                     })
                 );
             });
@@ -681,8 +671,6 @@ describe('InlineChapterEditor inline CSS template editing', () => {
                         partId: doc.parts[0].id,
                         renderOutput: fakeRenderOutput,
                         fallbackHtml: '',
-                        panelOpen: false,
-                        onTogglePanel: () => {},
                     })
                 )
             );
@@ -776,8 +764,6 @@ describe('rich data-edit slots keep inline styles', () => {
                         partId: doc.parts[0].id,
                         renderOutput: null,
                         fallbackHtml: '',
-                        panelOpen: false,
-                        onTogglePanel: () => {},
                     })
                 );
             });

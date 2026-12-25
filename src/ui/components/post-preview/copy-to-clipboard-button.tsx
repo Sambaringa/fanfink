@@ -3,16 +3,22 @@ import { DirPopover } from '../../../uikit/dir-popover';
 import { Button } from '../../../uikit/button';
 import { SiteTargetExportAction, SiteTargetExportOutput } from '../../../targets/types';
 import { useFocusWhenShown } from '../../focus-when-shown';
+import { LineIcon } from '../icons';
 import './copy-to-clipboard-button.css';
 
 export function CopyToClipboardButton({
     action,
     exportOutput,
+    className = 'shell-button',
+    iconOnly,
     disabled,
     onCopied,
 }: {
     action: SiteTargetExportAction;
     exportOutput: SiteTargetExportOutput;
+    className?: string;
+    /** Shows only the icon; the action's label becomes its accessible name. */
+    iconOnly?: boolean;
     disabled?: boolean;
     onCopied?: (outputId: string) => void;
 }) {
@@ -66,13 +72,21 @@ export function CopyToClipboardButton({
         <>
             <button
                 ref={button}
+                type="button"
                 disabled={disabled}
-                className={'button-appearance copy-to-clipboard' + (copied ? ' did-copy' : '')}
+                className={className + ' copy-to-clipboard' + (copied ? ' did-copy' : '')}
+                aria-label={iconOnly ? action.label : undefined}
+                title={iconOnly ? action.label : undefined}
                 onClick={tryCopy}
             >
-                {action.label}
+                <LineIcon name={copied ? 'check' : 'copy'} />
+                {!iconOnly && (copied ? 'Copied' : action.label)}
             </button>
+            <span className="uikit-visually-hidden" role="status">
+                {copied && 'Copied'}
+            </span>
             <DirPopover
+                portal
                 anchor={button.current}
                 open={warningsOpen}
                 onClose={() => setWarningsOpen(false)}
@@ -104,6 +118,7 @@ export function CopyToClipboardButton({
                 </div>
             </DirPopover>
             <DirPopover
+                portal
                 anchor={button.current}
                 open={manual !== null}
                 onClose={() => setManual(null)}

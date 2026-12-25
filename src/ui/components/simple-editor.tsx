@@ -22,43 +22,52 @@ import {
 import { MODULES } from '../../plugins';
 import { SettingsForm } from '../../plugins/source/settings';
 import type { SettingsData } from '../../plugins/source/settings-values';
-import { EXAMPLE_GROUPS } from '../../groups/examples';
+import { useExamples } from '../../groups/use-examples';
 import { listLibraryGroups } from '../../storage/group-library';
 import { GroupFile } from '../../storage/group-file';
 import { DirPopover } from '../../uikit/dir-popover';
 import { useSiteTarget } from '../../targets/context';
 import { showAlert, showConfirm } from '../dialogs';
 import { setEditorView } from '../editor-view';
-import { useFocusWhenShown } from '../focus-when-shown';
+import { focusEditor, useFocusWhenShown } from '../focus-when-shown';
 import { ActionMenu, MenuAction } from './action-menu';
-import { EditIcon } from './icons';
+import { EditIcon, LineIcon } from './icons';
 import { TextField } from '../../uikit/text-field';
 import { ModulePicker } from './module-picker';
+import { PartPicker } from './part-picker';
 import './simple-editor.css';
 
 /**
- * The simple editor: the selected part as a list of items, top to bottom, with the wiring
- * following from the order (see `linear.ts`). Works it can't show as a list get a notice and a
- * way into the nodes view instead.
+ * The Split view's sections: the selected part as a list of items, top to bottom, with the
+ * wiring following from the order (see `linear.ts`). Works it can't show as a list get a notice
+ * and a way into the nodes view instead.
  */
-export function SimpleEditor({ document, partId, userData }: SimpleEditor.Props) {
+export function SimpleEditor({ document, partId, onSelectPart, userData }: SimpleEditor.Props) {
     const target = useSiteTarget();
     const label = target.plugin?.partLabel ?? 'Part';
+    const lower = label.toLowerCase();
     const part = document.findPart(partId ?? '') ?? document.parts[0];
     const partIndex = document.parts.indexOf(part);
     const result = document.linear;
 
     if (!('layout' in result)) {
         return (
-            <section className="simple-editor" aria-label="Simple editor">
+            <section className="simple-editor" aria-label="Sections">
+                <header className="pane-header">
+                    <h2 className="i-heading">Sections</h2>
+                    <PartPicker document={document} selected={part} onSelectPart={onSelectPart} />
+                </header>
                 <div className="i-notice">
                     <p>
-                        This work is connected in a way the simple view can’t show as a list, so it
-                        can only be edited in the nodes view.
+                        This work is connected in a way that can’t be shown as a list of sections,
+                        so it can only be edited in Nodes.
                     </p>
                     <p className="i-reason">{result.reason}</p>
-                    <button className="i-button is-primary" onClick={() => setEditorView('nodes')}>
-                        Switch to nodes view
+                    <button
+                        className="shell-button is-primary"
+                        onClick={() => setEditorView('nodes')}
+                    >
+                        Open Nodes
                     </button>
                 </div>
             </section>
@@ -129,8 +138,8 @@ export function SimpleEditor({ document, partId, userData }: SimpleEditor.Props)
     };
     const remove = async (index: number, name: string, mirrored: boolean) => {
         const message = mirrored
-            ? `Remove “${name}” from this ${label.toLowerCase()}? It stays in the others.`
-            : `Remove “${name}” from this ${label.toLowerCase()}?`;
+            ? `Remove “${name}” from this ${lower}? It stays in the others.`
+            : `Remove “${name}” from this ${lower}?`;
         const yes = await showConfirm(message, { confirmLabel: 'Remove', danger: true });
         if (yes) setItems(items.filter((_, i) => i !== index));
     };
@@ -164,15 +173,23 @@ export function SimpleEditor({ document, partId, userData }: SimpleEditor.Props)
 
     return (
         <section className="simple-editor" aria-label={`${partName(partIndex)} contents`}>
-            {pinned.map((mod) => (
-                <PinnedStyles
-                    key={mod.id}
-                    document={document}
-                    module={mod}
-                    partLabel={label}
-                    userData={userData?.get(mod.id)}
+            <header className="pane-header">
+                <h2 className="i-heading">Sections</h2>
+                <PartPicker document={document} selected={part} onSelectPart={onSelectPart} />
+                <span className="i-spacer" />
+                <AddMenu
+                    onAdd={add}
+                    mirrorChoices={mirrorChoices}
+                    buttonClassName="shell-button is-small"
+                    anchorBias="below"
+                    buttonLabel={
+                        <>
+                            <LineIcon name="plus" />
+                            Add section
+                        </>
+                    }
                 />
-            ))}
+            </header>
             {items.length ? (
                 <ItemList
                     document={document}
@@ -189,9 +206,17 @@ export function SimpleEditor({ document, partId, userData }: SimpleEditor.Props)
                         mod.title = name;
                         document.insertModule(mod);
                     }}
-                    mirroredIn={(item) => {
-                        const shown = partsWith(item);
-                        return shown.length > 1 ? shortPartNames(shown.map(({ j }) => j)) : null;
+                    sharing={(i) => {
+                        const shared = partsWith(items[i]).filter(({ p }) => p.id !== part.id);
+                        if (!shared.length) return null;
+                        return {
+                            label: lower,
+                            others: shared.map(({ p, j }) => ({
+                                number: j + 1,
+                                open: () => onSelectPart(p.id),
+                            })),
+                            separate: () => separate(i),
+                        };
                     }}
                     actions={(i, name) => {
                         const item = items[i];
@@ -215,9 +240,7 @@ export function SimpleEditor({ document, partId, userData }: SimpleEditor.Props)
                                 ? [{ label: 'Make a separate copy here', run: () => separate(i) }]
                                 : []),
                             {
-                                label: mirrored
-                                    ? `Remove from this ${label.toLowerCase()}`
-                                    : 'Remove',
+                                label: mirrored ? `Remove from this ${lower}` : 'Remove',
                                 danger: true,
                                 run: () => remove(i, name, mirrored),
                             },
@@ -226,11 +249,19 @@ export function SimpleEditor({ document, partId, userData }: SimpleEditor.Props)
                 />
             ) : (
                 <p className="i-empty">
-                    This {label.toLowerCase()} is empty. Add your text, or a ready-made block like a
-                    letter or a text-message thread.
+                    This {lower} is empty. Add your text, or a ready-made block like a letter or a
+                    text-message thread.
                 </p>
             )}
-            <AddMenu onAdd={add} mirrorChoices={mirrorChoices} />
+            {pinned.map((mod) => (
+                <PinnedStyles
+                    key={mod.id}
+                    document={document}
+                    module={mod}
+                    partLabel={label}
+                    userData={userData?.get(mod.id)}
+                />
+            ))}
         </section>
     );
 }
@@ -269,9 +300,8 @@ export function revealSimpleItem(root: ParentNode, moduleId: ModuleId): boolean 
     card.scrollIntoView?.({ block: 'start' });
     // after the card has unfolded
     setTimeout(() => {
-        card.querySelector<HTMLElement>(
-            '.i-body .cm-content, .i-body textarea, .i-body [contenteditable="true"]'
-        )?.focus({ preventScroll: true });
+        const body = card.querySelector<HTMLElement>('.i-body');
+        if (body) focusEditor(body);
     });
     return true;
 }
@@ -280,6 +310,7 @@ export namespace SimpleEditor {
     export interface Props {
         document: Document;
         partId: string | null;
+        onSelectPart: (partId: string) => void;
         userData?: Map<ModuleId, UserData>;
     }
 }
@@ -405,7 +436,7 @@ function ItemList({
     userData,
     onMove,
     onRename,
-    mirroredIn,
+    sharing,
     actions,
 }: {
     document: Document;
@@ -413,8 +444,8 @@ function ItemList({
     userData?: Map<ModuleId, UserData>;
     onMove: (from: number, to: number) => void;
     onRename: (item: LinearItem, name: string) => void;
-    /** Where an item is mirrored ("Chapters 1, 3"), or null when only this part lists it. */
-    mirroredIn: (item: LinearItem) => string | null;
+    /** The other parts listing an item, or null when only this one does. */
+    sharing: (index: number) => Sharing | null;
     actions: (index: number, name: string) => MenuAction[];
 }) {
     const list = useRef<HTMLOListElement>(null);
@@ -497,7 +528,7 @@ function ItemList({
                                 item={item}
                                 name={name}
                                 folded={!!drag}
-                                mirroredIn={mirroredIn(item)}
+                                sharing={sharing(i)}
                                 userData={userData}
                                 controls={
                                     <>
@@ -530,13 +561,10 @@ function ItemList({
                                             onPointerUp={(e) => endDrag(e.clientY, true)}
                                             onPointerCancel={(e) => endDrag(e.clientY, false)}
                                         >
-                                            <span className="i-drag-icon" aria-hidden>
-                                                <span className="i-line" />
-                                                <span className="i-line" />
-                                                <span className="i-line" />
-                                            </span>
+                                            <LineIcon name="grip" />
                                         </button>
                                         <ActionMenu
+                                            className="icon-button"
                                             label={`${name} actions`}
                                             actions={actions(i, name)}
                                         />
@@ -621,7 +649,7 @@ function ItemCard({
     name,
     controls,
     onRename,
-    mirroredIn = null,
+    sharing = null,
     folded = false,
     userData,
 }: {
@@ -630,7 +658,7 @@ function ItemCard({
     name: string;
     controls: React.ReactNode;
     onRename: (name: string) => void;
-    mirroredIn?: string | null;
+    sharing?: Sharing | null;
     /** Shows only the header, as while dragging. */
     folded?: boolean;
     userData?: Map<ModuleId, UserData>;
@@ -656,9 +684,7 @@ function ItemCard({
                     aria-label={open ? `Hide “${name}”` : `Show “${name}”`}
                     onClick={() => setOpen(!open)}
                 >
-                    <span className="i-arrow" aria-hidden>
-                        {open ? '▾' : '▸'}
-                    </span>
+                    <LineIcon name={open ? 'down' : 'right'} />
                 </button>
                 <div className="i-title">
                     <EditableName
@@ -668,16 +694,7 @@ function ItemCard({
                         onRename={onRename}
                     />
                     {kind !== name ? <span className="i-kind">{kind}</span> : null}
-                    {mirroredIn ? (
-                        <span
-                            className="i-mirrored"
-                            title={`The same ${
-                                kind.toLowerCase() || 'item'
-                            } is in ${mirroredIn}; editing it here changes it there too.`}
-                        >
-                            mirrored · {mirroredIn}
-                        </span>
-                    ) : null}
+                    {sharing && !folded ? <SharedWith sharing={sharing} /> : null}
                 </div>
                 <div className="i-controls">{controls}</div>
             </header>
@@ -699,6 +716,84 @@ function ItemCard({
             </div>
         </article>
     );
+}
+
+/** An item listed in other parts too: the same module or block, so edits reach all of them. */
+interface Sharing {
+    /** What a part is called, in lower case. */
+    label: string;
+    others: { number: number; open: () => void }[];
+    /** Replaces the item here with its own copy. */
+    separate: () => Promise<void>;
+}
+
+/** "Also in chapter 4", which opens what can be done about it. */
+function SharedWith({ sharing: { label, others, separate } }: { sharing: Sharing }) {
+    const button = useRef<HTMLButtonElement>(null);
+    const [open, setOpen] = useState(false);
+    const names = `${label}${others.length > 1 ? 's' : ''} ${listNumbers(others)}`;
+    return (
+        <>
+            <button
+                type="button"
+                className="i-shared"
+                ref={button}
+                aria-haspopup="dialog"
+                aria-expanded={open}
+                onClick={() => setOpen(true)}
+            >
+                Also in {names}
+            </button>
+            <DirPopover
+                portal
+                shade={false}
+                anchor={button.current}
+                anchorBias="corner"
+                label={`Shared with ${names}`}
+                open={open}
+                onClose={() => setOpen(false)}
+            >
+                <div className="shared-section">
+                    <h3>Shared with {names}</h3>
+                    <p>
+                        Edits here change {others.length > 1 ? `all ${others.length + 1}` : 'both'}{' '}
+                        {label}s.
+                    </p>
+                    <button
+                        type="button"
+                        className="shell-button"
+                        onClick={() => {
+                            setOpen(false);
+                            void separate();
+                        }}
+                    >
+                        <LineIcon name="copy" />
+                        Make a separate copy here
+                    </button>
+                    {others.map((other) => (
+                        <button
+                            key={other.number}
+                            type="button"
+                            className="shell-button"
+                            onClick={() => {
+                                setOpen(false);
+                                other.open();
+                            }}
+                        >
+                            Open {label} {other.number}
+                        </button>
+                    ))}
+                </div>
+            </DirPopover>
+        </>
+    );
+}
+
+/** "4", "2 and 4", "2, 3 and 4". */
+function listNumbers(others: { number: number }[]): string {
+    const numbers = others.map(({ number }) => number);
+    const last = numbers.pop();
+    return numbers.length ? `${numbers.join(', ')} and ${last}` : String(last);
 }
 
 /** A block: its inputs up front, everything else folded under "Customize". */
@@ -836,9 +931,7 @@ function PinnedStyles({
                     aria-expanded={open}
                     onClick={() => setOpen(!open)}
                 >
-                    <span className="i-arrow" aria-hidden>
-                        {open ? '▾' : '▸'}
-                    </span>
+                    <LineIcon name={open ? 'down' : 'right'} />
                     <span className="i-name">
                         <span className="i-name-text">{name}</span>
                     </span>
@@ -860,8 +953,8 @@ export type Added = { modules?: AnyModule[]; groups?: ModuleGroup[] };
 export function AddMenu({
     onAdd,
     mirrorChoices,
-    buttonClassName = 'i-add-button',
-    buttonLabel = '+ add',
+    buttonClassName,
+    buttonLabel,
     buttonTitle,
     ariaLabel,
     anchorBias = 'left',
@@ -870,8 +963,8 @@ export function AddMenu({
     onAdd: (item: LinearItem, added: Added) => void;
     /** Items listed in other parts, to mirror here. */
     mirrorChoices: { title: string; description: string; add: () => void }[];
-    buttonClassName?: string;
-    buttonLabel?: React.ReactNode;
+    buttonClassName: string;
+    buttonLabel: React.ReactNode;
     buttonTitle?: string;
     ariaLabel?: string;
     anchorBias?: 'above' | 'below' | 'left' | 'right';
@@ -883,6 +976,7 @@ export function AddMenu({
     const [query, setQuery] = useState('');
     const [allTypes, setAllTypes] = useState(false);
     const library = open ? listLibraryGroups() : [];
+    const examples = useExamples(open);
 
     useEffect(() => {
         if (open) setQuery('');
@@ -934,7 +1028,9 @@ export function AddMenu({
     ].filter((entry) => matches(entry.title, entry.description, entry.keywords));
 
     const libraryEntries = library.filter((entry) => matches(entry.file.title, 'my groups'));
-    const blockEntries = EXAMPLE_GROUPS.filter((file) => matches(file.title, 'blocks templates'));
+    const blockEntries = (examples?.EXAMPLE_GROUPS ?? []).filter((file) =>
+        matches(file.title, 'blocks templates')
+    );
     const filteredMirrors = mirrorChoices.filter((choice) =>
         matches(choice.title, choice.description, 'mirror chapter')
     );

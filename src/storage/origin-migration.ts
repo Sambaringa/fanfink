@@ -120,7 +120,7 @@ export function listenForOriginMigration({
                 await alert(
                     `Couldn’t import your library automatically (${String(
                         error
-                    )}). Download a backup file on ${from} and use Backups → import backup… here instead.`,
+                    )}). Download a backup file on ${from} and use Backup and sync → Import backup… here instead.`,
                     'Couldn’t move library'
                 );
             }

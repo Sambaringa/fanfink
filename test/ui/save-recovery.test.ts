@@ -106,6 +106,10 @@ async function click(label: string) {
     });
 }
 
+async function openHistory() {
+    await act(async () => container.querySelector<HTMLButtonElement>('.save-status')!.click());
+}
+
 describe('save recovery controls', () => {
     it('shows failure, preserves editing and recovers with an explicit retry', async () => {
         const { work, storage } = await setup();
@@ -120,14 +124,16 @@ describe('save recovery controls', () => {
         expect(container.textContent).toContain('Download work');
         save.mockImplementation(original);
         await click('Retry save');
-        expect(container.querySelector('.save-status')?.textContent).toBe('Saved on this device');
+        // with the time beside it, out of what screen readers announce
+        expect(container.querySelector('.save-status [role="status"]')?.textContent).toBe('Saved');
+        expect(container.querySelector('.save-status')?.textContent).toMatch(/^Saved \d+:\d\d/);
         expect(container.querySelector('.save-error-banner')).toBeNull();
         expect((await storage.getDocument('work'))?.title).toBe('Latest writing');
     });
 
     it('opts in, inspects without executing and restores with retained history', async () => {
         const { work } = await setup();
-        await click('Saved on this device');
+        await openHistory();
         const checkbox = container.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
         expect(checkbox.checked).toBe(false);
         await act(async () => {
@@ -154,7 +160,7 @@ describe('save recovery controls', () => {
 
     it('labels each version with what changed since the one before', async () => {
         const { work } = await setup();
-        await click('Saved on this device');
+        await openHistory();
         await act(async () => {
             Simulate.change(container.querySelector('input[type="checkbox"]')!, {
                 target: { checked: true },

@@ -24,6 +24,8 @@ export interface SaveState {
     recoveryError: string | null;
     conflict?: SaveCommit['conflict'];
     recovery: RecoveryState;
+    /** When this tab last saved the work; unset until it has. */
+    savedAt?: number;
 }
 
 /** One ordered writer per open work; edits made during a save always get another save. */
@@ -144,7 +146,11 @@ export class SaveController {
                         if (!this.disposed) this.options.onCopy?.(original, result.id);
                     }
                     if (generation === this.generation) this.dirty = false;
-                    this.publish({ status: this.dirty ? 'pending' : 'saved', error: null });
+                    this.publish({
+                        status: this.dirty ? 'pending' : 'saved',
+                        error: null,
+                        savedAt: Date.now(),
+                    });
                     if (!this.disposed && !this.dirty) this.options.onSaved?.();
                 } catch (error) {
                     this.publish({

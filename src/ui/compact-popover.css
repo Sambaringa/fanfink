@@ -2,33 +2,38 @@
     min-width: 0;
     position: relative;
 
+    /* the open chapter on a phone: its name, and under it where it is and whether it's saved */
     &.has-caption > .compact-trigger {
         align-items: start;
-        padding-top: 0.22rem;
+        min-height: 44px;
+        padding: 5px 8px;
+        font-size: 15px;
+        line-height: 18px;
+        border-color: transparent;
+        justify-content: start;
     }
 
-    > .i-save-caption {
+    > .i-caption {
         position: absolute;
-        left: 0.6rem;
-        bottom: 0.22rem;
-        max-width: calc(100% - 2rem);
-        white-space: nowrap;
+        left: 9px;
+        bottom: 5px;
+        max-width: calc(100% - 18px);
         overflow: hidden;
+        font-size: 12px;
+        line-height: 16px;
+        color: var(--P-mute);
         text-overflow: ellipsis;
-        color: rgb(var(--P-toolbar-fg) / 0.78);
-        font-size: 0.7rem;
-        line-height: 1;
+        white-space: nowrap;
         pointer-events: none;
 
-        &.has-problem {
-            color: rgb(var(--P-color-warning));
+        > .has-problem {
+            color: var(--P-warn);
         }
     }
 }
 
 .compact-trigger,
-.compact-choice,
-.compact-popup .i-toolbar-button {
+.compact-choice {
     font: inherit;
     color: inherit;
     cursor: pointer;
@@ -147,8 +152,7 @@
         grid-template-columns: minmax(0, 1fr) auto;
     }
 
-    .compact-choice,
-    .i-toolbar-button {
+    .compact-choice {
         display: flex;
         box-sizing: border-box;
         width: 100%;
@@ -202,15 +206,6 @@
         }
     }
 
-    > .editor-view-switch {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto auto;
-        height: auto;
-        text-align: start;
-        padding: 0.2rem 0.55rem;
-    }
-
-    .editor-view-switch,
     .uikit-select > select {
         min-height: var(--P-compact-popup-row);
     }
@@ -229,8 +224,7 @@
         padding: 0.55rem var(--P-popup-list-inset) 0.45rem;
     }
 
-    :is(.compact-choice:not(.i-popup-new), .i-toolbar-button, .editor-view-switch, .uikit-select
-            > select) {
+    :is(.compact-choice:not(.i-popup-new), .uikit-select > select) {
         margin: 0;
         padding-inline: var(--P-popup-list-inset);
         border: 0;
@@ -290,4 +284,86 @@
             padding: 0.25rem var(--P-popup-list-inset) 0.65rem;
         }
     }
+}
+
+/* The phone title bar's ⋯ menu. */
+.compact-popup.is-action-list {
+    .i-pair {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+
+        > .compact-choice {
+            border-block-start: 0;
+        }
+
+        > .compact-choice + .compact-choice {
+            border-inline-start: 1px solid var(--P-popup-list-divider);
+        }
+    }
+
+    .i-from-editor {
+        > .i-field {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            border-block-start: 1px solid var(--P-popup-list-divider);
+
+            @media (hover: hover) {
+                &:hover {
+                    background: rgb(var(--P-color-fg) / 0.07);
+                }
+            }
+
+            > .i-field-label {
+                padding: 0.4rem var(--P-popup-list-inset) 0;
+                font-size: 0.75rem;
+                line-height: 1.15;
+                color: var(--P-mute);
+            }
+
+            > .uikit-select {
+                display: block;
+                width: 100%;
+
+                > select {
+                    width: 100%;
+                    min-height: 30px;
+                    padding-block: 0.15rem 0.4rem;
+                    border-block-start: 0;
+
+                    @media (hover: hover) {
+                        &:not(:disabled):hover {
+                            background: none;
+                        }
+                    }
+                }
+            }
+        }
+
+        > .uikit-select {
+            display: block;
+            width: 100%;
+
+            > select {
+                width: 100%;
+            }
+        }
+    }
+
+    .i-view {
+        padding: 8px;
+        border-block-start: 1px solid var(--P-popup-list-divider);
+
+        > .segmented > button {
+            flex: 1;
+            justify-content: center;
+        }
+    }
+}
+
+.title-bar .compact-trigger.is-ellipsis {
+    width: 40px;
+    min-height: 40px;
+    padding: 0;
+    color: var(--P-mute);
+    border-color: transparent;
 }

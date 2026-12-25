@@ -1,36 +1,48 @@
-/* Toolbar save indicator (inside .application-frame > .i-toolbar). */
+/* The title bar's save indicator, which opens the version history. */
 .save-status {
-    align-self: center;
     display: inline-flex;
+    flex: none;
     align-items: center;
-    gap: 0.4em;
-    margin: 0 0.25em;
-    padding: 0.2em 0.5em;
+    gap: 6px;
+    height: 28px;
+    margin: 0 6px 0 2px;
+    padding: 0 6px;
     font: inherit;
-    color: rgb(var(--P-toolbar-fg) / 0.75);
+    font-size: 12px;
+    color: var(--P-mute);
     background: none;
-    border: 1px solid transparent;
-    border-radius: 0.5em;
+    border: none;
+    border-radius: var(--P-radius);
     white-space: nowrap;
     cursor: pointer;
 
     &:hover {
-        background: var(--P-toolbar-fade-button-hover);
-        border-color: var(--P-toolbar-fade-button-outline);
+        color: var(--P-ink);
+        background: var(--P-hover);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--P-accink);
+        outline-offset: 1px;
     }
 
     > .i-dot {
-        width: 0.5em;
-        height: 0.5em;
+        flex: none;
+        width: 7px;
+        height: 7px;
         border-radius: 50%;
-        background: #4a4;
-        flex-shrink: 0;
+        background: var(--P-ok);
+    }
+
+    > .line-icon {
+        width: 12px;
+        height: 12px;
     }
 
     &.is-unsaved > .i-dot,
     &.is-pending > .i-dot,
     &.is-saving > .i-dot {
-        background: rgb(var(--P-color-warning));
+        background: var(--P-warn);
     }
 
     &.has-problem {

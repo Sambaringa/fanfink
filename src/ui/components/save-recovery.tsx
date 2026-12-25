@@ -8,12 +8,13 @@ import { downloadFile, safeFileName } from '../../util/download';
 import { workWordCount } from '../../util/word-count';
 import './save-recovery.css';
 import Checkbox from '../../uikit/checkbox';
+import { LineIcon } from './icons';
 
 const STATUS_LABELS: Record<SaveState['status'], [short: string, long: string]> = {
     unsaved: ['Not saved yet', 'Edit this work to keep it in this browser.'],
     pending: ['Edited', 'Your latest changes are about to be saved.'],
     saving: ['Saving…', 'Saving your latest changes.'],
-    saved: ['Saved on this device', 'Everything is saved in this browser.'],
+    saved: ['Saved', 'Everything is saved in this browser.'],
     // unlike "Not saved yet", this one is a failure, so it must not read like it
     error: ['Couldn’t save', 'Your latest changes couldn’t be saved.'],
 };
@@ -29,6 +30,7 @@ function saveFeedback(state: SaveState, memoryOnly: boolean) {
     return { label, description, problem: state.status === 'error' || !!state.recoveryError };
 }
 
+/** The same in passing, after the chapter's name on a phone ("Chapter 2 of 4, saved"). */
 export function SaveCaption({ state, memoryOnly }: { state: SaveState; memoryOnly: boolean }) {
     const { label, description, problem } = saveFeedback(state, memoryOnly);
     return (
@@ -37,13 +39,13 @@ export function SaveCaption({ state, memoryOnly }: { state: SaveState; memoryOnl
             role="status"
             title={description}
         >
-            {label}
+            {label.toLowerCase()}
         </span>
     );
 }
 
 /**
- * The toolbar's save indicator for the work on screen. Autosave runs on its own; this only
+ * The title bar's save indicator for the work on screen. Autosave runs on its own; this only
  * reports it, and opens the work's version history.
  */
 export function SaveStatus({
@@ -56,14 +58,28 @@ export function SaveStatus({
     onOpenHistory: () => void;
 }) {
     const { label, description, problem } = saveFeedback(state, memoryOnly);
+    const at =
+        state.status === 'saved' &&
+        state.savedAt &&
+        new Date(state.savedAt).toLocaleTimeString(undefined, {
+            hour: 'numeric',
+            minute: '2-digit',
+        });
     return (
         <button
             className={'save-status is-' + state.status + (problem ? ' has-problem' : '')}
+            // the status inside doesn't count towards the button's name
+            aria-label={`${label}${at ? ` ${at}` : ''}: version history`}
             title={`${description} Click for version history.`}
             onClick={onOpenHistory}
         >
             <span className="i-dot" aria-hidden="true" />
-            <span role="status">{label}</span>
+            {/* the time stays out of the announcement, or every autosave would be read out */}
+            <span>
+                <span role="status">{label}</span>
+                {at && ` ${at}`}
+            </span>
+            <LineIcon name="down" />
         </button>
     );
 }

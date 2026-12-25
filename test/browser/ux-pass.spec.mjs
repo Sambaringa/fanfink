@@ -39,7 +39,11 @@ test.afterAll(async () => {
     await new Promise((resolve) => server.close(resolve));
 });
 
-const toolbar = (page) => page.locator('.application-frame > .i-toolbar');
+const toolbar = (page) => page.getByRole('toolbar', { name: 'Work', exact: true });
+const welcome = (page, view = 'Page') =>
+    page.getByRole('dialog', { name: 'How would you like to edit?' }).getByRole('button', {
+        name: new RegExp('^' + view + ' '),
+    });
 const active = (page) => page.locator('.application-tab.is-foreground');
 const editor = (page) => active(page).locator('.i-post-preview .tiptap.ProseMirror').first();
 
@@ -100,115 +104,89 @@ async function expectActionList(dialog, section) {
 test.describe('phone', () => {
     test.use({ hasTouch: true });
 
-    test('two compact rows keep drafting, chapters and export reachable', async ({
+    test('writing, chapters, posting and saved works are all reachable one-handed', async ({
         page,
         browserName,
     }) => {
         test.skip(browserName !== 'chromium', 'This test uses Android-style touch emulation.');
         await page.setViewportSize({ width: 320, height: 800 });
         await page.goto(origin);
-        await page.getByRole('button', { name: /^Simple Each chapter/ }).tap();
+        await welcome(page).tap();
 
         const top = toolbar(page);
-        const tabs = top.getByRole('button', { name: /^Works:/ });
-        const tabsDialog = page.getByRole('dialog', { name: 'Works' });
+        const panes = page.getByRole('navigation', { name: 'Panes' });
         const sidebarToggle = top.getByRole('button', {
             name: /^(Open|Close) Works and settings$/,
         });
         const sidebar = page.getByRole('complementary', { name: 'Works and settings' });
-        const view = active(page).getByRole('button', { name: /^View:/ });
-        const viewDialog = page.getByRole('dialog', { name: 'View', exact: true });
-        const chapters = active(page).getByRole('button', { name: /^Chapter:/ });
+        const works = sidebar.getByRole('list', { name: 'Works in this browser' });
+        const chapters = top.getByRole('button', { name: /^Chapter:/ });
         const chaptersDialog = page.getByRole('dialog', { name: 'Chapter', exact: true });
-        const more = top.getByRole('button', { name: 'More work actions' });
-        const moreDialog = page.getByRole('dialog', { name: 'More work actions' });
-        const previewOptions = active(page).getByRole('button', { name: /^Preview options/ });
-        const previewDialog = page.getByRole('dialog', { name: 'Preview options' });
+        const more = top.getByRole('button', { name: 'More', exact: true });
+        const moreDialog = page.getByRole('dialog', { name: 'More', exact: true });
+        const post = top.getByRole('button', { name: 'Post', exact: true });
+        const postSheet = page.getByRole('dialog', { name: 'Post to AO3' });
 
-        // Keyboard entry starts at New draft, Escape dismisses and returns focus.
-        await tabs.focus();
-        await page.keyboard.press('Enter');
-        const newDraft = await creationInHeader(tabsDialog, 'work');
-        await expect(newDraft).toBeFocused();
-        await page.keyboard.press('Escape');
-        await expect(tabsDialog).toBeHidden();
-        await expect(tabs).toBeFocused();
+        // The menu is a full-width list; Escape closes it and gives focus back.
         await more.focus();
         await page.keyboard.press('Enter');
         await expectActionList(moreDialog);
-        await expect(moreDialog.getByRole('button', { name: 'Import a file' })).toBeFocused();
         await expect(moreDialog.getByRole('button', { name: 'Undo' })).toBeDisabled();
         await page.keyboard.press('Escape');
+        await expect(moreDialog).toBeHidden();
         await expect(more).toBeFocused();
-        await tabs.tap();
-        await newDraft.tap();
+        await more.tap();
+        await moreDialog.getByRole('button', { name: 'New work' }).tap();
 
         // Keep the first autosave from moving the cursor out of the inline editor.
         await editor(page).tap();
         await page.keyboard.type('Touch draft proof');
-        await expect(top.getByRole('status')).toHaveText('Saved on this device');
+        await expect(top.getByRole('status')).toHaveText('saved');
+        await expect(top).toContainText('Chapter 1 of 1, saved');
         await expect(editor(page)).toBeFocused();
         await page.keyboard.type(' still writing');
         await expect(editor(page)).toContainText('Touch draft proof still writing');
+
+        // The sidebar takes the whole screen and comes back to the same text.
         await sidebarToggle.focus();
         await page.keyboard.press('Enter');
         await expect(sidebarToggle).toHaveAttribute('aria-expanded', 'true');
         await expect(sidebarToggle).toBeFocused();
-        await expect(
-            sidebar.getByRole('heading', { name: 'fanf.ink', exact: true, level: 1 })
-        ).toBeVisible();
-        await expect(
-            sidebar.getByRole('heading', { name: 'Works and settings', level: 2 })
-        ).toHaveCount(0);
-        await expect(sidebar.getByText('Work Library', { exact: true })).toBeVisible();
+        await expect(sidebar.getByRole('heading', { name: 'Works', exact: true })).toBeVisible();
         expect((await sidebar.boundingBox()).width).toBe(320);
         await expect(editor(page)).toBeHidden();
         await page.keyboard.press('Enter');
-        await expect(sidebarToggle).toHaveAttribute('aria-expanded', 'false');
         await expect(sidebar).toBeHidden();
         await expect(editor(page)).toContainText('Touch draft proof still writing');
-        const sectionsShortcut = active(page).locator('.eo3-rail-btn[aria-label="Open Sections"]');
-        await expect(sectionsShortcut).toBeVisible();
-        const sectionsIcon = sectionsShortcut.locator('svg path').first();
-        const libraryIcon = sidebarToggle.locator('svg path').first();
-        expect(await sectionsIcon.getAttribute('d')).not.toBe(await libraryIcon.getAttribute('d'));
-        const workTitle = 'A title too long for the draft selector on a narrow phone';
-        await active(page).getByRole('textbox', { name: 'Work title' }).fill(workTitle);
-        await view.focus();
 
+        const workTitle = 'A title too long for the works list on a narrow phone';
+        await active(page).getByRole('textbox', { name: 'Work title' }).fill(workTitle);
+        await more.focus();
         await chapters.tap();
         await (await creationInHeader(chaptersDialog, 'chapter')).tap();
         await expect(chapters).toHaveAccessibleName('Chapter: Chapter 2');
-        await expect(active(page).locator('.chapter.preface .eo3-chrome-dead-link')).toHaveText(
+        await expect(active(page).locator('.chapter.preface .eo3-chapter-menu')).toHaveText(
             'Chapter 2'
         );
         const chapterTitle = 'Another deliberately long chapter name to exercise truncation';
         await active(page).getByRole('textbox', { name: 'Chapter title' }).fill(chapterTitle);
-        await view.focus();
+        await more.focus();
         for (const width of [320, 360, 390]) {
             await page.setViewportSize({ width, height: 800 });
-            const icon = await sidebarToggle.boundingBox();
-            const picker = await tabs.boundingBox();
-            expect(icon.width).toBe(38);
-            expect(icon.height).toBe(38);
-            expect(icon.x + icon.width).toBeLessThan(picker.x);
-            expect(
-                await view
-                    .locator('.i-value')
-                    .evaluate((label) => label.scrollWidth <= label.clientWidth)
-            ).toBe(true);
-            for (const row of [
-                [tabs, more],
-                [view, chapters, previewOptions],
-            ]) {
-                const bounds = await Promise.all(row.map((control) => control.boundingBox()));
-                for (const rect of bounds) {
-                    expect(rect.x).toBeGreaterThanOrEqual(0);
-                    expect(rect.x + rect.width).toBeLessThanOrEqual(width);
-                    expect(rect.y).toBeCloseTo(bounds[0].y);
-                    expect(rect.width).toBeGreaterThanOrEqual(44);
-                    expect(rect.height).toBeGreaterThanOrEqual(38);
-                }
+            const bounds = await Promise.all(
+                [sidebarToggle, chapters, more, post].map((control) => control.boundingBox())
+            );
+            for (const [index, rect] of bounds.entries()) {
+                expect(rect.x).toBeGreaterThanOrEqual(index ? bounds[index - 1].x : 0);
+                expect(rect.x + rect.width).toBeLessThanOrEqual(bounds[index + 1]?.x ?? width);
+                expect(rect.width).toBeGreaterThanOrEqual(40);
+            }
+            for (const button of await panes.getByRole('button').all()) {
+                const rect = await button.boundingBox();
+                expect(rect.x).toBeGreaterThanOrEqual(0);
+                expect(rect.x + rect.width).toBeLessThanOrEqual(width);
+                expect(rect.width).toBeGreaterThanOrEqual(44);
+                expect(rect.height).toBeGreaterThanOrEqual(44);
             }
             expect(
                 await page.evaluate(() => document.documentElement.scrollWidth)
@@ -221,74 +199,43 @@ test.describe('phone', () => {
         await chaptersDialog.getByRole('button', { name: 'Chapter 1', exact: true }).tap();
         await expect(editor(page)).toContainText('Touch draft proof still writing');
 
-        await view.tap();
-        const sections = viewDialog.getByRole('button', { name: 'Sections', exact: true });
-        await expect(sections).not.toHaveCSS('border-radius', '0px');
-        await sections.tap();
-        await expect(view).toHaveAccessibleName('View: Sections');
-        await view.tap();
-        await viewDialog.getByRole('button', { name: 'Preview', exact: true }).tap();
+        // The tools for the page sit at the bottom, and lead to the sections and back.
+        for (const name of ['Styles and CSS pieces', 'Format text', 'Edit Work Skin CSS']) {
+            await expect(panes.getByRole('button', { name, exact: true })).toBeVisible();
+        }
+        await panes.getByRole('button', { name: 'Sections' }).tap();
+        await expect(active(page).locator('.simple-editor')).toBeVisible();
+        await expect(editor(page)).toBeHidden();
+        await panes.getByRole('button', { name: 'Page' }).tap();
         await expect(editor(page)).toBeVisible();
 
-        // Preview controls are separate from draft controls, and Export hands off focus.
-        await previewOptions.focus();
-        await page.keyboard.press('Enter');
-        await expectActionList(previewDialog);
-        await expect(
-            previewDialog.getByRole('button', { name: 'Export', exact: true })
-        ).toBeFocused();
+        // Preview options live in the menu.
+        await more.tap();
+        await expect(moreDialog.getByRole('combobox', { name: 'Target website' })).toBeVisible();
+        await expect(moreDialog.getByRole('combobox', { name: 'Preview output' })).toBeVisible();
+        await moreDialog.getByRole('button', { name: /Live update: on/i }).tap();
         await page.keyboard.press('Escape');
-        await expect(previewDialog).toBeHidden();
-        await expect(previewOptions).toBeFocused();
-        await previewOptions.tap();
-        await expect(
-            previewDialog.getByRole('combobox', { name: 'Site to preview for' })
-        ).toBeVisible();
-        expect(
-            await previewDialog.getByRole('combobox').evaluate((node) => node.offsetHeight)
-        ).toBe(34);
-        await previewDialog.getByRole('button', { name: /Live update: on/i }).tap();
-        await expect(previewDialog.getByRole('button', { name: 'Update preview' })).toBeVisible();
-        await previewDialog.getByRole('button', { name: /Live update: off/i }).tap();
-        await previewDialog.getByRole('button', { name: 'Export', exact: true }).tap();
-        const actions = active(page).getByRole('region', { name: 'Export options' });
-        await expect(actions).toBeFocused();
+        await expect(active(page).getByRole('button', { name: 'Update' })).toBeVisible();
+        await more.tap();
+        await moreDialog.getByRole('button', { name: /Live update: off/i }).tap();
+        await page.keyboard.press('Escape');
+        await expect(active(page).getByRole('button', { name: 'Update' })).toHaveCount(0);
+
+        // Posting: copy, then mark the chapter, which the sidebar remembers.
         await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-        const copy = actions.getByRole('button', { name: 'Copy HTML', exact: true });
+        await post.tap();
+        const copy = postSheet.getByRole('button', { name: 'Copy HTML', exact: true });
         await expect(copy).toBeInViewport();
         await copy.tap();
         await expect
             .poll(() => page.evaluate(() => navigator.clipboard.readText()))
             .toContain('Touch draft proof still writing');
-
-        await more.tap();
-        await expectActionList(moreDialog);
-        await expect(moreDialog.getByRole('button', { name: /Works and settings/ })).toHaveCount(0);
-        expect(
-            await moreDialog
-                .getByRole('button', { name: 'Download work file' })
-                .evaluate((node) => node.offsetHeight)
-        ).toBe(34);
-        await expect(moreDialog.getByRole('button', { name: 'Download work file' })).toBeEnabled();
-        await expect(moreDialog.getByRole('button', { name: 'Version history' })).toBeEnabled();
-        const editorMode = moreDialog.getByRole('switch', { name: 'Editor mode: Nodes' });
-        await expect(editorMode).toHaveAttribute('aria-checked', 'false');
-        await expect(editorMode).toHaveAccessibleDescription('Simple');
-        await editorMode.focus();
-        await page.keyboard.press('Space');
-        await expect(editorMode).toHaveAttribute('aria-checked', 'true');
-        await expect(editorMode).toHaveAccessibleDescription('Nodes');
-        await expect(editorMode).toBeFocused();
-        await page.keyboard.press('Escape');
-        await expect(more).toBeFocused();
-        await view.tap();
-        await viewDialog.getByRole('button', { name: 'Graph', exact: true }).tap();
-        await expect(view).toHaveAccessibleName('View: Graph');
-        await more.tap();
-        await editorMode.tap();
-        await expect(editorMode).toHaveAccessibleDescription('Simple');
-        await page.keyboard.press('Escape');
-        await expect(view).toHaveAccessibleName('View: Sections');
+        await expect(postSheet).toContainText('Copied, not marked as posted');
+        await postSheet.getByRole('button', { name: 'Mark chapter 1 as posted' }).tap();
+        await expect(postSheet.getByRole('button', { name: 'Unmark as posted' })).toBeVisible();
+        await postSheet.getByRole('button', { name: 'Close', exact: true }).tap();
+        await expect(postSheet).toBeHidden();
+        await expect(top.getByRole('status')).toHaveText('saved');
 
         await more.tap();
         const opening = page.waitForEvent('filechooser');
@@ -299,72 +246,92 @@ test.describe('phone', () => {
         await (
             await opening
         ).setFiles({ name: 'test-example.toml', mimeType: 'application/toml', buffer: example });
-        await expect(tabs).toHaveAccessibleName('Works: Welcome to fanf.ink');
-        await tabs.tap();
+        await sidebarToggle.tap();
         await expect(
-            tabsDialog.getByRole('button', { name: 'Welcome to fanf.ink', exact: true })
-        ).toHaveAttribute('aria-current', 'true');
-        await tabsDialog.getByRole('button', { name: workTitle, exact: true }).tap();
-        await expect(tabs).toHaveAccessibleName('Works: ' + workTitle);
-        await view.tap();
-        await viewDialog.getByRole('button', { name: 'Preview', exact: true }).tap();
+            works.getByRole('button', { name: 'Welcome to fanf.ink', exact: true })
+        ).toBeVisible();
+        await works.getByRole('button', { name: workTitle, exact: true }).tap();
+        await expect(sidebar).toBeHidden();
         await expect(editor(page)).toContainText('Touch draft proof still writing');
 
-        // Close both drafts without deleting the locally saved one, then open it from the library.
-        await tabs.tap();
-        await tabsDialog.getByRole('button', { name: 'Close work tab: Welcome to fanf.ink' }).tap();
-        await expect(tabsDialog).toBeHidden();
-        await tabs.tap();
-        await tabsDialog.getByRole('button', { name: 'Close work tab: ' + workTitle }).tap();
-        await expect(page.getByRole('heading', { name: 'No work open' })).toBeVisible();
+        // Close every open work without deleting the saved ones, then open one from the list.
+        const nothingOpen = page.getByRole('heading', { name: 'No work open' });
+        await expect(async () => {
+            if (await nothingOpen.isVisible()) return;
+            await more.tap();
+            await moreDialog.getByRole('button', { name: 'Close this work' }).tap();
+            await expect(nothingOpen).toBeVisible({ timeout: 1000 });
+        }).toPass();
         await page.getByRole('button', { name: 'Open saved works' }).tap();
-        await page
-            .getByRole('group', { name: 'Local works' })
-            .getByRole('button', { name: new RegExp(workTitle) })
-            .tap();
+        await works.getByRole('button', { name: workTitle, exact: true }).tap();
         await expect(editor(page)).toContainText('Touch draft proof still writing');
     });
 
-    test('Sections and Modules share the slim chapter toolbar and retain chapter actions', async ({
+    test('the formatting bars fit the screen', async ({ page, browserName }) => {
+        test.skip(browserName !== 'chromium', 'This test uses Android-style touch emulation.');
+        await page.setViewportSize({ width: 390, height: 800 });
+        await page.goto(origin + '/?example=default.toml');
+        await welcome(page).tap();
+        const text = active(page).locator('.ProseMirror').first();
+        await text.tap();
+        await page.keyboard.type('Some words to format');
+
+        // Format opens as rows of buttons, not a column.
+        const panes = page.getByRole('navigation', { name: 'Panes' });
+        await panes.getByRole('button', { name: 'Format text' }).tap();
+        const format = page.getByRole('toolbar', { name: 'Text formatting' });
+        await expect(format).toBeVisible();
+        const size = await format.boundingBox();
+        expect(size.width).toBeGreaterThan(size.height);
+        await page.keyboard.press('Escape');
+        await expect(format).toHaveCount(0);
+
+        // The bar for selected text appears underneath (away from the OS popup), stays whole,
+        // and doesn't make the text scroll sideways.
+        await text.press('ControlOrMeta+Shift+ArrowLeft');
+        const bar = page.getByRole('toolbar', { name: 'Selection formatting' });
+        await expect(bar).toBeInViewport({ ratio: 1 });
+        const selectionBottom = () =>
+            page.evaluate(() => window.getSelection().getRangeAt(0).getBoundingClientRect().bottom);
+        expect((await bar.boundingBox()).y).toBeGreaterThanOrEqual(await selectionBottom());
+        const skin = active(page).locator('#workskin');
+        expect(await skin.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
+        await bar.locator('.i-bubble-expand button').last().tap();
+        await expect(bar.locator('.i-bubble-row')).not.toHaveCount(1);
+        await expect(bar).toBeInViewport({ ratio: 1 });
+        expect((await bar.boundingBox()).y).toBeGreaterThanOrEqual(await selectionBottom());
+        expect(await skin.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
+    });
+
+    test('Sections and Nodes keep the chapter title bar and its chapter actions', async ({
         page,
         browserName,
     }) => {
         test.skip(browserName !== 'chromium', 'This test uses Android-style touch emulation.');
         await page.setViewportSize({ width: 320, height: 760 });
         await page.goto(origin);
-        await page.getByRole('button', { name: /^Simple Each chapter/ }).tap();
+        await welcome(page).tap();
 
-        const draftRow = toolbar(page);
+        const top = toolbar(page);
         const work = active(page);
-        const contextRow = work.locator('.compact-preview-toolbar');
-        const view = contextRow.getByRole('button', { name: /^View:/ });
-        const chapter = contextRow.getByRole('button', { name: /^Chapter:/ });
-        const viewMenu = page.getByRole('dialog', { name: 'View', exact: true });
+        const panes = page.getByRole('navigation', { name: 'Panes' });
+        const chapter = top.getByRole('button', { name: /^Chapter:/ });
         const chapters = page.getByRole('dialog', { name: 'Chapter', exact: true });
-        const chooseView = async (name) => {
-            await view.tap();
-            await viewMenu.getByRole('button', { name, exact: true }).tap();
-        };
+        const more = top.getByRole('button', { name: 'More', exact: true });
+        const moreDialog = page.getByRole('dialog', { name: 'More', exact: true });
         const checkRows = async () => {
             for (const width of [320, 360, 390]) {
                 await page.setViewportSize({ width, height: 760 });
-                const { height: draftHeight } = await draftRow.boundingBox();
-                const { height: contextHeight } = await contextRow.boundingBox();
-                expect(draftHeight + contextHeight).toBeLessThanOrEqual(80);
-                for (const control of [view, chapter]) {
-                    const box = await control.boundingBox();
-                    expect(box.height).toBeGreaterThanOrEqual(38);
-                    expect(box.width).toBeGreaterThanOrEqual(44);
-                    expect(box.x + box.width).toBeLessThanOrEqual(width);
-                }
+                expect((await top.boundingBox()).height).toBeLessThanOrEqual(53);
+                expect((await panes.boundingBox()).height).toBeLessThanOrEqual(61);
+                const box = await chapter.boundingBox();
+                expect(box.width).toBeGreaterThanOrEqual(44);
+                expect(box.x + box.width).toBeLessThanOrEqual(width);
             }
         };
 
-        await chooseView('Sections');
+        await panes.getByRole('button', { name: 'Sections' }).tap();
         await expect(work.locator('.simple-editor')).toBeVisible();
-        await expect(work.locator('.parts-list .i-parts')).toHaveCount(0);
-        await expect(work.getByText('Import existing AO3 work')).toBeVisible();
-        await expect(contextRow.getByRole('button', { name: /^Preview options/ })).toBeHidden();
         await checkRows();
 
         await chapter.tap();
@@ -434,7 +401,7 @@ test.describe('phone', () => {
         await rename('Renamed without switching');
         await chapters.getByRole('button', { name: 'Move up' }).tap();
         await expect(chapter).toHaveAccessibleName('Chapter: Chapter 2: ' + repeatedTitle);
-        await expect(view).toHaveAccessibleName('View: Sections');
+        await expect(work.locator('.simple-editor')).toBeVisible();
         await chapter.tap();
         await action(1, 'Renamed without switching').tap();
         await expect(chapters.getByRole('button', { name: 'Add styles' })).toBeEnabled();
@@ -448,22 +415,39 @@ test.describe('phone', () => {
         await confirmation.getByRole('button', { name: 'Cancel' }).tap();
         await expect(chapter).toHaveAccessibleName('Chapter: Chapter 2: ' + repeatedTitle);
 
-        await chooseView('Preview');
+        const place = (name) => panes.getByRole('button', { name }).boundingBox();
+        const before = await place('Sections');
+        await panes.getByRole('button', { name: 'Page' }).tap();
         await expect(work.getByRole('textbox', { name: 'Chapter title', exact: true })).toHaveValue(
             repeatedTitle
         );
+        // The bar's buttons stay put from one pane to the next.
+        expect(await place('Sections')).toEqual(before);
         await checkRows();
+        const lastPlace = await place('Sections');
 
-        await draftRow.getByRole('button', { name: 'More work actions' }).tap();
-        await page
-            .getByRole('dialog', { name: 'More work actions' })
-            .getByRole('switch', { name: 'Editor mode: Nodes' })
-            .tap();
+        await more.tap();
+        const views = moreDialog.getByRole('group', { name: 'Editor view' });
+        await views.getByRole('button', { name: 'Nodes' }).tap();
+        await expect(views.getByRole('button', { name: 'Nodes' })).toHaveAttribute(
+            'aria-pressed',
+            'true'
+        );
         await page.keyboard.press('Escape');
-        await chooseView('Modules');
+        await expect(more).toBeFocused();
+        await panes.getByRole('button', { name: 'Nodes' }).tap();
         await expect(work.locator('.module-list-container')).toBeVisible();
-        await expect(work.locator('.parts-list .i-parts')).toHaveCount(0);
         await checkRows();
+        // The list fits the screen, and its switch keeps its size.
+        expect(await work.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+        expect(await place('Graph')).toEqual(lastPlace);
+        const scopes = work.getByRole('group', { name: 'Nodes to list' });
+        const full = await scopes.boundingBox();
+        await scopes.getByRole('button', { name: 'Selected' }).tap();
+        expect(await scopes.boundingBox()).toEqual(full);
+        await scopes.getByRole('button', { name: 'Full' }).tap();
+        await panes.getByRole('button', { name: 'Graph' }).tap();
+        await expect(work.locator('.react-flow__node').first()).toBeVisible();
         await chapter.tap();
         await (await creationInHeader(chapters, 'chapter')).tap();
         await expect(chapter).toHaveAccessibleName('Chapter: Chapter 3');
@@ -475,35 +459,20 @@ test.describe('phone', () => {
     });
 });
 
-test('desktop: new, load, export and versions stay directly available in that order', async ({
-    page,
-}) => {
+test('desktop: works, views, saving and work files are directly available', async ({ page }) => {
     await page.goto(origin + '/?example=default.toml');
-    await page.getByRole('button', { name: /^Simple Each chapter/ }).click();
+    await welcome(page).click();
     const top = toolbar(page);
     const tool = (name) => top.getByRole('button', { name, exact: true });
-    await expect(
-        top.locator('.i-buttons > button').filter({ hasText: /^(new|load|export|versions)$/ })
-    ).toHaveText(['new', 'load', 'export', 'versions']);
-    for (const name of ['new', 'load', 'export', 'versions', 'undo', 'redo']) {
-        await expect(tool(name)).toBeVisible();
-    }
-    await expect(top.getByText('File', { exact: true })).toHaveCount(0);
-    await expect(tool('help')).toHaveCount(0);
-    await expect(top.getByRole('switch', { name: 'Editor mode: Nodes' })).toHaveText('Simple');
-    await expect(tool('More work actions')).toBeHidden();
+    for (const name of ['New work', 'Undo', 'Redo', 'Post']) await expect(tool(name)).toBeVisible();
+    await expect(tool('More')).toHaveCount(0);
+    await expect(top.getByRole('tablist', { name: 'Open works' })).toBeVisible();
 
     const sidebar = page.getByRole('complementary', { name: 'Works and settings' });
-    await expect(
-        sidebar.getByRole('heading', { name: 'fanf.ink', exact: true, level: 1 })
-    ).toBeVisible();
-    await expect(sidebar.getByText('Work Library', { exact: true })).toBeVisible();
-    await expect(top.getByRole('tablist', { name: 'Open works' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Post', exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Edit sections', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Preview Chapter 1' })).toBeVisible();
+    await expect(sidebar.getByRole('heading', { name: 'Works', exact: true })).toBeVisible();
+    await expect(sidebar.getByRole('list', { name: 'Chapters' })).toBeVisible();
 
-    await tool('new').focus();
+    await tool('New work').focus();
     await page.keyboard.press('Enter');
     await expect(top.getByRole('tab', { name: 'Untitled' })).toHaveAttribute(
         'aria-selected',
@@ -511,33 +480,34 @@ test('desktop: new, load, export and versions stay directly available in that or
     );
     await editor(page).click();
     await page.keyboard.type('Desktop toolbar proof');
-    await expect(top.getByRole('status')).toHaveText(/^Saved(?: on this device)?$/);
-    await tool('versions').click();
+    await expect(top.getByRole('status')).toHaveText('Saved');
+    await top.getByRole('button', { name: /^Saved/ }).click();
     const versions = page.getByRole('dialog', { name: 'Version history' });
     await expect(versions).toBeVisible();
     await versions.getByRole('button', { name: 'Close', exact: true }).click();
     await expect(versions).toBeHidden();
 
+    // The work file comes from the Post panel, in other formats too.
+    await tool('Post').click();
+    const panel = page.getByRole('dialog', { name: 'Post' });
     const capture = page.waitForEvent('download');
-    await tool('export').click();
+    await panel.getByRole('button', { name: 'Download work file' }).click();
     const exported = await capture;
     expect(exported.suggestedFilename()).toMatch(/\.toml$/);
     const source = await readFile(await exported.path());
     expect(source.toString('utf8')).toContain('Desktop toolbar proof');
-
-    await tool('export').click({ modifiers: ['Alt'] });
-    const picker = page.getByRole('dialog').filter({ hasText: 'Pick Format' });
-    await expect(picker).toBeVisible();
+    await panel.getByRole('button', { name: 'Download as another format' }).click();
     const jsonCapture = page.waitForEvent('download');
-    await picker.getByRole('button', { name: 'JSON' }).click();
+    await page.getByRole('menuitem', { name: 'JSON (.json)' }).click();
     expect((await jsonCapture).suggestedFilename()).toMatch(/\.json$/);
-    await expect(picker).toBeHidden();
-    await expect(tool('export')).toHaveText('export');
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
 
-    await tool('new').click();
+    await tool('New work').click();
     await expect(editor(page)).not.toContainText('Desktop toolbar proof');
     const chooseFile = page.waitForEvent('filechooser');
-    await tool('load').click();
+    await sidebar.getByRole('button', { name: 'More ways to add works' }).click();
+    await page.getByRole('menuitem', { name: 'Import a file…' }).click();
     await (
         await chooseFile
     ).setFiles({
@@ -548,211 +518,246 @@ test('desktop: new, load, export and versions stay directly available in that or
     await expect(editor(page)).toContainText('Desktop toolbar proof');
 });
 
-test('desktop: work-wide preview toolbar keeps its order and manual update slot', async ({
+test('desktop: the preview header keeps its place through views, sites and manual updates', async ({
     page,
 }) => {
     await page.goto(origin + '/?example=default.toml');
-    await page.getByRole('button', { name: /^Simple Each chapter/ }).click();
+    await welcome(page).click();
+    const top = toolbar(page);
+    const view = (name) =>
+        top.getByRole('group', { name: 'Editor view' }).getByRole('button', { name });
+    const sidebar = page.getByRole('complementary', { name: 'Works and settings' });
+    const chapters = sidebar.getByRole('list', { name: 'Chapters' });
     const bar = page.getByRole('group', { name: 'Preview controls' });
-    const sections = bar.getByRole('button', { name: 'Edit sections' });
-    const chapters = bar.getByRole('combobox', { name: 'Chapter to preview' });
     const output = bar.getByRole('combobox', { name: 'What to preview' });
-    const site = bar.getByRole('combobox', { name: 'Site to preview for' });
-    const add = bar.getByRole('button', { name: '+ Chapter', exact: true });
-    const live = bar.getByRole('checkbox', { name: 'Live update' });
-    const updateSlot = bar.locator('.render-button');
     const update = bar.getByRole('button', { name: 'Update', exact: true });
-    const exportButton = bar.getByRole('button', { name: 'Post', exact: true });
-    const bounds = () =>
-        bar.evaluate((layout) => {
-            const container = layout.getBoundingClientRect();
-            const controls = [...layout.querySelectorAll('button, select, .live-update')].map(
-                (control) => {
-                    const rect = control.getBoundingClientRect();
-                    return {
-                        x: rect.left,
-                        right: rect.right,
-                        width: rect.width,
-                        center: (rect.top + rect.bottom) / 2,
-                    };
-                }
-            );
+    const options = bar.getByRole('button', { name: 'Preview options' });
+    const status = page.getByRole('contentinfo', { name: 'Status' });
+    const choose = async (name) => {
+        await options.click();
+        await page.getByRole('menuitemcheckbox', { name, exact: true }).click();
+    };
+    const checkFit = async () => {
+        const result = await bar.evaluate((layout) => {
+            const box = layout.getBoundingClientRect();
             return {
-                left: container.left,
-                right: container.right,
-                scroll: layout.scrollWidth,
-                width: layout.clientWidth,
-                controls,
+                overflow: layout.scrollWidth - layout.clientWidth,
+                height: box.height,
+                right: box.right,
+                controls: [...layout.querySelectorAll('button, select')].map((control) => {
+                    const rect = control.getBoundingClientRect();
+                    return { left: rect.left, right: rect.right };
+                }),
             };
         });
-    const checkFit = async (oneRow, controlCount = 8) => {
-        const result = await bounds();
-        expect(result.controls).toHaveLength(controlCount);
-        expect(result.scroll).toBeLessThanOrEqual(result.width);
-        for (const [index, rect] of result.controls.entries()) {
-            expect(rect.x).toBeGreaterThanOrEqual(result.left - 1);
-            expect(rect.right).toBeLessThanOrEqual(result.right + 1);
-            if (oneRow) expect(Math.abs(rect.center - result.controls[0].center)).toBeLessThan(1);
-            const previous = result.controls[index - 1];
-            if (previous && Math.abs(rect.center - previous.center) < 1)
-                expect(rect.x).toBeGreaterThanOrEqual(previous.right);
+        expect(result.overflow).toBeLessThanOrEqual(0);
+        for (const [index, { left, right }] of result.controls.entries()) {
+            expect(right).toBeLessThanOrEqual(result.right);
+            if (index) expect(left).toBeGreaterThanOrEqual(result.controls[index - 1].right);
         }
-        return result.controls;
+        return result.height;
     };
 
-    await expect(chapters).toBeVisible();
-    await expect(chapters).toBeDisabled();
-    await expect(
-        await bar
-            .locator('button, select, input')
-            .evaluateAll((nodes) =>
-                nodes.map(
-                    (node) =>
-                        node.getAttribute('aria-label') ||
-                        node.labels?.[0]?.textContent ||
-                        node.textContent
-                )
-            )
-    ).toEqual([
-        'Edit sections',
-        'Chapter to preview',
-        '+ Chapter',
-        'Post',
-        'What to preview',
-        'Site to preview for',
-        'Live update',
-        'Update',
-    ]);
+    const height = await checkFit();
+    await expect(bar).toContainText('AO3');
     await expect(update).toHaveCount(0);
-    await expect(updateSlot).toHaveCSS('visibility', 'hidden');
-    const wide = await checkFit(true);
-    await live.focus();
-    await page.keyboard.press('Tab');
-    await expect(updateSlot).not.toBeFocused();
-    await live.uncheck();
+    await choose('Live update');
     await expect(update).toBeVisible();
-    expect(await checkFit(true)).toEqual(wide);
-    await live.check();
+    await expect(status.getByRole('button', { name: 'Live update off' })).toBeVisible();
+    expect(await checkFit()).toBe(height);
+    await status.getByRole('button', { name: 'Live update off' }).click();
+    await expect(update).toHaveCount(0);
 
-    await sections.click();
-    await expect(sections).toHaveAttribute('aria-pressed', 'true');
-    await expect(sections).toBeFocused();
-    await expect(chapters).toBeVisible();
-    expect(await checkFit(true)).toEqual(wide);
-    await add.click();
-    const secondChapter = chapters.locator('option').nth(1);
-    await expect(secondChapter).toHaveText('Chapter 2');
-    await expect(chapters).toHaveValue(await secondChapter.getAttribute('value'));
-    await expect(chapters).toBeEnabled();
-    await expect(exportButton).toBeEnabled();
-    await sections.focus();
-    for (const control of [chapters, add, exportButton, output]) {
-        await page.keyboard.press('Tab');
-        await expect(control).toBeFocused();
-    }
-    await expect(page.getByRole('textbox', { name: 'Chapter title', exact: true })).toBeVisible();
+    // Split adds the sections beside the same page.
+    await view('Split').click();
+    await expect(page.locator('.simple-editor')).toBeVisible();
+    await expect(output.locator('option:checked')).toHaveText('Finished page');
+    expect(await checkFit()).toBe(height);
+
+    await sidebar.getByRole('button', { name: 'Add chapter', exact: true }).click();
+    await expect(chapters.getByRole('button', { name: 'Chapter 2', exact: true })).toHaveAttribute(
+        'aria-current',
+        'true'
+    );
     const longTitle =
-        'This is a deliberately long chapter title that should not widen the toolbar or move the right group';
+        'This is a deliberately long chapter title that should not widen the sidebar or the toolbar';
     await page.getByRole('textbox', { name: 'Chapter title', exact: true }).fill(longTitle);
-    await expect(chapters).toHaveAttribute('title', longTitle);
-    expect(await checkFit(true)).toEqual(wide);
+    await expect(
+        chapters.getByRole('button', { name: 'Chapter 2: ' + longTitle, exact: true })
+    ).toBeVisible();
+    expect(await sidebar.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
 
     await page.setViewportSize({ width: 701, height: 850 });
-    const sidebar = toolbar(page).getByRole('button', { name: 'Close Works and settings' });
-    await sidebar.click();
-    await checkFit(true);
-    await toolbar(page).getByRole('button', { name: 'Open Works and settings' }).click();
-    await checkFit(false);
-    await sidebar.click();
-    await sections.click();
-    await expect(sections).toHaveAttribute('aria-pressed', 'false');
-    await expect(chapters).toBeVisible();
+    await checkFit();
+    await top.getByRole('button', { name: 'Close Works and settings' }).click();
+    await checkFit();
+    expect(await top.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+    await page.setViewportSize({ width: 1536, height: 900 });
+    await top.getByRole('button', { name: 'Open Works and settings' }).click();
 
+    // Examining one node, and back.
+    await chapters.getByRole('button', { name: 'Chapter 1', exact: true }).click();
     const moduleId = await output.locator('optgroup > option').first().getAttribute('value');
     await output.selectOption(moduleId);
-    await expect(exportButton).toBeDisabled();
-    await expect(site).toBeVisible();
-    await expect(site).toBeDisabled();
-    await chapters.selectOption({ index: 0 });
+    const examining = page.getByRole('group', { name: 'Examining one node' });
+    await expect(examining).toContainText('1. Chapter text');
+    await examining.getByRole('button', { name: 'Source' }).click();
+    await expect(page.locator('.data-preview-text')).toContainText('<p>');
+    await examining.getByRole('button', { name: 'Back to the finished page' }).click();
     await expect(output).toHaveValue('output');
-    await expect(site).toBeEnabled();
-    await expect(exportButton).toBeEnabled();
-    await exportButton.click();
-    await expect(page.getByRole('region', { name: 'Export options' })).toBeFocused();
+    await output.selectOption(moduleId);
+    await chapters.getByRole('button', { name: 'Chapter 2: ' + longTitle, exact: true }).click();
+    await expect(output).toHaveValue('output');
+    await expect(examining).toHaveCount(0);
 
-    await live.uncheck();
-    await add.click();
+    // With Live update off, a chapter that hasn't been rendered says so.
+    await choose('Live update');
+    await sidebar.getByRole('button', { name: 'Add chapter', exact: true }).click();
     await expect(page.getByText('Update the preview to see the selected chapter.')).toBeVisible();
-    await expect(exportButton).toBeDisabled();
     await update.click();
-    await expect(exportButton).toBeEnabled();
     await expect(page.getByText('Update the preview to see the selected chapter.')).toBeHidden();
-    await live.check();
-    await expect(updateSlot).toHaveCSS('visibility', 'hidden');
+    await choose('Live update');
 
-    await site.selectOption('wafrn');
-    await expect(bar.getByRole('combobox', { name: 'Post to preview' })).toBeVisible();
-    await expect(bar.getByRole('button', { name: '+ Post' })).toBeEnabled();
-    await expect(sections).toBeDisabled();
-    await site.selectOption('ao3');
+    await choose('wafrn');
+    await expect(sidebar.getByRole('list', { name: 'Posts' })).toBeVisible();
+    await expect(bar).toContainText('wafrn');
+    await view('Page').click();
+    await active(page).getByRole('button', { name: 'Edit in Split' }).click();
+    await expect(page.locator('.simple-editor')).toBeVisible();
+    await choose('Archive of Our Own');
     await expect(chapters).toBeVisible();
-    await expect(sections).toBeEnabled();
 
-    await toolbar(page).getByRole('switch', { name: 'Editor mode: Nodes' }).click();
-    await expect(sections).toHaveCount(0);
-    await expect(bar.locator('.panel-toggle-button')).toHaveCount(0);
-    await expect(chapters).toBeEnabled();
-    await expect(add).toBeEnabled();
-    await expect(bar.locator('.preview-actions > :first-child select')).toHaveAttribute(
-        'aria-label',
-        'Chapter to preview'
-    );
-    await checkFit(true, 7);
+    await view('Nodes').click();
+    await expect(page.locator('.module-list-container')).toBeVisible();
+    await expect(output.locator('option:checked')).toHaveText('Finished page');
+    await checkFit();
 });
 
-test('desktop: the label-free mode switch works with keyboard and keeps the mobile label', async ({
+test('desktop: every view can change chapter with the sidebar closed', async ({ page }) => {
+    await page.goto(origin + '/?example=default.toml');
+    await welcome(page).click();
+    const top = toolbar(page);
+    const view = (name) =>
+        top.getByRole('group', { name: 'Editor view' }).getByRole('button', { name });
+    const heading = page.locator('.eo3-chapter-menu');
+    const picker = page.getByRole('button', { name: /^Go to another chapter \(now/ });
+    const choose = (name) => page.getByRole('menuitemcheckbox', { name, exact: true }).click();
+    await top.getByRole('button', { name: 'Close Works and settings' }).click();
+
+    // On the page, from the chapter's heading.
+    await expect(picker).toHaveCount(0);
+    await heading.click();
+    await page.getByRole('menuitem', { name: 'Add chapter' }).click();
+    await expect(heading).toHaveText('Chapter 2');
+    await heading.focus();
+    await page.keyboard.press('Enter');
+    await expect(
+        page.getByRole('menuitemcheckbox', { name: 'Chapter 2', exact: true })
+    ).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('Enter');
+    await expect(heading).toHaveText('Chapter 1');
+
+    // Beside "Sections" and "Nodes".
+    await view('Split').click();
+    await expect(picker).toHaveText('Chapter 1');
+    await picker.click();
+    await choose('Chapter 2');
+    await expect(picker).toHaveText('Chapter 2');
+    await expect(heading).toHaveText('Chapter 2');
+    await expect(page.getByRole('region', { name: 'Chapter 2 contents' })).toBeVisible();
+    await view('Nodes').click();
+    await expect(picker).toHaveText('Chapter 2');
+    await picker.click();
+    await choose('Chapter 1');
+    await expect(picker).toHaveText('Chapter 1');
+    await expect(heading).toHaveText('Chapter 1');
+
+    // A site whose page has no chapter heading: in the preview's header.
+    await view('Page').click();
+    await page.getByRole('button', { name: 'Preview options' }).click();
+    await choose('wafrn');
+    const posts = page.getByRole('button', { name: /^Go to another post \(now/ });
+    await expect(posts).toHaveText('Post 1');
+    await posts.click();
+    await choose('Post 2');
+    await expect(posts).toHaveText('Post 2');
+});
+
+test('desktop: the view switch works with the keyboard and follows the window to a phone', async ({
     page,
 }) => {
     await page.goto(origin + '/?example=default.toml');
-    await page.getByRole('button', { name: /^Nodes Wire modules/ }).click();
+    await welcome(page, 'Nodes').click();
     const top = toolbar(page);
-    const desktopSwitch = top.getByRole('switch', { name: 'Editor mode: Nodes' });
-    const sections = page.getByRole('button', { name: 'Edit sections', exact: true });
-    const previewMode = page
-        .getByRole('combobox', { name: 'What to preview' })
-        .locator('option:checked');
-    await expect(previewMode).toHaveText('Site preview');
-    await expect(sections).toHaveCount(0);
-    await expect(desktopSwitch).toHaveText('Nodes');
-    await expect(desktopSwitch).toBeChecked();
-    await desktopSwitch.focus();
+    const views = page.getByRole('group', { name: 'Editor view' });
+    const view = (name) => views.getByRole('button', { name });
+    await expect(view('Nodes')).toHaveAttribute('aria-pressed', 'true');
+    await view('Nodes').focus();
+    await page.keyboard.press('Shift+Tab');
+    await expect(view('Split')).toBeFocused();
     await page.keyboard.press('Space');
-    await expect(desktopSwitch).toBeFocused();
-    await expect(desktopSwitch).toHaveText('Simple');
-    await expect(desktopSwitch).toHaveAccessibleDescription('Simple');
-    await expect(desktopSwitch).not.toBeChecked();
-    await expect(previewMode).toHaveText('Preview');
-    await expect(sections).toBeEnabled();
+    await expect(view('Split')).toBeFocused();
+    await expect(view('Split')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.simple-editor')).toBeVisible();
+    await expect(page.locator('.react-flow')).toHaveCount(0);
+    await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Enter');
-    await expect(desktopSwitch).toBeFocused();
-    await expect(desktopSwitch).toHaveText('Nodes');
-    await expect(previewMode).toHaveText('Site preview');
-    await expect(sections).toHaveCount(0);
+    await expect(view('Page')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.simple-editor')).toHaveCount(0);
 
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(desktopSwitch).toHaveCount(0);
-    const more = top.getByRole('button', { name: 'More work actions' });
+    await expect(views).toHaveCount(0);
+    const more = top.getByRole('button', { name: 'More', exact: true });
     await more.click();
-    const mobileSwitch = page.getByRole('switch', { name: 'Editor mode: Nodes' });
-    await expect(mobileSwitch.getByText('Editor mode', { exact: true })).toBeVisible();
-    await expect(mobileSwitch).toHaveAccessibleDescription('Nodes');
-    await mobileSwitch.click();
-    await expect(mobileSwitch).toHaveAccessibleDescription('Simple');
+    await expect(view('Page')).toHaveAttribute('aria-pressed', 'true');
+    await view('Split').click();
     await page.keyboard.press('Escape');
     await expect(more).toBeFocused();
+    await expect(page.locator('.simple-editor')).toBeVisible();
     await page.setViewportSize({ width: 1536, height: 900 });
-    await expect(previewMode).toHaveText('Preview');
-    await expect(desktopSwitch).toHaveText('Simple');
+    await expect(view('Split')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('desktop: the Post panel follows a chapter from copied to posted to edited', async ({
+    page,
+    browserName,
+}) => {
+    test.skip(browserName !== 'chromium', 'This test uses the browser clipboard.');
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto(origin + '/?example=default.toml');
+    await welcome(page).click();
+    const post = toolbar(page).getByRole('button', { name: 'Post', exact: true });
+    const panel = page.getByRole('dialog', { name: 'Post' });
+    const chapter = panel.getByRole('region', { name: 'Chapter 1' });
+    const skin = panel.getByRole('region', { name: 'Work Skin' });
+    const row = page
+        .getByRole('list', { name: 'Chapters' })
+        .getByRole('button', { name: /^Chapter 1(:|$)/ });
+
+    await post.click();
+    await expect(skin).toContainText('Not posted');
+    await skin.getByRole('button', { name: 'Copy CSS' }).click();
+    await expect
+        .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+        .toContain('#workskin');
+    await chapter.getByRole('button', { name: 'Copy HTML' }).click();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('<p');
+    await expect(chapter).toContainText('Copied, not marked as posted');
+    await chapter.getByRole('button', { name: 'Mark as posted' }).click();
+    await expect(chapter).toContainText(/Posted \d{4}-\d\d-\d\d/);
+    await expect(skin).toContainText('Same as when you last posted');
+    await page.keyboard.press('Escape');
+    await expect(row).toHaveAccessibleDescription(/^Posted/);
+
+    await editor(page).click();
+    await page.keyboard.type('Changed after posting. ');
+    await expect(row).toHaveAccessibleDescription('Edited since you posted it');
+    await post.click();
+    await expect(chapter).toContainText('Edited since you last posted');
+    await chapter.getByRole('button', { name: 'It isn’t posted' }).click();
+    await expect(chapter).not.toContainText('Edited since');
+    await expect(chapter.getByRole('button', { name: 'Mark as posted' })).toBeVisible();
 });
 
 for (const width of [390, 1536]) {
@@ -764,13 +769,13 @@ for (const width of [390, 1536]) {
         await page.setViewportSize({ width, height: 844 });
         await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
         await page.goto(origin + '/?example=default.toml');
-        await page.getByRole('button', { name: /^Simple Each chapter/ }).click();
+        await welcome(page).click();
         const top = toolbar(page);
         if (width <= 700) {
-            await top.getByRole('button', { name: /^Works:/ }).click();
-            await page.getByRole('button', { name: '+ New work', exact: true }).click();
+            await top.getByRole('button', { name: 'More', exact: true }).click();
+            await page.getByRole('button', { name: 'New work', exact: true }).click();
         } else {
-            await top.getByRole('button', { name: 'new', exact: true }).click();
+            await top.getByRole('button', { name: 'New work', exact: true }).click();
         }
 
         const area = active(page).locator('.i-preview-area');
@@ -813,7 +818,8 @@ for (const width of [390, 1536]) {
         const long = await measureTail();
         expect(long.total - short.total).toBeGreaterThan(1000);
         expect(long.gap).toBeCloseTo(300, 0);
-        const copy = area.getByRole('button', { name: 'Copy HTML', exact: true });
+        await top.getByRole('button', { name: 'Post', exact: true }).click();
+        const copy = page.getByRole('button', { name: 'Copy HTML', exact: true });
         await copy.click();
         await expect
             .poll(() => page.evaluate(() => navigator.clipboard.readText()))

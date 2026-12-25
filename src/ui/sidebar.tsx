@@ -1,160 +1,190 @@
 import './sidebar.css';
-import {
-    MouseEvent,
-    ReactNode,
-    useContext,
-    useEffect,
-    useLayoutEffect,
-    useRef,
-    useState,
-} from 'react';
-import { DocumentInfo, nextDocumentId, serialize } from '../storage';
+import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Document } from '../document';
-import { StorageContext } from '../storage-context';
 import { ExamplesMenu } from './examples';
 // @ts-ignore
 import { homepage as sourceLink } from '../../package.json';
 import { gitCommitHash } from 'eo3:config';
-import { useOptHeld } from './opt-held';
 import { Button } from '../uikit/button';
 import { DirPopover } from '../uikit/dir-popover';
 import { TextField } from '../uikit/text-field';
+import { DRIVE_LABELS, useDriveStatus } from '../drive/status';
+import { ActionMenu } from './components/action-menu';
+import { LineIcon, LineIconName } from './components/icons';
 import { LibraryBackupControls } from './components/library-backup';
 import { openHelp } from './help-content';
 import { OfflineDownload } from './components/offline-download';
 import { DriveSyncControls } from './components/drive-sync';
-import { downloadFile, safeFileName } from '../util/download';
+import { isCoarsePointer } from './focus-when-shown';
 
+type PanelId = 'templates' | 'backup' | 'help';
+
+const PANELS: { id: PanelId; title: string; icon: LineIconName }[] = [
+    { id: 'templates', title: 'Templates', icon: 'templates' },
+    { id: 'backup', title: 'Backup and sync', icon: 'cloud' },
+    { id: 'help', title: 'Help and about', icon: 'help' },
+];
+
+/**
+ * The works in this browser, with three panels at the bottom that open in their place. The
+ * panels stay mounted while closed: Drive keeps syncing, and a download keeps its progress.
+ */
 export function ApplicationSidebar({
-    currentFile,
-    onOpen,
+    works,
+    onNew,
+    onImportFile,
     onLoad,
     isMemoryStorage,
     liveWorks,
     onImported,
     fileActions,
 }: {
-    currentFile: string | null;
-    onOpen: (id: string) => void;
+    /** The list of works (`WorksList`). */
+    works: ReactNode;
+    onNew: () => void;
+    onImportFile: () => void;
     onLoad: (doc: Document) => void;
     isMemoryStorage?: boolean;
     liveWorks: () => Map<string, Document>;
     onImported: (ids: string[]) => void;
+    /** Import and download buttons for work files. */
     fileActions: ReactNode;
 }) {
+    const [panel, setPanel] = useState<PanelId | null>(null);
+    const entries = useRef(new Map<PanelId, HTMLButtonElement>());
+    const backButton = useRef<HTMLButtonElement>(null);
+    const drive = useDriveStatus();
+
+    const open = (id: PanelId) => {
+        setPanel(id);
+        if (!isCoarsePointer()) setTimeout(() => backButton.current?.focus());
+    };
+    const close = () => {
+        const from = panel;
+        setPanel(null);
+        if (from) setTimeout(() => entries.current.get(from)?.focus());
+    };
+    const show = (id: PanelId, contents: ReactNode) => (
+        <div
+            className="sidebar-panel"
+            role="group"
+            aria-label={PANELS.find((entry) => entry.id === id)!.title}
+            hidden={panel !== id}
+        >
+            {contents}
+        </div>
+    );
+
     return (
         <div className="application-sidebar">
-            <div className="i-header">
-                <div className="i-title-line">
-                    <h1 className="i-title">fanf.ink</h1>
-                    <a
-                        className="i-source"
-                        href={sourceLink}
-                        target="_blank"
-                        rel="nofollow noreferrer"
+            <Banner />
+            {panel ? (
+                <header className="i-heading">
+                    <button type="button" className="i-back" ref={backButton} onClick={close}>
+                        <LineIcon name="right" />
+                        <span className="uikit-visually-hidden">Back to works from </span>
+                        {PANELS.find((entry) => entry.id === panel)!.title}
+                    </button>
+                </header>
+            ) : (
+                <header className="i-heading">
+                    <h2>{isMemoryStorage ? 'Works in memory' : 'Works'}</h2>
+                    <button
+                        type="button"
+                        className="icon-button"
+                        aria-label="New work"
+                        title="New work"
+                        onClick={onNew}
                     >
-                        source
-                    </a>
-                </div>
-                <p className="i-subtitle">
-                    <span className="i-tagline">
-                        <PostName /> <span className="i-end">preprocessor</span>
-                    </span>
-                    <span className="i-version" title={'fanf.ink revision ' + gitCommitHash}>
-                        rev. {gitCommitHash}
-                    </span>
-                </p>
+                        <LineIcon name="plus" />
+                    </button>
+                    <ActionMenu
+                        portal
+                        className="icon-button"
+                        label="More ways to add works"
+                        actions={[
+                            { label: 'Import a file…', run: onImportFile },
+                            { label: 'Start from a template…', run: () => open('templates') },
+                            { label: 'Import a backup…', run: () => open('backup') },
+                        ]}
+                    />
+                </header>
+            )}
+            <div className="i-scroll">
+                <div hidden={panel !== null}>{works}</div>
+                {show('templates', <ExamplesMenu onLoad={onLoad} />)}
+                {show(
+                    'backup',
+                    <>
+                        {!isMemoryStorage && <DriveSyncControls onImported={onImported} />}
+                        <LibraryBackupControls liveWorks={liveWorks} onImported={onImported} />
+                        <section className="i-backup" aria-label="Work files">
+                            <h3 className="i-title">Work files</h3>
+                            <div className="i-buttons">
+                                {fileActions}
+                                <CreateShareUrl />
+                            </div>
+                        </section>
+                    </>
+                )}
+                {show('help', <About />)}
             </div>
-            <SidebarSection title="Work Library" icon="library" initiallyOpen>
-                <Files
-                    currentFile={currentFile}
-                    onOpen={onOpen}
-                    isMemoryStorage={isMemoryStorage}
-                />
-                {!isMemoryStorage && <DriveSyncControls onImported={onImported} />}
-            </SidebarSection>
-            <SidebarSection title="Example Templates" icon="templates" className="i-examples">
-                <ExamplesMenu onLoad={onLoad} />
-            </SidebarSection>
-            <SidebarSection title="Import & Export" icon="transfer">
-                <div className="i-sidebar-file-actions">
-                    {fileActions}
-                    <CreateShareUrl />
-                </div>
-                <LibraryBackupControls liveWorks={liveWorks} onImported={onImported} />
-            </SidebarSection>
-            <SidebarSection title="Info" icon="info">
-                <ul className="i-items" aria-label="Editor information">
-                    <OfflineDownload />
-                    <li>
-                        <Button run={() => openHelp()}>help &amp; guides</Button>
-                    </li>
-                </ul>
-                <nav className="i-sidebar-legal" aria-label="Legal">
-                    <a
-                        href="/terms/"
-                        rel="noopener noreferrer"
-                        target="_blank"
-                        aria-describedby="sidebar-legal-hint"
+            <nav className="i-entries" aria-label="More">
+                {PANELS.map(({ id, title, icon }) => (
+                    <button
+                        key={id}
+                        type="button"
+                        className="i-entry"
+                        aria-expanded={panel === id}
+                        aria-description={
+                            id === 'backup' && drive ? DRIVE_LABELS[drive.state] : undefined
+                        }
+                        ref={(node) => {
+                            if (node) entries.current.set(id, node);
+                            else entries.current.delete(id);
+                        }}
+                        onClick={() => (panel === id ? close() : open(id))}
                     >
-                        Terms of Service
-                    </a>
-                    <a
-                        href="/privacy/"
-                        rel="noopener noreferrer"
-                        target="_blank"
-                        aria-describedby="sidebar-legal-hint"
-                    >
-                        Privacy Policy
-                    </a>
-                    <p id="sidebar-legal-hint">Opens in a new tab.</p>
-                </nav>
-            </SidebarSection>
+                        <LineIcon name={icon} />
+                        <span>{title}</span>
+                        {id === 'backup' && drive && (
+                            <span
+                                className={
+                                    'status-dot is-' +
+                                    {
+                                        synced: 'ok',
+                                        syncing: 'mute',
+                                        offline: 'mute',
+                                        problem: 'warn',
+                                    }[drive.state]
+                                }
+                                title={drive.detail}
+                            />
+                        )}
+                    </button>
+                ))}
+            </nav>
         </div>
     );
 }
 
-const SIDEBAR_ICONS = {
-    library: 'M3 4h5v16H3zM8 4h5v16H8zM14 5l4-1 4 15-4 1z',
-    templates: 'M8 3h9l3 3v12H8zM17 3v4h3M4 7v15h12M11 11h6m-6 3h6',
-    transfer: 'M4 7h15m-4-4 4 4-4 4m5 6H5m4-4-4 4 4 4',
-    info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5m0-8h.01',
-};
-
-function SidebarSection({
-    title,
-    icon,
-    initiallyOpen = false,
-    className = '',
-    children,
-}: {
-    title: string;
-    icon: keyof typeof SIDEBAR_ICONS;
-    initiallyOpen?: boolean;
-    className?: string;
-    children: ReactNode;
-}) {
+/** The name across the top; it stays while a panel is open. */
+function Banner() {
     return (
-        <details open={initiallyOpen} className={`i-sidebar-section ${className}`}>
-            <summary className="i-sidebar-summary">
-                <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.7"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                    focusable="false"
-                >
-                    <path d={SIDEBAR_ICONS[icon]} />
-                </svg>
-                <span>{title}</span>
-            </summary>
-            {children}
-        </details>
+        <div className="i-banner">
+            <div className="i-title-line">
+                <h1>fanf.ink</h1>
+                <span className="i-version" title={'fanf.ink revision ' + gitCommitHash}>
+                    rev. {gitCommitHash}
+                </span>
+                <a href={sourceLink} target="_blank" rel="nofollow noreferrer">
+                    source
+                </a>
+            </div>
+            <p className="i-tagline">
+                <PostName /> <span className="i-end">preprocessor</span>
+            </p>
+        </div>
     );
 }
 
@@ -204,358 +234,29 @@ function PostName() {
     );
 }
 
-function Files({
-    currentFile,
-    onOpen,
-    isMemoryStorage,
-}: {
-    currentFile: string | null;
-    onOpen: (id: string) => void;
-    isMemoryStorage?: boolean;
-}) {
-    const storage = useContext(StorageContext);
-    const [fileIds, setFileIds] = useState<string[]>([]);
-    const [version, setVersion] = useState(0);
-    const [cache, setCache] = useState(new Map<string, [number, DocumentInfo]>());
-
-    const [isEditing, setEditing] = useState(false);
-
-    const loadFiles = () => {
-        storage.listAllDocumentIds().then((ids) => {
-            setFileIds(ids);
-            setVersion(version + 1);
-        });
-    };
-
-    const loadState = useRef({
-        scheduledBatch: false,
-        nextBatch: new Set<string>(),
-    });
-
-    const requestLoad = (id: string) => {
-        const state = loadState.current;
-        state.nextBatch.add(id);
-        if (state.scheduledBatch) return;
-        setTimeout(() => {
-            const state = loadState.current;
-
-            const batch = [...state.nextBatch];
-            state.nextBatch.clear();
-
-            let maxItem = batch[0];
-            for (const item of batch) {
-                if (item.localeCompare(maxItem) > 0) maxItem = item;
-            }
-
-            storage.listDocumentsByIdInclusive(maxItem, 100).then((items) => {
-                const newCache = new Map(cache);
-                for (const item of items) {
-                    newCache.set(item.id, [version, item]);
-                }
-                setCache(newCache);
-            });
-
-            state.scheduledBatch = false;
-        }, 100);
-        state.scheduledBatch = true;
-    };
-
-    useEffect(() => {
-        loadFiles();
-    }, []);
-
-    useEffect(() => {
-        storage.addEventListener('update-documents', loadFiles);
-        return () => storage.removeEventListener('update-documents', loadFiles);
-    }, [loadFiles]);
-
+function About() {
     return (
-        <div className="application-files" role="group" aria-labelledby="local-works-title">
-            <div className="i-header" role="group" aria-label="Header">
-                <div className="i-title-line">
-                    <h2 className="i-title" id="local-works-title">
-                        {!isMemoryStorage ? 'Local works' : 'Works in memory'}
-                    </h2>
-                    <Button run={() => setEditing(!isEditing)} primary={isEditing}>
-                        {isEditing ? 'done' : 'edit'}
-                    </Button>
-                </div>
-                {!isMemoryStorage ? (
-                    <p className="i-description">Works saved in this browser.</p>
-                ) : null}
-            </div>
-            <ul className="i-file-list">
-                {fileIds.map((id) => {
-                    const isCurrent = currentFile === id;
-                    return (
-                        <FileItem
-                            key={id}
-                            id={id}
-                            onOpen={(id) => {
-                                setEditing(false);
-                                onOpen(id);
-                            }}
-                            isCurrent={isCurrent}
-                            cache={cache}
-                            version={version}
-                            requestLoad={requestLoad}
-                            isEditing={isEditing}
-                        />
-                    );
-                })}
+        <>
+            <ul className="i-items" aria-label="Editor information">
+                <li>
+                    <Button run={() => openHelp()}>Help and guides</Button>
+                </li>
+                <OfflineDownload />
             </ul>
-            {!fileIds.length ? <div className="i-empty">No works yet.</div> : null}
-        </div>
+            <nav className="i-legal" aria-label="Legal">
+                <a href="/terms/" rel="noopener noreferrer" target="_blank">
+                    Terms of Service
+                </a>
+                <a href="/privacy/" rel="noopener noreferrer" target="_blank">
+                    Privacy Policy
+                </a>
+                <a href={sourceLink} rel="nofollow noreferrer" target="_blank">
+                    Source code
+                </a>
+                <p>These open in a new tab.</p>
+            </nav>
+        </>
     );
-}
-
-function FileItem({
-    id,
-    onOpen,
-    isCurrent,
-    cache,
-    version,
-    requestLoad,
-    isEditing,
-}: {
-    id: string;
-    onOpen: (id: string) => void;
-    isCurrent: boolean;
-    cache: Map<string, [number, DocumentInfo]>;
-    version: number;
-    requestLoad: (id: string) => void;
-    isEditing: boolean;
-}) {
-    const storage = useContext(StorageContext);
-
-    const optHeld = useOptHeld();
-    const [actionsOpen, setActionsOpen] = useState(false);
-
-    const [isDeleting, setDeleting] = useState(false);
-    const [deleteProgress, setDeleteProgress] = useState(0);
-
-    const lastTime = useRef(Date.now());
-    useEffect(() => {
-        if (!isDeleting) return;
-        requestAnimationFrame(() => {
-            const dt = (Date.now() - lastTime.current) / 1000;
-            lastTime.current = Date.now();
-
-            const next = Math.min(deleteProgress + dt / 7, 1);
-            if (next >= 1) {
-                // delete
-                void storage.deleteDocument(id);
-            } else {
-                setDeleteProgress(next);
-            }
-        });
-    }, [isDeleting, deleteProgress]);
-
-    const onClick = () => {
-        if (optHeld) {
-            setActionsOpen(true);
-        } else {
-            onOpen(id);
-        }
-    };
-
-    const download = () => {
-        storage.getDocument(id).then((document) => {
-            if (!document) return;
-            downloadFile(serialize(document, 'toml'), safeFileName(document.title, 'toml'));
-        });
-    };
-
-    const duplicate = () => {
-        storage.getDocument(id).then((document) => {
-            if (!document) return;
-
-            storage.saveDocument(nextDocumentId(), document);
-        });
-
-        setActionsOpen(false);
-    };
-
-    const actionsButton = useRef<HTMLButtonElement>(null);
-    const onActionsClick = (e: MouseEvent) => {
-        e.stopPropagation();
-        setActionsOpen(true);
-    };
-
-    const beginDelete = () => {
-        lastTime.current = Date.now();
-        setDeleting(!isDeleting);
-        setDeleteProgress(0);
-
-        setActionsOpen(false);
-    };
-
-    return (
-        <li
-            className={
-                'i-item' + (isCurrent ? ' is-selected' : '') + (isDeleting ? ' is-deleting' : '')
-            }
-        >
-            <div className={'i-file' + (actionsOpen ? ' has-actions-open' : '')} onClick={onClick}>
-                <button className="i-button">
-                    <FileDetails
-                        id={id}
-                        cache={cache}
-                        version={version}
-                        requestLoad={requestLoad}
-                    />
-                </button>
-                {!isEditing ? (
-                    <button
-                        className={'i-actions-button' + (actionsOpen ? ' is-open' : '')}
-                        ref={actionsButton}
-                        onClick={onActionsClick}
-                        aria-label="file options"
-                    >
-                        <svg
-                            aria-hidden="true"
-                            xmlns="http://www.w3.org/2000/svg"
-                            width="24"
-                            height="24"
-                            viewBox="0 0 24 24"
-                        >
-                            <g fill="currentColor">
-                                <circle cx="12" cy="7" r="1" />
-                                <circle cx="12" cy="12" r="1" />
-                                <circle cx="12" cy="17" r="1" />
-                            </g>
-                        </svg>
-                    </button>
-                ) : null}
-            </div>
-
-            <DirPopover
-                anchor={actionsButton.current}
-                open={actionsOpen && !isEditing}
-                onClose={() => setActionsOpen(false)}
-                anchorBias="left"
-                shade={false}
-            >
-                <ul className="i-actions">
-                    <li>
-                        <button onClick={download}>save</button>
-                    </li>
-                    <li>
-                        <button onClick={duplicate}>duplicate</button>
-                    </li>
-                    <li>
-                        <button onClick={beginDelete}>delete</button>
-                    </li>
-                </ul>
-            </DirPopover>
-
-            {isEditing ? (
-                <Button danger className="i-delete" run={beginDelete} loading={isDeleting}>
-                    delete
-                </Button>
-            ) : null}
-
-            {isDeleting ? (
-                <div className="i-deleting">
-                    <div className="i-progress" style={{ '--progress': deleteProgress } as any} />
-                    <div
-                        className="i-progress is-over-layer"
-                        style={{ '--progress': deleteProgress } as any}
-                    />
-                    <div className="i-label">
-                        <div className="i-back-layer" aria-hidden={true}>
-                            deleting
-                        </div>
-                        <div className="i-front-layer">deleting</div>
-                    </div>
-                    <button className="i-cancel" onClick={() => setDeleting(false)}>
-                        <div className="i-label">cancel</div>
-                    </button>
-                </div>
-            ) : null}
-        </li>
-    );
-}
-
-function FileDetails({
-    id,
-    cache,
-    version,
-    requestLoad,
-}: {
-    id: string;
-    cache: Map<string, [number, DocumentInfo]>;
-    version: number;
-    requestLoad: (id: string) => void;
-}) {
-    const cached = cache.get(id);
-    const detailsNode = useRef<HTMLDivElement>(null);
-    const [visible, setVisible] = useState(false);
-
-    useEffect(() => {
-        if (!visible) return;
-        if (!cached || cached[0] !== version) requestLoad(id);
-    }, [cache, cached, version, visible]);
-
-    useEffect(() => {
-        const node = detailsNode.current;
-        if (!node) return;
-
-        const iob = new IntersectionObserver((entries) => {
-            const entry = entries[0];
-            setVisible(entry.isIntersecting);
-        });
-
-        iob.observe(node);
-        return () => iob.disconnect();
-    }, [detailsNode.current]);
-
-    if (!cached || !visible) {
-        return (
-            <div className="i-details" ref={detailsNode}>
-                <div className="i-title">&nbsp;</div>
-                <div className="i-date">&nbsp;</div>
-            </div>
-        );
-    }
-    const info = cached[1];
-
-    return (
-        <div className="i-details" ref={detailsNode}>
-            <div className="i-title">{info.title || 'Untitled'}</div>
-            <div className="i-date">{formatRelativeDate(new Date(info.dateModified))}</div>
-        </div>
-    );
-}
-
-function formatRelativeDate(date: Date): string {
-    const today = new Date();
-    const deltaMs = +today - +date;
-    const deltaHours = deltaMs / 3600000;
-
-    if (deltaHours < 0) return 'in the future';
-    if (deltaHours < 24) {
-        if (today.getDate() === date.getDate()) return 'today';
-        return 'yesterday';
-    }
-
-    const deltaDays = deltaHours / 24;
-    if (deltaDays < 7) {
-        const v = Math.floor(deltaDays);
-        return `${v} day${v === 1 ? '' : 's'} ago`;
-    }
-
-    const deltaWeeks = deltaDays / 7;
-    if (deltaWeeks < 5) {
-        const v = Math.floor(deltaWeeks);
-        return `${v} week${v === 1 ? '' : 's'} ago`;
-    }
-
-    const todayMonthIndex = today.getFullYear() * 12 + today.getMonth();
-    const dateMonthIndex = date.getFullYear() * 12 + date.getMonth();
-    const deltaMonths = todayMonthIndex - dateMonthIndex;
-
-    return `${deltaMonths} month${deltaMonths === 1 ? '' : 's'} ago`;
 }
 
 function CreateShareUrl() {
@@ -570,9 +271,9 @@ function CreateShareUrl() {
     shareUrl.hash = '';
 
     return (
-        <div className="i-create-share-url">
+        <div className="create-share-url">
             <Button run={() => setOpen(true)} ref={button}>
-                create shareable URL
+                Create shareable URL
             </Button>
             <DirPopover
                 label="Create shareable URL"

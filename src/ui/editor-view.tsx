@@ -1,12 +1,15 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Segmented } from '../uikit/segmented';
+import { LineIcon } from './components/icons';
 import './editor-view.css';
 
 /**
- * Which editor a work opens in: "simple" (each chapter is an ordered list, see `linear.ts`) or
- * "nodes" (the graph). One choice for every work, kept in this browser. Unset until the
- * author answers the welcome question, and treated as "simple" until then.
+ * How a work is laid out: "page" (the finished page, edited in place), "split" (the chapter's
+ * sections beside the page; see `linear.ts`) or "nodes" (the graph). One choice for every work,
+ * kept in this browser. Unset until the author answers the welcome question, and treated as
+ * "page" until then.
  */
-export type EditorView = 'simple' | 'nodes';
+export type EditorView = 'page' | 'split' | 'nodes';
 
 const STORAGE_KEY = 'eo3-editor-view';
 const listeners = new Set<() => void>();
@@ -16,7 +19,9 @@ let fallback: EditorView | null = null;
 export function storedEditorView(): EditorView | null {
     try {
         const value = localStorage.getItem(STORAGE_KEY);
-        return value === 'simple' || value === 'nodes' ? value : null;
+        // Page and Split used to be one view, "simple", with a panel to open
+        if (value === 'simple') return 'page';
+        return value === 'page' || value === 'split' || value === 'nodes' ? value : null;
     } catch {
         return null;
     }
@@ -31,7 +36,7 @@ export function setEditorView(view: EditorView) {
     for (const listener of listeners) listener();
 }
 
-const currentView = (): EditorView => storedEditorView() ?? fallback ?? 'simple';
+const currentView = (): EditorView => storedEditorView() ?? fallback ?? 'page';
 
 export function useEditorView(): EditorView {
     const [view, setView] = useState(currentView);
@@ -50,34 +55,30 @@ export function useEditorView(): EditorView {
     return view;
 }
 
-/** Simple / Nodes switch in the toolbar and the compact More menu. */
-export function EditorViewSwitch({
-    view,
-    showLabel = true,
-}: {
-    view: EditorView;
-    showLabel?: boolean;
-}) {
-    const status = useId();
-    const nodes = view === 'nodes';
-    return (
-        <button
-            type="button"
-            className="editor-view-switch"
-            role="switch"
-            aria-label="Editor mode: Nodes"
-            aria-checked={nodes}
-            aria-describedby={status}
-            title={nodes ? 'Switch to Simple mode' : 'Switch to Nodes mode'}
-            onClick={() => setEditorView(nodes ? 'simple' : 'nodes')}
-        >
-            {showLabel && <span className="i-mode-label">Editor mode</span>}
-            <span className="i-mode-track" aria-hidden="true" />
-            <span className="i-mode-status" id={status}>
-                {nodes ? 'Nodes' : 'Simple'}
-            </span>
-        </button>
-    );
+const VIEWS: { value: EditorView; label: string; icon: React.ReactNode; title: string }[] = [
+    {
+        value: 'page',
+        label: 'Page',
+        icon: <LineIcon name="page" />,
+        title: 'Write on the finished page',
+    },
+    {
+        value: 'split',
+        label: 'Split',
+        icon: <LineIcon name="split" />,
+        title: 'The chapter’s sections beside the page',
+    },
+    {
+        value: 'nodes',
+        label: 'Nodes',
+        icon: <LineIcon name="nodes" />,
+        title: 'Every node and how they connect',
+    },
+];
+
+/** Page | Split | Nodes, in the title bar and the phone's ⋯ menu. */
+export function EditorViewSwitch({ view }: { view: EditorView }) {
+    return <Segmented label="Editor view" value={view} options={VIEWS} onChange={setEditorView} />;
 }
 
 /** Asked once, the first time fanf.ink opens in this browser. */
@@ -102,16 +103,16 @@ export function EditorViewWelcome() {
             aria-labelledby="editor-view-welcome-title"
             onCancel={(event) => {
                 event.preventDefault();
-                choose('simple');
+                choose('page');
             }}
         >
             <h2 id="editor-view-welcome-title">How would you like to edit?</h2>
             <div className="i-choices">
-                <button className="i-choice is-primary" autoFocus onClick={() => choose('simple')}>
-                    <strong>Simple</strong>
+                <button className="i-choice is-primary" autoFocus onClick={() => choose('page')}>
+                    <strong>Page</strong>
                     <span>
-                        Each chapter is a list of your text, styles and ready-made blocks, top to
-                        bottom. Best if you just want to write and post.
+                        Write on the finished page, and add styles and ready-made blocks where you
+                        want them. Best if you just want to write and post.
                     </span>
                 </button>
                 <button className="i-choice" onClick={() => choose('nodes')}>
@@ -123,8 +124,7 @@ export function EditorViewWelcome() {
                 </button>
             </div>
             <p className="i-note">
-                To switch later, use the Simple / Nodes switch in the toolbar (under More on a
-                phone).
+                To switch later, use Page, Split and Nodes at the top (in the ⋯ menu on a phone).
             </p>
         </dialog>
     );

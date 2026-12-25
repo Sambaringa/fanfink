@@ -876,12 +876,13 @@ describe('in-preview inline WYSIWYG and collapsible panel', () => {
         expect(onChange.mock.calls.at(-1)![0]).toContain(SPLIT_MARKER);
     });
 
-    it('renders inline editing surface, side rail popovers, and chapter modules via InlineChapterEditor', async () => {
+    it('renders inline editing surface, page tool popovers, and chapter modules via InlineChapterEditor', async () => {
         const doc = new Document();
         await doc.ensureSharedStyles();
         await MODULES['source.text'].load();
 
-        const onTogglePanel = vi.fn();
+        // Preview gives the editor's tools a place outside the page, which the Work Skin can't reach
+        const tools = document.body.appendChild(document.createElement('div'));
         const rerender = () => {
             act(() => {
                 root.render(
@@ -890,8 +891,7 @@ describe('in-preview inline WYSIWYG and collapsible panel', () => {
                         partId: doc.parts[0].id,
                         renderOutput: null,
                         fallbackHtml: '',
-                        panelOpen: false,
-                        onTogglePanel,
+                        toolsNode: tools,
                     })
                 );
             });
@@ -907,10 +907,10 @@ describe('in-preview inline WYSIWYG and collapsible panel', () => {
             });
 
             expect(container.querySelector('.eo3-inline-chapter.is-empty')).not.toBeNull();
-            expect(container.querySelector('.eo3-side-rail')).not.toBeNull();
+            expect(tools.querySelector('.page-tools')).not.toBeNull();
 
-            // Open Work Skin CSS popover from side rail (portaled outside #workskin)
-            const cssBtn = container.querySelector<HTMLButtonElement>(
+            // Open Work Skin CSS popover from the page tools (portaled outside #workskin)
+            const cssBtn = tools.querySelector<HTMLButtonElement>(
                 'button[aria-label="Edit Work Skin CSS"]'
             );
             expect(cssBtn).not.toBeNull();
@@ -919,17 +919,7 @@ describe('in-preview inline WYSIWYG and collapsible panel', () => {
             });
             const cssPopover = document.body.querySelector('.eo3-styles-quick-popover');
             expect(cssPopover).not.toBeNull();
-            expect(container.contains(cssPopover)).toBe(false);
-
-            // Clicking the panel toggle button notifies parent
-            const panelBtn = container.querySelector<HTMLButtonElement>(
-                'button[aria-label="Open Sections"]'
-            );
-            expect(panelBtn).not.toBeNull();
-            act(() => {
-                panelBtn!.click();
-            });
-            expect(onTogglePanel).toHaveBeenCalledTimes(1);
+            expect(tools.contains(cssPopover)).toBe(false);
 
             // Adding a rich text module makes it render directly inline
             const textPlugin = await MODULES['source.text'].load();
@@ -952,9 +942,9 @@ describe('in-preview inline WYSIWYG and collapsible panel', () => {
             ).not.toBeNull();
             expect(container.textContent).toContain('Direct prose');
 
-            // Clicking the side-rail Format button opens the portaled format popover
-            const formatBtn = container.querySelector<HTMLButtonElement>(
-                'button[aria-label="Text formatting toolbar"]'
+            // Clicking the Format button opens the portaled format popover
+            const formatBtn = tools.querySelector<HTMLButtonElement>(
+                'button[aria-label="Format text"]'
             );
             expect(formatBtn).not.toBeNull();
             act(() => {
@@ -963,6 +953,7 @@ describe('in-preview inline WYSIWYG and collapsible panel', () => {
             expect(document.body.querySelector('.tiptap-format-popover .i-toolbar')).not.toBeNull();
         } finally {
             doc.removeEventListener('change', rerender);
+            tools.remove();
         }
     });
 
@@ -1008,12 +999,15 @@ describe('in-preview inline WYSIWYG and collapsible panel', () => {
     });
 
     it('injects live part-scoped CSS immediately for blocks and CSS pieces and opens Styles popover on + Styles', async () => {
-        const { EXAMPLE_GROUPS } = await import('../../src/groups/examples');
+        const { loadExamples } = await import('../../src/groups/use-examples');
+        const { EXAMPLE_GROUPS } = await loadExamples();
         const { instantiateGroupFile } = await import('../../src/document');
         const doc = new Document();
         await doc.ensureSharedStyles();
         await MODULES['source.text'].load();
 
+        // Preview gives the editor's tools a place outside the page, which the Work Skin can't reach
+        const tools = document.body.appendChild(document.createElement('div'));
         const rerender = () => {
             act(() => {
                 root.render(
@@ -1022,8 +1016,7 @@ describe('in-preview inline WYSIWYG and collapsible panel', () => {
                         partId: doc.parts[0].id,
                         renderOutput: null,
                         fallbackHtml: '',
-                        panelOpen: false,
-                        onTogglePanel: () => {},
+                        toolsNode: tools,
                     })
                 );
             });
@@ -1089,8 +1082,8 @@ describe('in-preview inline WYSIWYG and collapsible panel', () => {
             expect(updatedStyle).toContain(`#workskin .eo3-part-${doc.parts[0].id} .fic-message`);
             expect(updatedStyle).not.toMatch(/#workskin[^,{]*#workskin/);
 
-            // Clicking + opens compact searchable AddMenu floating right, and + → Styles opens Work Skin CSS
-            const addBtn = container.querySelector<HTMLButtonElement>(
+            // Clicking + opens compact searchable AddMenu above the page tools, and + → Styles opens Work Skin CSS
+            const addBtn = tools.querySelector<HTMLButtonElement>(
                 'button[aria-label="Insert text, block, or module"]'
             );
             expect(addBtn).not.toBeNull();
@@ -1098,7 +1091,7 @@ describe('in-preview inline WYSIWYG and collapsible panel', () => {
             act(() => {
                 addBtn!.click();
             });
-            expect(mockCapture.openPopoverBiases).toContain('right');
+            expect(mockCapture.openPopoverBiases).toContain('above');
             const addMenu = document.body.querySelector('.simple-add-menu.is-compact');
             expect(addMenu).not.toBeNull();
             const totalBeforeSearch = addMenu!.querySelectorAll('button.i-entry').length;
@@ -1130,6 +1123,7 @@ describe('in-preview inline WYSIWYG and collapsible panel', () => {
             expect(document.body.querySelector('.eo3-styles-quick-popover')).not.toBeNull();
         } finally {
             doc.removeEventListener('change', rerender);
+            tools.remove();
         }
     });
 });

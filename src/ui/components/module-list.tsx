@@ -1,4 +1,4 @@
-import React, { createRef, RefObject, PureComponent, useState, useRef, useEffect } from 'react';
+import React, { createRef, RefObject, PureComponent, useState, useRef } from 'react';
 import {
     Document,
     Module,
@@ -10,16 +10,31 @@ import {
     ModulePluginProps,
     UserData,
     moduleDescription,
+    Part,
 } from '../../document';
+import { focusEditor } from '../focus-when-shown';
 import { AnimationController, Spring } from '../../uikit/frame-animation';
 import { shouldReduceMotion } from '../../uikit/animation';
+import { PartPicker } from './part-picker';
 import { ModulePicker } from './module-picker';
 import { GroupFile } from '../../storage/group-file';
 import './module-list.css';
 import { TextField } from '../../uikit/text-field';
-import { EditIcon } from './icons';
+import { EyeIcon, LineIcon } from './icons';
+import { ActionMenu, ContextMenu, ContextMenuRequest, MenuEntry } from './action-menu';
 import { useSiteTarget } from '../../targets/context';
 import { Select } from '../../uikit/select';
+import { Segmented } from '../../uikit/segmented';
+import { DirPopover } from '../../uikit/dir-popover';
+import {
+    destinations,
+    listed,
+    partList,
+    partReach,
+    placeAmong,
+    type Destination,
+    type ListScope,
+} from '../node-reach';
 
 type ModuleSelection = {
     selected: ModuleId | null;
@@ -40,6 +55,9 @@ interface ModuleListState {
     selection: ModuleSelection;
     focusedMove: ModuleId | null;
     moveDragging: ModDraggingState | null;
+    menu: ContextMenuRequest | null;
+    /** Rows showing their editor. */
+    open: ReadonlySet<ModuleId>;
 }
 
 interface ModDraggingState {
@@ -57,6 +75,12 @@ interface ListItemState {
     offsetHeight: number;
 }
 
+const SCOPES: { value: ListScope; label: string; title: string }[] = [
+    { value: 'selected', label: 'Selected', title: 'Only the selected nodes' },
+    { value: 'scoped', label: 'Scoped', title: 'Only the nodes that feed the open part' },
+    { value: 'full', label: 'Full', title: 'Every node in the work' },
+];
+
 const EMPTY_NAMED_KEYS = new Set<string>();
 const EMPTY_USER_DATA: UserData = {};
 
@@ -71,7 +95,12 @@ export class ModuleList extends PureComponent<ModuleList.Props, ModuleListState>
         selection: NONE_SELECTION,
         focusedMove: null,
         moveDragging: null,
-    };
+        menu: null,
+        // A work with a single node has nothing else to show.
+        open: new Set(
+            this.props.document.modules.length === 1 ? [this.props.document.modules[0].id] : []
+        ),
+    } as ModuleListState;
     list = createRef<HTMLDivElement>();
     listItems = new Map<ModuleId, ListItemState>();
     observedNodes = new WeakSet<Element>();
@@ -111,17 +140,39 @@ export class ModuleList extends PureComponent<ModuleList.Props, ModuleListState>
         });
     }
 
+    /** The rows on screen, in render order. */
+    shown(): readonly AnyModule[] {
+        const { document, scope = 'full', part = document.parts[0] } = this.props;
+        return listed(document, scope, part, this.listedSelection());
+    }
+
+    private listedSelection(): ModuleId[] {
+        const { selected, graphSelection = [] } = this.props;
+        if (!selected || graphSelection.includes(selected)) return graphSelection;
+        return [selected];
+    }
+
+    /** "Selected" shows what is selected to edit it, so those rows are open. */
+    isOpen(id: ModuleId) {
+        return this.props.scope === 'selected' || this.state.open.has(id);
+    }
+
+    setOpen = (id: ModuleId, isOpen: boolean, then?: () => void) => {
+        const open = new Set(this.state.open);
+        if (isOpen) open.add(id);
+        else open.delete(id);
+        this.setState({ open }, then);
+    };
+
     /** Unfolds a module's editor, scrolls it into view and puts the cursor in it. */
     reveal(id: ModuleId) {
-        const item = this.listItems.get(id)?.ref.current;
-        if (!item) return;
-        item.setState({ collapsed: false }, () => {
-            const node = item.node.current;
+        if (!this.props.document.findModule(id)) return;
+        this.setOpen(id, true, () => {
+            const node = this.listItems.get(id)?.ref.current?.node.current;
             // a jump the author asked for: no animation, which a busy or hidden page can drop
             node?.scrollIntoView?.({ block: 'start' });
-            node?.querySelector<HTMLElement>(
-                '.i-editor .cm-content, .i-editor textarea, .i-editor [contenteditable="true"]'
-            )?.focus({ preventScroll: true });
+            const editor = node?.querySelector<HTMLElement>('.i-editor');
+            if (editor) focusEditor(editor);
         });
     }
 
@@ -166,6 +217,8 @@ export class ModuleList extends PureComponent<ModuleList.Props, ModuleListState>
     };
 
     handleSelect = (id: ModuleId) => {
+        // Picking one of several selected rows would take the others off the list.
+        if (this.props.scope === 'selected') return;
         this.props.onSelect(id);
     };
 
@@ -173,8 +226,15 @@ export class ModuleList extends PureComponent<ModuleList.Props, ModuleListState>
         this.props.document.insertModule(m);
     };
 
-    handleRemove = (id: ModuleId) => {
-        this.props.document.removeModule(id);
+    /** Right-click on a row's header. */
+    handleMenu = (id: ModuleId, at: [number, number]) => {
+        const { rowActions } = this.props;
+        if (!rowActions) return;
+        this.setState({ menu: { at, label: 'Node actions', actions: rowActions(id) } });
+    };
+
+    handleStopExamining = () => {
+        this.props.onExamine?.(null);
     };
 
     layoutItems(didResize = false) {
@@ -185,7 +245,7 @@ export class ModuleList extends PureComponent<ModuleList.Props, ModuleListState>
         const prevHeight = this.listHeight;
         this.listHeight = 0;
 
-        for (const module of this.props.document.modules) {
+        for (const module of this.shown()) {
             const item = this.listItems.get(module.id);
             if (!item) continue;
             const node = item.ref.current?.node?.current;
@@ -215,7 +275,9 @@ export class ModuleList extends PureComponent<ModuleList.Props, ModuleListState>
         const reducedMotion = shouldReduceMotion();
 
         let isDone = true;
-        for (const item of this.listItems.values()) {
+        for (const { id } of this.shown()) {
+            const item = this.listItems.get(id);
+            if (!item) continue;
             if (reducedMotion) item.position.value = item.position.target;
             isDone = item.position.update(dt) && isDone;
         }
@@ -223,8 +285,38 @@ export class ModuleList extends PureComponent<ModuleList.Props, ModuleListState>
         return isDone;
     }
 
-    onModuleMove = (module: AnyModule, i: number, action: string, data: any) => {
+    /** Where a dragged row would land among the rows on screen. */
+    private dropPosition(modules: readonly AnyModule[], clientY: number) {
+        const state = this.state.moveDragging!;
+        const listPos = clientY + state.pointerOffset - state.topOffset;
+        let y = 0;
+        for (let j = 0; j < modules.length; j++) {
+            const height = state.itemHeights.get(modules[j].id)!;
+            if (listPos < y + height / 2) return j;
+            y += height;
+        }
+        return modules.length - 1;
+    }
+
+    private moveTo(module: AnyModule, position: number) {
         const { document } = this.props;
+        const all = document.modules.map((item) => item.id);
+        const order = placeAmong(
+            all,
+            this.shown().map((item) => item.id),
+            module.id,
+            position
+        );
+        if (order.every((id, index) => id === all[index])) return;
+        document.pushModulesState(
+            order.map((id) => document.findModule(id)!),
+            { type: ChangeType.RearrangeModules }
+        );
+    }
+
+    onModuleMove = (module: AnyModule, action: string, data: any) => {
+        const modules = this.shown();
+        const i = modules.findIndex((item) => item.id === module.id);
 
         if (action === 'focus') {
             this.setState({ focusedMove: module.id });
@@ -234,19 +326,13 @@ export class ModuleList extends PureComponent<ModuleList.Props, ModuleListState>
             }
         } else if (action === 'delta') {
             const delta: number = data;
-            if (i + delta < 0) return;
-            if (i + delta >= document.modules.length) return;
+            if (i + delta < 0 || i + delta >= modules.length) return;
+            const other = modules[i + delta];
 
-            const modules = document.modules.slice();
-            const tmp = modules[i + delta];
-            modules[i + delta] = module;
-            modules[i] = tmp;
-
-            const tmpTop = this.listItems.get(module.id)!.offsetTop;
-            this.listItems.get(module.id)!.offsetTop = this.listItems.get(tmp.id)!.offsetTop;
-            this.listItems.get(tmp.id)!.offsetTop = tmpTop;
-
-            document.pushModulesState(modules, { type: ChangeType.RearrangeModules });
+            const item = this.listItems.get(module.id)!;
+            const passed = this.listItems.get(other.id)!;
+            [item.offsetTop, passed.offsetTop] = [passed.offsetTop, item.offsetTop];
+            this.moveTo(module, i + delta);
         } else if (action === 'dragStart') {
             const moduleItem = this.listItems.get(module.id)!;
             const moveButton = moduleItem.ref.current!.moveButton.current!;
@@ -255,13 +341,12 @@ export class ModuleList extends PureComponent<ModuleList.Props, ModuleListState>
             const moduleTop = moduleItem.offsetTop;
             let precedingHeight = 0;
 
-            const modules = this.props.document.modules;
             const itemHeights = new Map<ModuleId, number>();
             for (let j = 0; j < modules.length; j++) {
                 const m = modules[j];
                 const li = this.listItems.get(m.id)!;
                 const headerHeight = li.ref.current?.header?.current?.offsetHeight || 0;
-                const borderHeight = 2;
+                const borderHeight = 1;
                 const totalHeight = headerHeight + borderHeight;
 
                 if (j < i) precedingHeight += totalHeight;
@@ -292,21 +377,7 @@ export class ModuleList extends PureComponent<ModuleList.Props, ModuleListState>
         } else if (action === 'maybeDragMove') {
             if (this.state.moveDragging) {
                 const state = this.state.moveDragging as ModDraggingState;
-                const modules = this.props.document.modules;
-
-                const listPos = data.clientY + state.pointerOffset - state.topOffset;
-                let insertionPos = 0;
-                {
-                    let y = 0;
-                    for (let j = 0; j < modules.length; j++) {
-                        const height = state.itemHeights.get(modules[j].id)!;
-                        if (listPos < y + height / 2) {
-                            insertionPos = j;
-                            break;
-                        }
-                        y += height;
-                    }
-                }
+                const insertionPos = this.dropPosition(modules, data.clientY);
 
                 const newOrder = modules.map((m) => m.id);
                 newOrder.splice(i, 1);
@@ -326,34 +397,14 @@ export class ModuleList extends PureComponent<ModuleList.Props, ModuleListState>
         } else if (action === 'dragEnd') {
             if (this.state.moveDragging) {
                 const state = this.state.moveDragging as ModDraggingState;
-                const modules = this.props.document.modules;
+                const insertionPos = this.dropPosition(modules, data.clientY);
 
                 const [moveButton, pointerId] = state.pointerCapture;
                 moveButton.releasePointerCapture(pointerId);
                 this.setState({ moveDragging: null }, () => {
                     this.animCtrl.add(this);
                 });
-
-                const listPos = data.clientY + state.pointerOffset - state.topOffset;
-                let insertionPos = 0;
-                {
-                    let y = 0;
-                    for (let j = 0; j < modules.length; j++) {
-                        const height = state.itemHeights.get(modules[j].id)!;
-                        if (listPos < y + height / 2) {
-                            insertionPos = j;
-                            break;
-                        }
-                        y += height;
-                    }
-                }
-
-                if (insertionPos !== i) {
-                    const newModules = modules.slice();
-                    newModules.splice(i, 1);
-                    newModules.splice(insertionPos, 0, module);
-                    document.pushModulesState(newModules, { type: ChangeType.RearrangeModules });
-                }
+                if (insertionPos !== i) this.moveTo(module, insertionPos);
             }
         }
     };
@@ -419,12 +470,32 @@ export class ModuleList extends PureComponent<ModuleList.Props, ModuleListState>
             document.sharedStylesReach().length;
 
         const { selection, focusedMove, moveDragging } = this.state;
-        const draggingModule = (moveDragging as ModDraggingState | null)?.module ?? null;
+        const draggingModule = moveDragging?.module ?? null;
         const isDraggingAny = !!moveDragging;
         const moduleCount = document.modules.length;
+        const { scope = 'full', onScopeChange, part = document.parts[0] } = this.props;
+        const shown = this.shown();
+        const shownIds = new Set(shown.map((module) => module.id));
+        const reach = partReach(document);
 
         return (
-            <div className="module-list-container" aria-label="Modules">
+            <section className="module-list-container" aria-label="Modules">
+                <ListHeader
+                    part={part}
+                    document={document}
+                    scope={scope}
+                    shown={shown.length}
+                    onSelectPart={this.props.onSelectPart}
+                    onScopeChange={onScopeChange}
+                    onAdd={(module) => {
+                        document.insertModule(module);
+                        this.showAdded(module.id);
+                    }}
+                    onAddGroup={async (file) => {
+                        const group = await document.insertGroupFile(file);
+                        this.showAdded(group.moduleIds[0]);
+                    }}
+                />
                 <div className="module-list" ref={this.list} role="list">
                     <div style={{ height: this.listHeight }} className="module-list-height" />
                     {document.modules.map((module, i) => {
@@ -439,6 +510,10 @@ export class ModuleList extends PureComponent<ModuleList.Props, ModuleListState>
                                 index={i}
                                 moduleCount={moduleCount}
                                 targetsKey={targetsKey}
+                                reach={reach.get(module.id)!.join()}
+                                isHidden={!shownIds.has(module.id)}
+                                isOpen={this.isOpen(module.id)}
+                                onOpenChange={this.setOpen}
                                 isSelected={selection.selected === module.id}
                                 isSendingToSelected={selection.inputs.includes(module.id)}
                                 isReceivingSelected={selection.sends.includes(module.id)}
@@ -446,6 +521,7 @@ export class ModuleList extends PureComponent<ModuleList.Props, ModuleListState>
                                 module={module}
                                 namedInputKeys={getNamedInputKeys(module.id)}
                                 onSelect={this.handleSelect}
+                                onGoTo={this.goTo}
                                 onChange={this.handleChange}
                                 onMove={this.onModuleMove}
                                 offsetTop={offsetTop}
@@ -453,24 +529,47 @@ export class ModuleList extends PureComponent<ModuleList.Props, ModuleListState>
                                 isFocusedMove={focusedMove === module.id}
                                 isBeingDragged={draggingModule === module.id}
                                 isDraggingAny={isDraggingAny}
-                                onRemove={this.handleRemove}
+                                isExamined={this.props.examined === module.id}
+                                onStopExamining={this.handleStopExamining}
+                                rowActions={this.props.rowActions}
+                                onMenu={this.handleMenu}
                                 userData={this.props.userData?.get(module.id)}
                             />
                         );
                     })}
-                    <AddModule
-                        onAdd={(module) => {
-                            document.insertModule(module);
-                        }}
-                        onAddGroup={async (file) => {
-                            const group = await document.insertGroupFile(file);
-                            this.props.onSelect(group.moduleIds[0]);
-                        }}
-                    />
                 </div>
-            </div>
+                {!shown.length && (
+                    <p className="i-empty">
+                        {!moduleCount
+                            ? 'No nodes yet. Add one with +.'
+                            : scope === 'selected'
+                            ? 'Select a node in the graph to edit it here.'
+                            : 'Nothing feeds this yet. Full shows every node in the work.'}
+                    </p>
+                )}
+                <ContextMenu
+                    request={this.state.menu}
+                    onClose={() => this.setState({ menu: null })}
+                />
+            </section>
         );
     }
+
+    /** A node just added is there to be edited: selected, open and on the list. */
+    private showAdded(id: ModuleId) {
+        this.setOpen(id, true);
+        this.goTo(id);
+    }
+
+    /** Selects a node, widening the list if it isn't on it. */
+    goTo = (id: ModuleId) => {
+        const { scope, onScopeChange, onSelect } = this.props;
+        const { document, part = document.parts[0] } = this.props;
+        if (scope === 'scoped' && !listed(document, scope, part, []).some((mod) => mod.id === id)) {
+            onScopeChange?.('full');
+        }
+        onSelect(id);
+    };
 }
 
 namespace ModuleList {
@@ -478,8 +577,74 @@ namespace ModuleList {
         document: Document;
         selected: ModuleId | null;
         onSelect: (m: ModuleId | null) => void;
+        /** Everything selected in the graph, when that's more than `selected`. */
+        graphSelection?: ModuleId[];
+        /** The open part, which "Scoped" and the header refer to; the first one by default. */
+        part?: Part;
+        /** Opens another part, from the header. */
+        onSelectPart?: (partId: string) => void;
+        scope?: ListScope;
+        onScopeChange?: (scope: ListScope) => void;
         userData?: Map<ModuleId, UserData>;
+        /** The module whose output the preview shows instead of the finished page. */
+        examined?: ModuleId | null;
+        onExamine?: (id: ModuleId | null) => void;
+        /** What a row's menu offers; without it rows have no menu. */
+        rowActions?: (id: ModuleId) => MenuEntry[];
     }
+}
+
+function ListHeader({
+    document,
+    part,
+    scope,
+    shown,
+    onSelectPart,
+    onScopeChange,
+    onAdd,
+    onAddGroup,
+}: {
+    document: Document;
+    part: Part;
+    scope: ListScope;
+    shown: number;
+    onSelectPart?: (partId: string) => void;
+    onScopeChange?: (scope: ListScope) => void;
+    onAdd: (m: AnyModule) => void;
+    onAddGroup: (file: GroupFile) => Promise<void>;
+}) {
+    const label = useSiteTarget().plugin?.partLabel ?? 'Part';
+    const total = document.modules.length;
+    const partName = partList([document.parts.indexOf(part)], document.parts.length, label);
+    const summary =
+        scope === 'full'
+            ? 'Whole work, in render order'
+            : scope === 'scoped'
+            ? `${shown} of ${total}, feeding ${partName}`
+            : `${shown} of ${total}`;
+
+    return (
+        <header className="pane-header">
+            <h2 className="i-heading">Nodes</h2>
+            {onSelectPart && (
+                <PartPicker document={document} selected={part} onSelectPart={onSelectPart} />
+            )}
+            <span className="shell-tag" title={summary}>
+                {summary}
+            </span>
+            <span className="i-spacer" />
+            {onScopeChange && (
+                <Segmented
+                    small
+                    label="Nodes to list"
+                    value={scope}
+                    options={SCOPES}
+                    onChange={onScopeChange}
+                />
+            )}
+            <AddModule onAdd={onAdd} onAddGroup={onAddGroup} />
+        </header>
+    );
 }
 
 function AddModule({
@@ -490,11 +655,20 @@ function AddModule({
     onAddGroup: (file: GroupFile) => Promise<void>;
 }) {
     const [open, setOpen] = useState(false);
-    const button = useRef<HTMLElement>();
+    const button = useRef<HTMLButtonElement>(null);
 
     return (
-        <div className="add-module">
-            <button ref={button as any} onClick={() => setOpen(true)} aria-label="add module" />
+        <>
+            <button
+                ref={button}
+                type="button"
+                className="icon-button"
+                onClick={() => setOpen(true)}
+                aria-label="Add node"
+                title="Add node"
+            >
+                <LineIcon name="plus" />
+            </button>
             <ModulePicker
                 anchor={button.current}
                 open={open}
@@ -505,23 +679,13 @@ function AddModule({
                 }}
                 onPickGroup={onAddGroup}
             />
-        </div>
+        </>
     );
 }
 
 class ModuleItem extends PureComponent<ModuleItem.Props> {
-    state = {
-        // Reusable renderer groups start folded, leaving the writing input visible.
-        collapsed:
-            this.props.document.groups.some((group) =>
-                group.moduleIds.includes(this.props.module.id)
-            ) &&
-            (this.props.module.plugin.id.startsWith('source.svelte') ||
-                this.props.module.plugin.id === 'source.script' ||
-                ['javascript', 'typescript'].includes(
-                    (this.props.module.data as { language?: string }).language ?? ''
-                )),
-    };
+    /** Editors are made when a row first opens, and then kept so they don't lose their place. */
+    wasOpen = false;
     node = createRef<HTMLDivElement>();
     header = createRef<HTMLDivElement>();
     moveButton = createRef<HTMLButtonElement>();
@@ -543,18 +707,27 @@ class ModuleItem extends PureComponent<ModuleItem.Props> {
         this.props.onSelect(this.props.module.id);
     };
 
-    onRemoveClick = () => {
-        this.props.onRemove(this.props.module.id);
+    onHeaderContextMenu = (event: React.MouseEvent) => {
+        const target = event.target as Element;
+        // the browser's own menu, for text being edited; and not for the row menu's popover
+        if (!this.header.current?.contains(target) || target.closest('input')) return;
+        if (!this.props.rowActions) return;
+        event.preventDefault();
+        this.props.onMenu(this.props.module.id, [event.clientX, event.clientY]);
+    };
+
+    toggle = () => {
+        this.props.onOpenChange(this.props.module.id, !this.props.isOpen);
     };
 
     onMoveKeyDown = (e: React.KeyboardEvent) => {
-        const { module, index, onMove } = this.props;
+        const { module, onMove } = this.props;
         if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
             e.preventDefault();
-            onMove(module, index, 'delta', -1);
+            onMove(module, 'delta', -1);
         } else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
             e.preventDefault();
-            onMove(module, index, 'delta', 1);
+            onMove(module, 'delta', 1);
         }
     };
 
@@ -583,15 +756,21 @@ class ModuleItem extends PureComponent<ModuleItem.Props> {
             moduleCount,
             module,
             namedInputKeys,
-            onChange,
             onMove,
             offsetTop,
+            reach,
+            isHidden,
+            isOpen,
+            onGoTo,
             translateY,
             isSelected,
             isSendingToSelected,
             isReceivingSelected,
             isBeingDragged,
             isDraggingAny,
+            isExamined,
+            onStopExamining,
+            rowActions,
             userData,
         } = this.props;
         const Editor = module.plugin.component as React.FunctionComponent<
@@ -603,7 +782,8 @@ class ModuleItem extends PureComponent<ModuleItem.Props> {
         if (isSendingToSelected) className += ' is-sending-to-selected';
         if (isReceivingSelected) className += ' is-receiving-selected';
         if (isBeingDragged) className += ' is-being-dragged';
-        if (this.state.collapsed || isDraggingAny) className += ' is-collapsed';
+        if (!isOpen || isDraggingAny) className += ' is-collapsed';
+        if (isOpen) this.wasOpen = true;
 
         const transform = translateY ? `translateY(${translateY}px)` : '';
 
@@ -617,23 +797,43 @@ class ModuleItem extends PureComponent<ModuleItem.Props> {
                 data-id={module.id}
                 style={{ top: offsetTop, transform }}
                 ref={this.node}
+                hidden={isHidden}
             >
-                <div className="i-header" ref={this.header} role="group" aria-label="header">
-                    <div className="i-title">
-                        <button
-                            className="i-remove"
-                            onClick={this.onRemoveClick}
-                            aria-label="remove this module"
-                        />
+                <div
+                    className="i-header"
+                    ref={this.header}
+                    role="group"
+                    aria-label="header"
+                    onContextMenu={this.onHeaderContextMenu}
+                >
+                    <button
+                        type="button"
+                        className="i-collapse-button"
+                        aria-expanded={isOpen}
+                        aria-controls={this.nodeId}
+                        aria-labelledby={this.labelNodeId}
+                        onClick={this.toggle}
+                    >
+                        <LineIcon name={isOpen ? 'down' : 'right'} />
                         <span className="i-label" id={this.labelNodeId}>
                             <span className="i-index">{index + 1}</span>
-                            <ModuleTitle
-                                document={this.props.document}
-                                module={module}
-                                onChange={onChange}
-                            />
+                            <ModuleTitle document={document} module={module} />
                         </span>
-                    </div>
+                    </button>
+                    {isExamined && (
+                        <button
+                            type="button"
+                            className="i-examined"
+                            aria-label="Stop examining this node's output"
+                            title="The preview shows this node’s output. Click to stop."
+                            onClick={onStopExamining}
+                        >
+                            <EyeIcon />
+                        </button>
+                    )}
+                    {!isOpen && (
+                        <SendsSummary document={document} module={module} onGoTo={onGoTo} />
+                    )}
                     <div className="i-header-controls">
                         <button
                             className="i-drag-button"
@@ -646,64 +846,63 @@ class ModuleItem extends PureComponent<ModuleItem.Props> {
                             aria-valuetext={`${index + 1}${
                                 [null, 'st', 'nd', 'rd'][(index + 1) % 10] || 'th'
                             }`}
-                            onFocus={() => onMove(module, index, 'focus', null)}
-                            onBlur={() => onMove(module, index, 'blur', null)}
+                            onFocus={() => onMove(module, 'focus', null)}
+                            onBlur={() => onMove(module, 'blur', null)}
                             onKeyDown={this.onMoveKeyDown}
                             onTouchStart={(e) => {
                                 e.preventDefault();
                             }}
                             onPointerDown={(e) => {
                                 e.preventDefault();
-                                onMove(module, index, 'dragStart', e);
+                                onMove(module, 'dragStart', e);
                             }}
                             onPointerMove={(e) => {
                                 e.preventDefault();
-                                onMove(module, index, 'maybeDragMove', e);
+                                onMove(module, 'maybeDragMove', e);
                             }}
                             onPointerUp={(e) => {
                                 e.preventDefault();
-                                onMove(module, index, 'dragEnd', e);
+                                onMove(module, 'dragEnd', e);
                             }}
                         >
-                            <span className="i-drag-icon">
-                                <span className="i-line"></span>
-                                <span className="i-line"></span>
-                                <span className="i-line"></span>
-                            </span>
+                            <LineIcon name="grip" />
                         </button>
-                        <button
-                            className="i-collapse-button"
-                            aria-expanded={!this.state.collapsed}
-                            aria-controls={this.nodeId}
-                            aria-label="show contents"
-                            onClick={() => this.setState({ collapsed: !this.state.collapsed })}
-                        >
-                            {this.state.collapsed ? '▶' : '▼'}
-                        </button>
+                        {rowActions && (
+                            <ActionMenu
+                                portal
+                                label={`Node ${index + 1} actions`}
+                                actions={() => rowActions(module.id)}
+                            />
+                        )}
                     </div>
                 </div>
-                <div className="i-editor">
-                    <Editor
-                        document={document}
-                        id={module.id}
-                        data={module.data}
-                        namedInputKeys={namedInputKeys}
-                        onChange={this.onEditorChange}
-                        userData={userData || EMPTY_USER_DATA}
-                    />
-                </div>
-                <div className="i-footer" role="group" aria-label="Connections">
-                    <ModuleSends
-                        document={document}
-                        sends={module.sends}
-                        onChange={this.onSendsChange}
-                    />
-                    <ModuleNamedSends
-                        document={document}
-                        namedSends={module.namedSends}
-                        onChange={this.onNamedSendsChange}
-                    />
-                </div>
+                {this.wasOpen && (
+                    <>
+                        <SharedNotice document={document} reach={reach} />
+                        <div className="i-editor">
+                            <Editor
+                                document={document}
+                                id={module.id}
+                                data={module.data}
+                                namedInputKeys={namedInputKeys}
+                                onChange={this.onEditorChange}
+                                userData={userData || EMPTY_USER_DATA}
+                            />
+                        </div>
+                        <div className="i-footer" role="group" aria-label="Connections">
+                            <ModuleSends
+                                document={document}
+                                sends={module.sends}
+                                onChange={this.onSendsChange}
+                            />
+                            <ModuleNamedSends
+                                document={document}
+                                namedSends={module.namedSends}
+                                onChange={this.onNamedSendsChange}
+                            />
+                        </div>
+                    </>
+                )}
             </div>
         );
     }
@@ -715,95 +914,145 @@ namespace ModuleItem {
         index: number;
         moduleCount: number;
         targetsKey: string;
+        /** The parts it ends up in, as comma-separated indices. */
+        reach: string;
+        /** Left out of the list by its scope. */
+        isHidden: boolean;
+        isOpen: boolean;
+        onOpenChange: (id: ModuleId, open: boolean) => void;
+        /** Follows a connection to another node. */
+        onGoTo: (id: ModuleId) => void;
         module: AnyModule;
         namedInputKeys: Set<string>;
         onSelect: (id: ModuleId) => void;
         onChange: (m: AnyModule) => void;
-        onMove: (module: AnyModule, index: number, action: string, data: any) => void;
+        onMove: (module: AnyModule, action: string, data: any) => void;
         offsetTop: number;
         translateY: number;
         isFocusedMove: boolean;
         isBeingDragged: boolean;
         isDraggingAny: boolean;
-        onRemove: (id: ModuleId) => void;
         isSelected: boolean;
         isSendingToSelected: boolean;
         isReceivingSelected: boolean;
+        isExamined: boolean;
+        onStopExamining: () => void;
+        rowActions?: (id: ModuleId) => MenuEntry[];
+        onMenu: (id: ModuleId, at: [number, number]) => void;
         userData?: UserData;
     }
 }
 
-function ModuleTitle({
+function ModuleTitle({ document, module }: { document: Document; module: AnyModule }) {
+    const partLabel = useSiteTarget().plugin?.partLabel ?? 'Part';
+    const description = moduleDescription(document, module, partLabel);
+    return (
+        <>
+            <span className="i-display-title">{module.title || description}</span>
+            {module.title && <span className="shell-tag i-description">{description}</span>}
+        </>
+    );
+}
+
+/** Where a folded row's output goes: "to chapter 2", "to 5 Phone", or a list of several. */
+function SendsSummary({
     document,
     module,
-    onChange,
+    onGoTo,
 }: {
     document: Document;
     module: AnyModule;
-    onChange: (m: AnyModule) => void;
+    onGoTo: (id: ModuleId) => void;
 }) {
-    const [editing, setEditing] = useState(false);
-    const partLabel = useSiteTarget().plugin?.partLabel ?? 'Part';
-    const description = moduleDescription(document, module, partLabel);
+    const label = useSiteTarget().plugin?.partLabel ?? 'Part';
+    const button = useRef<HTMLButtonElement>(null);
+    const [open, setOpen] = useState(false);
+    const titleOf = (id: ModuleId) => {
+        const target = document.findModule(id)!;
+        return target.title || moduleDescription(document, target, label);
+    };
+    const { nodes, parts } = destinations(document, module.id, titleOf);
+    const partNames = partList(parts, document.parts.length, label);
 
-    const textField = useRef<TextField>(null);
-    useEffect(() => {
-        if (textField.current) {
-            textField.current.focus();
-            textField.current.input.current?.select();
-        }
-    }, [textField.current]);
-
-    if (editing) {
+    if (!nodes.length) {
         return (
-            <TextField
-                ref={textField}
-                className="i-title is-editing"
-                placeholder={description}
-                value={module.title}
-                onChange={(title) => {
-                    const m = module.shallowClone();
-                    m.title = title;
-                    onChange(m);
-                }}
-                onKeyDown={(e) => {
-                    if (e.key === 'Escape' || e.key === 'Enter') e.currentTarget.blur();
-                }}
-                onBlur={() => {
-                    if (module.title.trim() !== module.title) {
-                        const m = module.shallowClone();
-                        m.title = m.title.trim();
-                        onChange(m);
-                    }
-                    setEditing(false);
-                }}
-            />
+            <span className={'shell-tag i-sends-to' + (partNames ? '' : ' is-none')}>
+                {partNames ? `to ${partNames}` : 'not connected'}
+            </span>
         );
     }
-
-    if (module.title) {
-        return (
-            <div className="i-title has-custom is-static">
-                <div className="i-display-title" onClick={() => setEditing(true)}>
-                    {module.title}
-                    <button className="i-edit-icon" aria-label="edit name">
-                        <EditIcon />
-                    </button>
-                </div>
-                <div className="i-description">{description}</div>
-            </div>
-        );
-    }
-
+    const name = ({ index, title }: Destination) => `${index! + 1} ${title}`;
+    const summary =
+        nodes.length === 1 && !partNames
+            ? name(nodes[0])
+            : (nodes.length === 1 ? '1 node' : `${nodes.length} nodes`) +
+              (partNames ? ` and ${partNames}` : '');
+    const listsNodes = nodes.length > 1 || !!partNames;
     return (
-        <div className="i-title is-static">
-            <div className="i-display-title" onClick={() => setEditing(true)}>
-                {description}
-                <button className="i-edit-icon" aria-label="edit name">
-                    <EditIcon />
-                </button>
-            </div>
-        </div>
+        <>
+            <button
+                ref={button}
+                type="button"
+                className={'shell-tag i-sends-to' + (listsNodes ? ' has-list' : '')}
+                title={listsNodes ? undefined : `Go to ${name(nodes[0])}`}
+                aria-haspopup={listsNodes ? 'dialog' : undefined}
+                aria-expanded={listsNodes ? open : undefined}
+                onPointerDown={(event) => event.stopPropagation()}
+                onClick={() => (listsNodes ? setOpen(true) : onGoTo(nodes[0].id))}
+            >
+                to {summary}
+            </button>
+            {listsNodes && (
+                <DirPopover
+                    portal
+                    label="Sends to"
+                    shade={false}
+                    anchor={button.current}
+                    anchorBias="below"
+                    open={open}
+                    onClose={() => setOpen(false)}
+                >
+                    <ul className="sends-to-list">
+                        {nodes.map((node) => (
+                            <li key={node.id}>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setOpen(false);
+                                        onGoTo(node.id);
+                                    }}
+                                >
+                                    <span className="i-index">{node.index! + 1}</span>
+                                    <span className="i-name">{node.title}</span>
+                                    {node.as.some((as) => as) && (
+                                        <span className="shell-tag">
+                                            as {node.as.filter((as) => as).join(', ')}
+                                        </span>
+                                    )}
+                                </button>
+                            </li>
+                        ))}
+                        {partNames && <li className="i-parts">and {partNames}</li>}
+                    </ul>
+                </DirPopover>
+            )}
+        </>
+    );
+}
+
+/** Shown on a node that ends up in several parts, before someone edits it for just one. */
+function SharedNotice({ document, reach }: { document: Document; reach: string }) {
+    const label = useSiteTarget().plugin?.partLabel ?? 'Part';
+    const parts = reach ? reach.split(',').map(Number) : [];
+    if (parts.length < 2) return null;
+    return (
+        <p className="i-shared" role="note">
+            <LineIcon name="nodes" />
+            <span>
+                Used in {partList(parts, document.parts.length, label)}. Edits here change{' '}
+                {parts.length === 2 ? 'both' : 'all of them'}.
+            </span>
+        </p>
     );
 }
 

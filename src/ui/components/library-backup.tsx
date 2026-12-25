@@ -55,9 +55,9 @@ export function LibraryBackupControls({
                             })
                         }
                     >
-                        download backup
+                        Download backup
                     </Button>
-                    <Button run={() => input.current?.click()}>import backup…</Button>
+                    <Button run={() => input.current?.click()}>Import backup…</Button>
                 </div>
                 <input
                     ref={input}

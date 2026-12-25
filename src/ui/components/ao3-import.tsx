@@ -8,11 +8,9 @@ import '../../uikit/controls.css';
 export function Ao3Import({
     document,
     onSelectPart,
-    onSelectModule,
 }: {
     document: Document;
     onSelectPart: (id: string) => void;
-    onSelectModule: (id: string) => void;
 }) {
     const [skin, setSkin] = useState('');
     const [chapterTitle, setChapterTitle] = useState('');
@@ -29,13 +27,7 @@ export function Ao3Import({
         try {
             const { cleanWorkskinCss } = await import('../../targets/ao3/render');
             const canonical = cleanWorkskinCss(skin, { prefix: '#workskin' }).trimEnd();
-            const id = await document.importWorkSkin(
-                'ao3',
-                skin,
-                canonical,
-                liftedSkinRules(canonical)
-            );
-            onSelectModule(id);
+            await document.importWorkSkin('ao3', skin, canonical, liftedSkinRules(canonical));
             setSkin('');
             setMessage(
                 'Work Skin imported. Generated styles remain protected for chapters not yet imported.'
@@ -66,8 +58,7 @@ export function Ao3Import({
     };
 
     return (
-        <details className="ao3-import">
-            <summary>Import existing AO3 work</summary>
+        <div className="ao3-import">
             <p>Paste the Work Skin first, then import each chapter’s HTML source in order.</p>
             <form onSubmit={importSkin}>
                 <label htmlFor={`${formId}-skin`}>Work Skin CSS</label>
@@ -98,11 +89,15 @@ export function Ao3Import({
                     placeholder="Paste the chapter HTML source from AO3"
                     rows={7}
                 />
-                <button type="submit" className="uikit-action" disabled={!chapterHtml.trim() || busy}>
+                <button
+                    type="submit"
+                    className="uikit-action"
+                    disabled={!chapterHtml.trim() || busy}
+                >
                     import chapter
                 </button>
             </form>
             {message && <p role="status">{message}</p>}
-        </details>
+        </div>
     );
 }

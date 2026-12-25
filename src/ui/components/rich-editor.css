@@ -126,6 +126,22 @@
         user-select: none;
     }
 
+    .i-more-toggle {
+        margin-left: auto;
+
+        &[aria-expanded='true'] {
+            background: rgb(var(--P-color-shade) / var(--P-color-shade-opacity));
+        }
+    }
+
+    .i-more-tools:not([hidden]) {
+        display: flex;
+        flex: 1 0 100%;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.2em;
+    }
+
     .i-sep {
         width: 1px;
         height: 1.25em;
@@ -260,6 +276,8 @@
 }
 
 .tiptap-format-popover {
+    /* its rows can wrap, so without a width it would shrink to a column of buttons */
+    width: max-content;
     max-width: min(29em, calc(100vw - 2rem));
     font-family: 'Atkinson Hyperlegible', system-ui, sans-serif;
     font-size: var(--P-font-size-ui, 14px);

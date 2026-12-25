@@ -3,12 +3,14 @@ import { Handle, Position, useUpdateNodeInternals } from 'reactflow';
 import { Data } from '../../../document';
 import { MOD_BASE_WIDTH, MOD_HEADER_HEIGHT, MOD_INPUT_HEIGHT, MOD_OUTPUT_HEIGHT } from './consts';
 import { GroupPort } from './group-cards';
-import { ActionMenu } from '../action-menu';
+import { ActionMenu, MenuEntry, shortcutLabel } from '../action-menu';
+import { ExaminedMark } from './examined-mark';
 const HEIGHT_PROP = '--height' as any;
 
 /** A collapsed group, drawn like a module: its rows are the links crossing the group's edge. */
 export function GroupNode({ id, data }: { id: string; data: GroupNode.NodeData }) {
     const { title, memberCount, inputs, outputs, outputData, selected, actions, onToggle } = data;
+    const { examinedTitle, onStopExamining } = data;
     const updateNodeInternals = useUpdateNodeInternals();
     const handles = [...inputs, ...outputs].map((port) => port.handle).join(' ');
     useEffect(() => updateNodeInternals(id), [handles]);
@@ -24,6 +26,7 @@ export function GroupNode({ id, data }: { id: string; data: GroupNode.NodeData }
             <div className="i-header" style={{ [HEIGHT_PROP]: MOD_HEADER_HEIGHT }}>
                 <GroupToggle title={title} expanded={false} onToggle={onToggle} />
                 <span className="i-label">{title}</span>
+                {examinedTitle && <ExaminedMark title={examinedTitle} onStop={onStopExamining} />}
                 <GroupMenu title={title} actions={actions} />
             </div>
             {inputs.map((port) => (
@@ -81,6 +84,9 @@ export namespace GroupNode {
         outputs: GroupPort[];
         outputData: Map<string, Data>;
         selected: boolean;
+        /** The member whose output the preview is showing, if any. */
+        examinedTitle: string | null;
+        onStopExamining(): void;
         actions: GroupActions;
         onToggle(): void;
     }
@@ -95,28 +101,37 @@ export interface GroupActions {
     ungroup(): void;
 }
 
+export function groupMenuEntries(actions: GroupActions): MenuEntry[] {
+    return [
+        { label: 'Rename…', run: actions.rename },
+        { label: 'Save to my groups', run: actions.save },
+        { label: 'Export to file…', run: actions.export },
+        { label: 'Ungroup', run: actions.ungroup },
+        '-',
+        { label: 'Duplicate', shortcut: shortcutLabel('D'), run: actions.duplicate },
+    ];
+}
+
 function GroupMenu({ title, actions }: { title: string; actions: GroupActions }) {
     return (
         <ActionMenu
             className="i-group-menu nodrag"
             label={`${title} actions`}
-            actions={[
-                { label: 'Rename…', run: actions.rename },
-                { label: 'Save to my groups', run: actions.save },
-                { label: 'Export to file…', run: actions.export },
-                { label: 'Duplicate', run: actions.duplicate },
-                { label: 'Ungroup', run: actions.ungroup },
-            ]}
+            portal
+            actions={groupMenuEntries(actions)}
         />
     );
 }
 
-/** An expanded group: a frame behind its members, with a header to collapse it again. */
+/** An expanded group: a frame behind its members, with a header to move or collapse it. */
 export function GroupFrame({ data }: { data: GroupFrame.NodeData }) {
-    const { title, width, height, actions, onToggle } = data;
+    const { title, width, height, selected, actions, onToggle } = data;
     return (
-        <div className="i-group-frame" style={{ width, height }}>
-            <div className="i-group-header">
+        <div
+            className={'i-group-frame' + (selected ? ' is-selected' : '')}
+            style={{ width, height }}
+        >
+            <div className="i-group-header" title="Drag to move the whole group">
                 <GroupToggle title={title} expanded onToggle={onToggle} />
                 <span className="i-label">{title}</span>
                 <GroupMenu title={title} actions={actions} />
@@ -129,6 +144,7 @@ export namespace GroupFrame {
         title: string;
         width: number;
         height: number;
+        selected: boolean;
         actions: GroupActions;
         onToggle(): void;
     }

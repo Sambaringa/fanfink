@@ -2178,8 +2178,7 @@
         opacity: 0.5;
     }
 
-    > .post-header,
-    > .post-footer {
+    > .post-header {
         display: flex;
         justify-content: space-between;
         align-items: center;
@@ -2380,111 +2379,6 @@
         }
     }
 
-    > .post-footer {
-        border-bottom-left-radius: inherit;
-        border-bottom-right-radius: inherit;
-
-        --size-meter-fg: 0 0 0;
-
-        .post-size-meter {
-            --size-of-max: 0;
-            color: color-mix(
-                in oklab,
-                rgb(var(--size-meter-fg)),
-                rgb(var(--P-color-warning)) calc(var(--size-of-max) * 100%)
-            );
-
-            .i-warning {
-                border: 1px solid;
-                border-radius: 0.5em;
-                padding: 0.1em 0.4em;
-            }
-        }
-
-        .copy-to-clipboard {
-            position: relative;
-            font: inherit;
-            background: none;
-            border: 1px solid rgb(var(--P-color-accent));
-            border-radius: 0.5em;
-            padding: 0.2em 0.3em;
-            color: inherit;
-            transition: background 0.2s, color 0.2s;
-
-            &:disabled {
-                opacity: 0.5;
-            }
-
-            &:active {
-                background: rgb(var(--P-color-accent));
-                color: rgb(var(--P-color-accent-fg));
-            }
-
-            &.did-copy {
-                animation: P-post-preview-copy-to-clipboard-did-copy 1s;
-                @keyframes P-post-preview-copy-to-clipboard-did-copy {
-                    0% {
-                        background: rgb(var(--P-color-accent));
-                        color: transparent;
-                    }
-                    90% {
-                        background: rgb(var(--P-color-accent));
-                        color: transparent;
-                    }
-                }
-
-                &::after {
-                    content: '✓';
-                    position: absolute;
-                    top: 50%;
-                    left: 50%;
-                    transform: translate(-50%, -50%);
-                    color: rgb(var(--P-color-accent-fg));
-
-                    animation: P-post-preview-copy-to-clipboard-did-copy-after 1s;
-                    @keyframes P-post-preview-copy-to-clipboard-did-copy-after {
-                        0% {
-                            transform: translate(-50%, -50%) scale(0.01);
-                            animation-timing-function: cubic-bezier(0.2, 0.7, 0.6, 1);
-                        }
-                        15% {
-                            transform: translate(-50%, -50%) scale(1.2);
-                            animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
-                        }
-                        40% {
-                            transform: translate(-50%, -50%);
-                        }
-                        90% {
-                            color: rgb(var(--P-color-accent-fg));
-                        }
-                        100% {
-                            color: transparent;
-                        }
-                    }
-                }
-            }
-        }
-        .copy-to-clipboard-warnings {
-            .i-warnings {
-                list-style: none;
-                padding: 0;
-                margin: 0;
-                width: 80vw;
-                max-width: 32ch;
-
-                li {
-                    padding: 0.5em 1em;
-                    border-bottom: 1px solid var(--P-separator);
-                }
-            }
-            .i-buttons {
-                padding: 0.5em 1em;
-                display: flex;
-                justify-content: space-between;
-            }
-        }
-    }
-
     .prose-read-more {
         font-weight: 700;
         font-size: 0.875em;
@@ -2507,16 +2401,10 @@
         background: black;
         color: #fff;
 
-        > .post-header,
-        > .post-footer {
+        > .post-header {
             --P-cohost-bg: var(--P-cohost-dark-bg);
             background: #191919;
         }
-        > .post-footer {
-            background: #191919;
-            --size-meter-fg: 191 186 181;
-        }
-
         > .post-header .config-preview-item {
             background: #fff2;
         }

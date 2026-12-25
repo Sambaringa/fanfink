@@ -14,6 +14,17 @@
         padding: 0.2em 0.5em;
     }
 
+    .i-loading {
+        height: 0;
+        flex: 1;
+        margin: 0;
+        padding: 4px 6px 4px 36px;
+        overflow: hidden;
+        font-family: var(--P-monospace);
+        font-size: var(--P-font-size-code);
+        opacity: 0.6;
+    }
+
     .cm-theme {
         height: 0;
         flex: 1;

@@ -1,42 +1,61 @@
-/* Shown when the browser refuses to copy: the text, to select and copy by hand. It is rendered
-   inside a site mockup whose mirrored CSS (AO3's, with ids) restyles every div, p and textarea,
-   so what matters here is forced. */
+/* Stays as wide while it says "Copied". */
+.shell-button.copy-to-clipboard {
+    min-width: 107px;
+}
+
+/* Asked before copying something the site would refuse. */
+.copy-to-clipboard-warnings {
+    .i-warnings {
+        width: min(32ch, calc(100vw - 48px));
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            padding: 0.5em 1em;
+            border-bottom: 1px solid var(--P-line);
+        }
+    }
+
+    .i-buttons {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.5em 1em;
+    }
+}
+
+/* Shown when the browser refuses to copy: the text, to select and copy by hand. */
 .copy-to-clipboard-manual {
-    box-sizing: border-box !important;
-    width: min(26em, calc(100vw - 4em)) !important;
-    padding: 0.75em 1em !important;
+    box-sizing: border-box;
+    width: min(26em, calc(100vw - 4em));
+    padding: 0.75em 1em;
     text-align: left;
 
     .i-explanation {
-        margin: 0 0 0.6em !important;
-        padding: 0 !important;
-        font: inherit;
-        line-height: 1.4 !important;
+        margin: 0 0 0.6em;
+        line-height: 1.4;
     }
 
     .i-text {
         display: block;
-        box-sizing: border-box !important;
-        width: 100% !important;
-        min-height: 0 !important;
+        box-sizing: border-box;
+        width: 100%;
         height: 9em;
-        margin: 0 !important;
-        padding: 0.4em 0.5em !important;
-        font-family: var(--P-monospace) !important;
-        font-size: 0.85em !important;
+        margin: 0;
+        padding: 0.4em 0.5em;
+        font-family: var(--P-monospace);
+        font-size: 0.85em;
         line-height: 1.4;
         color: inherit;
         background: rgb(var(--P-color-shade) / var(--P-color-shade-opacity));
         border: 1px solid var(--P-separator);
         border-radius: 0.4em;
-        box-shadow: none;
         resize: vertical;
     }
 
     .i-buttons {
         display: flex;
         justify-content: space-between;
-        margin: 0.6em 0 0 !important;
-        padding: 0 !important;
+        margin: 0.6em 0 0;
     }
 }

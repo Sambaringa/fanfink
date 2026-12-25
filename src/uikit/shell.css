@@ -1,0 +1,227 @@
+/*
+ * The parts eo3's own chrome is built from: pane headers, icon buttons, buttons and segmented
+ * controls. Sizes and colors come from the palette in `ui/index.css`.
+ */
+.line-icon {
+    display: block;
+    flex: none;
+    width: 16px;
+    height: 16px;
+}
+
+.pane-header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    box-sizing: border-box;
+    min-height: var(--P-pane-header);
+    padding: 0 10px;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--P-ink);
+    background: var(--P-panel);
+    border-bottom: 1px solid var(--P-line);
+    white-space: nowrap;
+
+    > .i-heading {
+        flex: none;
+        margin: 0;
+        font-size: 13px;
+        font-weight: bold;
+    }
+
+    > .i-spacer {
+        flex: 1;
+    }
+}
+
+.shell-tag {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--P-mute);
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.icon-button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    margin: 0;
+    padding: 0;
+    font: inherit;
+    color: var(--P-mute);
+    background: none;
+    border: none;
+    border-radius: var(--P-radius);
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+        color: var(--P-ink);
+        background: var(--P-hover);
+    }
+
+    &:active:not(:disabled) {
+        background: var(--P-pressed);
+    }
+
+    &.is-on {
+        color: var(--P-accink);
+        background: var(--P-sel);
+    }
+
+    &:disabled {
+        opacity: 0.4;
+        cursor: default;
+    }
+}
+
+.shell-button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    box-sizing: border-box;
+    min-height: 28px;
+    margin: 0;
+    padding: 0 12px;
+    font: inherit;
+    font-size: 13px;
+    color: var(--P-ink);
+    background: var(--P-raised);
+    border: 1px solid var(--P-line);
+    border-radius: var(--P-radius);
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+        background: color-mix(in srgb, var(--P-raised), var(--P-ink) 8%);
+    }
+
+    &.is-small {
+        min-height: 26px;
+        padding: 0 8px;
+    }
+
+    &.is-primary {
+        color: #fff;
+        font-weight: bold;
+        background: var(--P-acc);
+        border-color: var(--P-acc);
+
+        &:hover:not(:disabled) {
+            background: color-mix(in srgb, var(--P-acc), #fff 10%);
+        }
+    }
+
+    &:disabled {
+        opacity: 0.5;
+        cursor: default;
+    }
+}
+
+/* Where something stands: posted, edited since, synced. The words are always nearby. */
+.status-dot {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--P-mute);
+
+    &.is-ok {
+        background: var(--P-ok);
+    }
+
+    &.is-warn {
+        background: var(--P-warn);
+    }
+
+    &.is-problem {
+        background: var(--P-danger);
+    }
+}
+
+.icon-button:focus-visible,
+.shell-button:focus-visible,
+.segmented > button:focus-visible {
+    outline: 2px solid var(--P-accink);
+    outline-offset: 1px;
+}
+
+.segmented {
+    display: flex;
+    flex: none;
+    padding: 2px;
+    background: var(--P-panel);
+    border: 1px solid var(--P-line);
+    border-radius: var(--P-radius-card);
+
+    > button {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        height: 24px;
+        margin: 0;
+        padding: 0 12px;
+        font: inherit;
+        font-size: 13px;
+        color: var(--P-mute);
+        background: none;
+        border: none;
+        border-radius: var(--P-radius);
+        white-space: nowrap;
+        cursor: pointer;
+
+        /* room for the bold label, so the switch keeps its size whichever is on */
+        > span::after {
+            content: attr(data-label);
+            display: block;
+            height: 0;
+            overflow: hidden;
+            font-weight: bold;
+            visibility: hidden;
+        }
+
+        &:hover {
+            color: var(--P-ink);
+        }
+
+        &[aria-pressed='true'] {
+            color: #fff;
+            font-weight: bold;
+            background: var(--P-acc);
+        }
+    }
+
+    &.is-small {
+        border-radius: var(--P-radius);
+
+        > button {
+            height: 20px;
+            padding: 0 9px;
+        }
+    }
+}
+
+/* touch screens: finger-sized targets */
+@media (pointer: coarse) {
+    .icon-button {
+        width: 40px;
+        height: 40px;
+    }
+
+    .shell-button,
+    .shell-button.is-small {
+        min-height: 40px;
+    }
+
+    .segmented > button,
+    .segmented.is-small > button {
+        height: 36px;
+    }
+}

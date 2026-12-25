@@ -3,7 +3,21 @@ import { SPLIT_MARKER, splitHtmlAtMarker } from '../../util/split-html';
 import { showAlert, showConfirm } from '../dialogs';
 import type { MenuAction } from './action-menu';
 
-/** Desktop's chapter list and the compact chapter picker expose the same operations. */
+/** Adds an empty part with a text section to write in, and opens it. */
+export async function addPart(
+    document: Document,
+    label: string,
+    onSelectPart: (id: string) => void
+) {
+    try {
+        const added = await document.addPartWithText(label);
+        onSelectPart(added.id);
+    } catch (error) {
+        showAlert(String(error), { title: 'Could not add ' + label.toLowerCase() });
+    }
+}
+
+/** The sidebar's chapter list and the phone's chapter picker expose the same operations. */
 export function partActions({
     document,
     part,

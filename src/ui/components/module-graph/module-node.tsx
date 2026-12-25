@@ -9,6 +9,7 @@ import {
     MOD_OUTPUT_HEIGHT,
     MOD_NAMED_INPUT_HEIGHT,
 } from './consts';
+import { ExaminedMark } from './examined-mark';
 const HEIGHT_PROP = '--height' as any;
 
 export function ModuleNode({ data }: { data: ModuleNode.NodeData }) {
@@ -43,6 +44,7 @@ export function ModuleNode({ data }: { data: ModuleNode.NodeData }) {
             <div className="i-header" style={{ [HEIGHT_PROP]: MOD_HEADER_HEIGHT }}>
                 <span className="i-index">{index + 1}</span>
                 <span className="i-label">{modDesc}</span>
+                {data.examined && <ExaminedMark title={modDesc} onStop={data.onStopExamining} />}
             </div>
             {module.plugin.acceptsInputs ? (
                 <div className="i-input" style={{ [HEIGHT_PROP]: MOD_INPUT_HEIGHT }}>
@@ -89,6 +91,9 @@ export namespace ModuleNode {
         selected?: boolean;
         currentOutput: Data | null;
         currentError: unknown | null;
+        /** The preview is showing this module's output. */
+        examined: boolean;
+        onStopExamining(): void;
     }
 }
 

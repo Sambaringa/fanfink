@@ -2,8 +2,12 @@ import { createRef, PureComponent } from 'react';
 import { Data, PlainTextData, HtmlData } from '../../document';
 import './data-preview.css';
 
-export function DataPreview({ data }: { data: Data }) {
-    if (data instanceof HtmlData) {
+/** `source` shows HTML as its source, with the CSS that belongs to it, instead of rendered. */
+export function DataPreview({ data, source = false }: { data: Data; source?: boolean }) {
+    if (data instanceof HtmlData && source) {
+        const css = data.css.trim();
+        return <TextPreview text={css ? `${data.contents}\n\n/* CSS */\n${css}` : data.contents} />;
+    } else if (data instanceof HtmlData) {
         const html = data.css ? `${data.contents}<style>${data.css}</style>` : data.contents;
         return <HtmlPreview html={html} />;
     } else if (data instanceof PlainTextData) {

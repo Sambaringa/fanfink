@@ -28,6 +28,9 @@ describe('dragging a collapsed group card', () => {
             selected: null,
             render: {} as any,
             onSelect: vi.fn(),
+            examined: null,
+            onExamine: vi.fn(),
+            onOpenModule: vi.fn(),
         });
         graph.setState = ((changes: object) => {
             graph.state = { ...graph.state, ...changes };

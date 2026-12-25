@@ -3,13 +3,14 @@ import type { Document, ModuleId, Part } from '../../document';
 import { TextField } from '../../uikit/text-field';
 import { CompactChoice, CompactPopover, EllipsisIcon } from '../compact-popover';
 import { showAlert } from '../dialogs';
-import { partActions } from './part-actions';
+import { addPart, partActions } from './part-actions';
+import { useSiteTarget } from '../../targets/context';
+import { useShell } from '../shell';
 
 interface PickerProps {
     document: Document;
     label: string;
     selected: Part;
-    onNew(): void;
     onSelect(id: string): void;
     onPartChange(id: string): void;
     onOpenModule(id: ModuleId): void;
@@ -19,15 +20,30 @@ interface PickerProps {
 const partName = (label: string, part: Part, index: number) =>
     label + ' ' + (index + 1) + (part.title ? ': ' + part.title : '');
 
-export function CompactChapterPicker(props: PickerProps) {
-    const { document, label, selected } = props;
+/** The phone's title bar: the open chapter, where it is in the work, and a way to the others. */
+export function PhoneChapterTitle(props: Omit<PickerProps, 'label'>) {
+    const { document, selected } = props;
+    const label = useSiteTarget().plugin?.partLabel ?? 'Part';
+    const shell = useShell();
+    const position = document.parts.indexOf(selected) + 1;
+    const pickerProps = { ...props, label };
     return (
         <CompactPopover
             label={label}
-            value={partName(label, selected, document.parts.indexOf(selected))}
-            create={{ name: label.toLowerCase(), run: props.onNew }}
+            value={partName(label, selected, position - 1)}
+            buttonText={selected.title || `${label} ${position}`}
+            caption={
+                <>
+                    {label} {position} of {document.parts.length}
+                    {shell?.saveCaption && <>, {shell.saveCaption}</>}
+                </>
+            }
+            create={{
+                name: label.toLowerCase(),
+                run: () => void addPart(document, label, props.onSelect),
+            }}
         >
-            {(close) => <PickerContents {...props} close={close} />}
+            {(close) => <PickerContents {...pickerProps} close={close} />}
         </CompactPopover>
     );
 }

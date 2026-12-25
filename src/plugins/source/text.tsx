@@ -7,13 +7,9 @@ import {
     JavascriptData,
     PlainTextData,
 } from '../../document';
-import { CodeEditor } from '../../ui/components/code-editor';
+import { CodeEditor, type CodeLanguage } from '../../ui/components/code-editor';
 import { SPLIT_MARKER } from '../../util/split-html';
 import { RichEditor } from '../../ui/components/rich-editor';
-import { EditorView } from '@codemirror/view';
-import { html } from '@codemirror/lang-html';
-import { css } from '@codemirror/lang-css';
-import { javascript } from '@codemirror/lang-javascript';
 import { stripTypes } from './script-runtime';
 import { TextField } from '../../uikit/text-field';
 import '../../uikit/controls.css';
@@ -21,15 +17,6 @@ import './text.css';
 import { Select } from '../../uikit/select';
 
 const HTML_CONTENTEDITABLE = 'html-contenteditable';
-
-const LANGUAGES: { [k: string]: () => unknown[] } = {
-    text: () => [EditorView.lineWrapping],
-    html: () => [html(), EditorView.lineWrapping],
-    css: () => [css()],
-    javascript: () => [javascript()],
-    typescript: () => [javascript({ typescript: true })],
-    [HTML_CONTENTEDITABLE]: () => [html(), EditorView.lineWrapping],
-};
 
 const LANGUAGE_LABELS: { [k: string]: string } = {
     text: 'Plain Text',
@@ -118,7 +105,10 @@ function WritingHelpEditor({
                 type="button"
                 className="uikit-action"
                 onClick={() =>
-                    set({ ...value, examples: [...value.examples, { syntax: '', description: '' }] })
+                    set({
+                        ...value,
+                        examples: [...value.examples, { syntax: '', description: '' }],
+                    })
                 }
             >
                 + Add example
@@ -132,7 +122,6 @@ class TextEditor extends PureComponent<ModulePluginProps<TextPluginData>> {
         editingRichText: true,
     };
 
-    memoizedExtensions: any = null;
     modeSelectId = Math.random().toString(36);
     codeEditor = createRef<CodeEditor>();
     richEditor = createRef<RichEditor>();
@@ -153,13 +142,6 @@ class TextEditor extends PureComponent<ModulePluginProps<TextPluginData>> {
         });
         view.focus();
     };
-
-    get extensions() {
-        if (!this.memoizedExtensions) {
-            this.memoizedExtensions = LANGUAGES[this.props.data.language]();
-        }
-        return this.memoizedExtensions;
-    }
 
     render() {
         const { data, onChange } = this.props;
@@ -210,7 +192,6 @@ class TextEditor extends PureComponent<ModulePluginProps<TextPluginData>> {
                         onChange={(e) => {
                             const contents =
                                 this.richEditor.current?.takeContent() ?? data.contents;
-                            this.memoizedExtensions = null;
                             onChange({
                                 ...data,
                                 contents,
@@ -218,7 +199,7 @@ class TextEditor extends PureComponent<ModulePluginProps<TextPluginData>> {
                             });
                         }}
                     >
-                        {Object.keys(LANGUAGES).map((k) => (
+                        {Object.keys(LANGUAGE_LABELS).map((k) => (
                             <option key={k} value={k}>
                                 {LANGUAGE_LABELS[k]}
                             </option>
@@ -244,7 +225,11 @@ class TextEditor extends PureComponent<ModulePluginProps<TextPluginData>> {
                     ref={this.codeEditor}
                     value={data.contents}
                     onChange={(contents) => onChange({ ...data, contents })}
-                    extensions={this.extensions}
+                    language={
+                        data.language === HTML_CONTENTEDITABLE
+                            ? 'html'
+                            : (data.language as CodeLanguage)
+                    }
                     footer={footer}
                 />
             );
