@@ -22,11 +22,7 @@ const STATUS_LABELS: Record<SaveState['status'], [short: string, long: string]> 
     error: ['save.status.error', 'save.description.error'],
 };
 
-function saveFeedback(
-    state: SaveState,
-    memoryOnly: boolean,
-    t: (key: string) => string
-) {
+function saveFeedback(state: SaveState, memoryOnly: boolean, t: (key: string) => string) {
     const [labelKey, descriptionKey] =
         state.status === 'saved' && memoryOnly
             ? ['save.status.savedMemory', 'save.description.memoryOnly']
@@ -108,18 +104,21 @@ export function SaveErrorBanner({
     const { t } = useI18n();
     const [busy, setBusy] = useState(false);
     const errorMessage = (error: unknown) =>
-    localizeVersionError(error, t) ??
-    (error instanceof Error ? error.message : String(error));
+        localizeVersionError(error, t) ?? (error instanceof Error ? error.message : String(error));
     const conflictMessage =
         state.conflict === 'deleted'
             ? t('save.conflict.deleted')
             : state.conflict === 'changed'
-              ? t('save.conflict.changed')
-              : null;
+            ? t('save.conflict.changed')
+            : null;
     if (!state.error && !state.recoveryError && !conflictMessage) return null;
     return (
         <div className="save-error-banner" role="alert">
-            <span className="i-message">{conflictMessage ?? errorMessage(state.error ?? state.recoveryError)}</span>
+            <span className="i-message">
+                {state.error || state.recoveryError
+                    ? errorMessage(state.error ?? state.recoveryError)
+                    : conflictMessage}
+            </span>
             {state.error && (
                 <>
                     <button
@@ -173,7 +172,9 @@ function formatEditing(ms: number, t: (key: string) => string): string {
     const minutes = Math.floor(ms / 60_000);
     if (minutes < 1) return t('history.savedAtStart');
     if (minutes < 60) return `${t('history.savedAfter')} ${minutes} ${t('history.minutes')}`;
-    return `${t('history.savedAfter')} ${Math.floor(minutes / 60)} ${t('history.hours')} ${minutes % 60} ${t('history.minutes')}`;
+    return `${t('history.savedAfter')} ${Math.floor(minutes / 60)} ${t('history.hours')} ${
+        minutes % 60
+    } ${t('history.minutes')}`;
 }
 
 /** What a writer would compare two versions by; null when the version can't be read. */
@@ -229,7 +230,6 @@ function useVersionSummaries(
     }, [open, entries]);
     return summaries;
 }
-
 
 /** "1,200 words": the plural form comes from the language's own rules (one/few/many/other). */
 function plural(
@@ -323,8 +323,7 @@ export function VersionHistory({
     const [busy, setBusy] = useState(false);
     const dialog = useRef<HTMLDialogElement>(null);
     const errorMessage = (error: unknown) =>
-    localizeVersionError(error, t) ??
-    (error instanceof Error ? error.message : String(error));
+        localizeVersionError(error, t) ?? (error instanceof Error ? error.message : String(error));
     useEffect(() => {
         if (open && !dialog.current?.open) {
             dialog.current?.showModal();
@@ -378,14 +377,8 @@ export function VersionHistory({
                     ×
                 </button>
             </header>
-            <p className="i-intro">
-                {t('history.intro')}
-            </p>
-            {memoryOnly && (
-                <p className="i-warning">
-                    {t('history.memoryWarning')}
-                </p>
-            )}
+            <p className="i-intro">{t('history.intro')}</p>
+            {memoryOnly && <p className="i-warning">{t('history.memoryWarning')}</p>}
             <label className="i-toggle">
                 <Checkbox
                     checked={enabled}
@@ -401,14 +394,13 @@ export function VersionHistory({
                 <span>
                     <strong>{t('history.keepVersions')}</strong>
                     <small>
-						{t('history.keepDescriptionBefore')} {MAX_CHECKPOINTS} {t('history.keepDescriptionAfter')}
-					</small>
+                        {t('history.keepDescriptionBefore')} {MAX_CHECKPOINTS}{' '}
+                        {t('history.keepDescriptionAfter')}
+                    </small>
                 </span>
             </label>
             {state.recoveryError && (
-                <p className="i-warning">
-                    {errorMessage(state.recoveryError)}
-                </p>
+                <p className="i-warning">{errorMessage(state.recoveryError)}</p>
             )}
             {message && (
                 <p className="i-message" role="status">
@@ -425,7 +417,9 @@ export function VersionHistory({
                                     title={formatEditing(entry.activeMs, t)}
                                     onClick={() => setSelected(entry.id)}
                                 >
-                                    <span className="i-when">{formatWhen(entry.at, new Date(), t, locale)}</span>
+                                    <span className="i-when">
+                                        {formatWhen(entry.at, new Date(), t, locale)}
+                                    </span>
                                     <span className="i-detail">
                                         {[i === 0 ? t('history.latest') : '', change]
                                             .filter(Boolean)
@@ -448,9 +442,22 @@ export function VersionHistory({
                             <>
                                 <h3>{version.work.title || t('history.untitled')}</h3>
                                 <p>
-                                    {plural(t, 'history.chaptersCount', version.work.parts.length, locale)}{' · '}
-                                    {plural(t, 'history.modulesCount', version.work.modules.length, locale)}
-                                    {version.work.author ? ` · ${t('history.by')} ${version.work.author}` : ''}
+                                    {plural(
+                                        t,
+                                        'history.chaptersCount',
+                                        version.work.parts.length,
+                                        locale
+                                    )}
+                                    {' · '}
+                                    {plural(
+                                        t,
+                                        'history.modulesCount',
+                                        version.work.modules.length,
+                                        locale
+                                    )}
+                                    {version.work.author
+                                        ? ` · ${t('history.by')} ${version.work.author}`
+                                        : ''}
                                 </p>
                                 <div className="i-actions">
                                     <button
@@ -488,9 +495,7 @@ export function VersionHistory({
                 </div>
             ) : (
                 <p className="i-empty">
-                    {enabled
-                        ? t('history.noVersions')
-                        : t('history.deleteAll')}
+                    {enabled ? t('history.noVersions') : t('history.turnOnHint')}
                 </p>
             )}
             {entries.length > 0 && (
@@ -500,10 +505,10 @@ export function VersionHistory({
                         disabled={busy}
                         onClick={() =>
                             void run(async () => {
-                                const yes = await showConfirm(
-									t('history.confirmDelete'),
-									{ confirmLabel: t('history.confirmDeleteButton'), danger: true }
-								);
+                                const yes = await showConfirm(t('history.confirmDelete'), {
+                                    confirmLabel: t('history.confirmDeleteButton'),
+                                    danger: true,
+                                });
                                 if (!yes) return;
                                 await controller.clearHistory();
                                 setSelected('');
@@ -512,9 +517,7 @@ export function VersionHistory({
                     >
                         {t('history.deleteAllVersions')}
                     </button>
-                    <span className="i-hint">
-						{t('history.libraryHint')}
-					</span>
+                    <span className="i-hint">{t('history.libraryHint')}</span>
                 </footer>
             )}
         </dialog>

@@ -13,8 +13,8 @@ import React, {
 } from 'react';
 import { deserialize, getExampleDocument, IStorage, nextDocumentId, serialize } from '../storage';
 import { ApplicationSidebar } from './sidebar';
+import '../uikit/controls.css';
 import './index.css';
-import { LineIcon } from './components/icons';
 import { shouldReduceMotion } from '../uikit/animation';
 import { DirPopover } from '../uikit/dir-popover';
 import { Button } from '../uikit/button';
@@ -113,6 +113,7 @@ export default function ApplicationFrame({
     };
 
     const closeDocument = (id: string, originalId = id) => {
+        // A pending save can fork this tab just before close. Remove the replacement too.
         const closes = (doc: string | null) => doc === id || doc === originalId;
         const newOpenDocs = openDocs.filter((doc) => !closes(doc));
         setOpenDocs((current) => current.filter((doc) => !closes(doc)));
@@ -140,7 +141,7 @@ export default function ApplicationFrame({
         setCurrentTab(id);
     };
 
-   const openInitialExample = (id: string) => {
+    const openInitialExample = (id: string) => {
         const example = {
             id,
             doc: null as Document | null,
@@ -212,10 +213,7 @@ export default function ApplicationFrame({
                 setVirtualOpenDoc(doc);
             })
             .catch((err) => {
-                if (
-                    currentExampleRef.current === example &&
-                    example.request === request
-                ) {
+                if (currentExampleRef.current === example && example.request === request) {
                     console.error('error switching example language', err);
                 }
             });
@@ -356,10 +354,9 @@ export default function ApplicationFrame({
             await state?.flush();
             closeDocument(state?.workId() ?? id, id);
         } catch (error) {
-            await showAlert(
-                t('tabs.close.error.retryOrDownload', { error: String(error) }),
-                { title: t('tabs.close.error.title') }
-            );
+            await showAlert(t('tabs.close.error.retryOrDownload', { error: String(error) }), {
+                title: t('tabs.close.error.title'),
+            });
         }
     };
 
@@ -376,6 +373,7 @@ export default function ApplicationFrame({
         currentExampleRef.current = null;
         setVirtualOpenDoc(doc);
         setCurrentTab(null);
+        closeSidebarIfCompact();
     };
     const save = (format?: string) => {
         if (!tabState) return;
@@ -566,6 +564,7 @@ export default function ApplicationFrame({
                         />
                     }
                     sidebarOpen={sidebarOpen}
+                    sidebarLabel={t('sidebar.landmark')}
                     contents={
                         <>
                             {(tabRenderOrder as (string | null)[])
@@ -592,7 +591,13 @@ export default function ApplicationFrame({
                                         }}
                                     />
                                 ))}
-                            {!tabRenderOrder.length && !virtualOpenDoc ? <NoOpenDocument /> : null}
+                            {!tabRenderOrder.length && !virtualOpenDoc ? (
+                                <NoOpenDocument
+                                    onNew={newFile}
+                                    onLoad={load}
+                                    onOpenWorks={() => setSidebarOpen(true)}
+                                />
+                            ) : null}
                         </>
                     }
                 />
@@ -650,7 +655,9 @@ function OpenFromUrl({
                 <div className="i-url">{parsedUrl.href}</div>
                 <div className="i-actions">
                     <Button run={onComplete}>{t('common.cancel')}</Button>
-                    <Button primary run={open}>{t('common.open')}</Button>
+                    <Button primary run={open}>
+                        {t('common.open')}
+                    </Button>
                 </div>
             </div>
         );
@@ -722,10 +729,17 @@ class ContentSplit extends PureComponent<ContentSplit.Props> {
         if (this.props.sidebarOpen) this.sidebarWasEverOpen = true;
 
         return (
-            <div className="i-content-split" ref={this.node}>
-                <div className={'i-sidebar' + (this.props.sidebarOpen ? ' is-open' : '')}>
+            <div
+                className={'i-content-split' + (this.props.sidebarOpen ? ' has-open-sidebar' : '')}
+                ref={this.node}
+            >
+                <aside
+                    id={WORKS_SIDEBAR_ID}
+                    aria-label={this.props.sidebarLabel}
+                    className={'i-sidebar' + (this.props.sidebarOpen ? ' is-open' : '')}
+                >
                     {this.sidebarWasEverOpen ? this.props.sidebar : null}
-                </div>
+                </aside>
                 <div className="i-contents">{this.props.contents}</div>
             </div>
         );
@@ -736,6 +750,7 @@ namespace ContentSplit {
     export interface Props {
         sidebar: React.ReactNode;
         sidebarOpen: boolean;
+        sidebarLabel: string;
         contents: React.ReactNode;
     }
 }
@@ -979,25 +994,36 @@ function ApplicationTab({
     );
 }
 
-function NoOpenDocument() {
+function NoOpenDocument({
+    onNew,
+    onLoad,
+    onOpenWorks,
+}: {
+    onNew(): void;
+    onLoad(doc: Document): void;
+    onOpenWorks(): void;
+}) {
     const { t } = useI18n();
 
     return (
         <div className="application-no-open-document">
             <div className="i-contents">
-                <div className="i-nothing">{t('empty.title')}</div>
                 <img
                     src={new URL('../../assets/no-data.svg', import.meta.url).toString()}
-                    alt={t('empty.imageAlt')}
-                    role="img"
+                    alt=""
                     draggable={false}
                 />
-                <h3>
-                    {t('empty.description')}{' '}
-                    <span className="i-inline-icon">
-                        <LineIcon name="sidebar" />
-                    </span>{' '}
-                </h3>
+                <h2>{t('titleBar.noWorkOpen')}</h2>
+                <p>{t('empty.description')}</p>
+                <div className="i-start-actions">
+                    <button type="button" className="is-primary" onClick={onNew}>
+                        {t('sidebar.newWork')}
+                    </button>
+                    <LoadButton onLoad={onLoad} label={t('sidebar.importFileButton')} />
+                    <button type="button" onClick={onOpenWorks}>
+                        {t('empty.openWorks')}
+                    </button>
+                </div>
             </div>
         </div>
     );

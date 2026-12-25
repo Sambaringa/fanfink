@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { Position, Handle, useUpdateNodeInternals } from 'reactflow';
 import { AnyModule, Data, Document, moduleDescription } from '../../../document';
-import { moduleTitle, moduleInstanceDescription } from '../../../plugins';
 import { useSiteTarget } from '../../../targets/context';
 import { useI18n } from '../../../i18n';
 import {
@@ -25,11 +24,7 @@ export function ModuleNode({ data }: { data: ModuleNode.NodeData }) {
         updateNodeInternals(module.id);
     }, [namedInputs]);
 
-    const modDesc =
-        module.title ||
-        moduleInstanceDescription(module.plugin.id, module.data, t) ||
-        moduleTitle(module.plugin.id, t) ||
-        moduleDescription(document, module, partLabel, t);
+    const modDesc = module.title || moduleDescription(document, module, partLabel, t);
 
     return (
         <div

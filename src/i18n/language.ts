@@ -33,6 +33,11 @@ export function matchLocale(language: string | undefined | null): Locale | null 
     return localeSet.has(base) ? (base as Locale) : null;
 }
 
+/** A part's name inside a sentence ("Add chapter"). German nouns keep their capital. */
+export function lowerLabel(label: string, locale: Locale): string {
+    return locale === 'de' ? label : label.toLocaleLowerCase(locale);
+}
+
 export function resolveLocale(
     preference: LanguagePreference,
     browserLanguages: readonly string[] = []

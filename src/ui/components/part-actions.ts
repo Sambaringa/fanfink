@@ -43,6 +43,7 @@ export function partActions({
     onOpenModule(id: ModuleId): void;
     t: Translate;
 }): MenuAction[] {
+    const isChapter = label === t('preview.part.chapter');
     const actions: MenuAction[] = [
         {
             label: part.stylesModuleId
@@ -115,15 +116,18 @@ export function partActions({
             run: () => document.movePart(part.id, index + 1),
         },
         {
-            label: t('partsList.menu.remove'),
+            label: isChapter
+                ? t('partsList.menu.remove')
+                : t('partsList.menu.removePart', { label: label.toLowerCase() }),
             danger: true,
             disabled: document.parts.length === 1,
             run: async () => {
                 const withContent = removesContent && 'layout' in document.linear;
 
-                const message = withContent
-                    ? t('partsList.remove.confirmWithContent', { number: index + 1 })
-                    : t('partsList.remove.confirm', { number: index + 1 });
+                const kind = withContent ? 'confirmWithContent' : 'confirm';
+                const message = isChapter
+                    ? t('partsList.remove.' + kind, { number: index + 1 })
+                    : t('partsList.removePart.' + kind, { name: label + ' ' + (index + 1) });
 
                 const confirmed = await showConfirm(message, {
                     confirmLabel: t('partsList.remove.confirmLabel'),

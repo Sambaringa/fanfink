@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useI18n } from '../../i18n';
+import { lowerLabel, useI18n } from '../../i18n';
 import {
     AnyModule,
     Document,
@@ -20,10 +20,7 @@ import {
     LinearOrderError,
     managedModuleIds,
 } from '../../linear';
-import {
-    MODULES,
-    moduleInstanceDescription
-} from '../../plugins';
+import { MODULES, moduleInstanceDescription } from '../../plugins';
 import { SettingsForm } from '../../plugins/source/settings';
 import type { SettingsData } from '../../plugins/source/settings-values';
 import { useExamples } from '../../groups/use-examples';
@@ -47,13 +44,11 @@ type Translate = ReturnType<typeof useI18n>['t'];
  * and a way into the nodes view instead.
  */
 export function SimpleEditor({ document, partId, onSelectPart, userData }: SimpleEditor.Props) {
-    const { t } = useI18n();
+    const { t, locale } = useI18n();
     const target = useSiteTarget();
     const label = target.plugin?.partLabel ?? t('simpleEditor.partLabel');
-    const displayLabel = target.plugin?.partLabelKey
-        ? t(target.plugin.partLabelKey)
-        : label;
-    const lower = displayLabel.toLowerCase();
+    const displayLabel = target.plugin?.partLabelKey ? t(target.plugin.partLabelKey) : label;
+    const lower = lowerLabel(displayLabel, locale);
     const part = document.findPart(partId ?? '') ?? document.parts[0];
     const partIndex = document.parts.indexOf(part);
     const result = document.linear;
@@ -77,9 +72,7 @@ export function SimpleEditor({ document, partId, onSelectPart, userData }: Simpl
                 </header>
                 <div className="i-notice">
                     <p>{t('simpleEditor.notice')}</p>
-                    <p className="i-reason">
-                        {t(result.reason.key, reasonValues)}
-                    </p>
+                    <p className="i-reason">{t(result.reason.key, reasonValues)}</p>
                     <button
                         className="shell-button is-primary"
                         onClick={() => setEditorView('nodes')}
@@ -265,7 +258,12 @@ export function SimpleEditor({ document, partId, onSelectPart, userData }: Simpl
                                 run: () => moveToPart(i, p.id),
                             })),
                             ...(mirrored
-                                ? [{ label: t('simpleEditor.makeSeparate'), run: () => separate(i) }]
+                                ? [
+                                      {
+                                          label: t('simpleEditor.makeSeparate'),
+                                          run: () => separate(i),
+                                      },
+                                  ]
                                 : []),
                             {
                                 label: mirrored
@@ -278,9 +276,7 @@ export function SimpleEditor({ document, partId, onSelectPart, userData }: Simpl
                     }}
                 />
             ) : (
-                <p className="i-empty">
-                    {t('simpleEditor.empty', { partLabel: lower })}
-                </p>
+                <p className="i-empty">{t('simpleEditor.empty', { partLabel: lower })}</p>
             )}
             {pinned.map((mod) => (
                 <PinnedStyles
@@ -376,18 +372,13 @@ function defaultName(mod: AnyModule, t: Translate): string {
         const language = (mod.data as { language?: string }).language;
 
         if (language === 'css') return t('moduleDefaults.styles');
-        if (
-            language === 'html' ||
-            language === 'html-contenteditable' ||
-            language === 'text'
-        ) {
+        if (language === 'html' || language === 'html-contenteditable' || language === 'text') {
             return t('moduleDefaults.text');
         }
     }
 
     return (
-        moduleInstanceDescription(mod.plugin.id, mod.data, t) ??
-        mod.plugin.description(mod.data)
+        moduleInstanceDescription(mod.plugin.id, mod.data, t) ?? mod.plugin.description(mod.data)
     );
 }
 
@@ -711,7 +702,11 @@ function EditableName({
     return (
         <span className={'i-editable-name ' + className} onClick={start}>
             <span className="i-name-text">{shown}</span>
-            <button className="i-edit-icon" aria-label={t('editableName.rename', { name: shown })} onClick={start}>
+            <button
+                className="i-edit-icon"
+                aria-label={t('editableName.rename', { name: shown })}
+                onClick={start}
+            >
                 <EditIcon />
             </button>
         </span>
@@ -766,7 +761,13 @@ function ItemCard({
                     <EditableName
                         className="i-name"
                         value={item.kind === 'block' ? group?.title ?? '' : mod?.title ?? ''}
-                        fallback={item.kind === 'block' ? t('itemKinds.block') : mod ? defaultName(mod, t) : name}
+                        fallback={
+                            item.kind === 'block'
+                                ? t('itemKinds.block')
+                                : mod
+                                ? defaultName(mod, t)
+                                : name
+                        }
                         onRename={onRename}
                     />
                     {kind && kind !== name ? <span className="i-kind">{kind}</span> : null}
@@ -775,9 +776,7 @@ function ItemCard({
                 <div className="i-controls">{controls}</div>
             </header>
             {transform && !folded ? (
-                <p className="i-effect-note">
-                    {t('itemCard.effectNote')}
-                </p>
+                <p className="i-effect-note">{t('itemCard.effectNote')}</p>
             ) : null}
             <div className="i-body" id={bodyId} hidden={!open || folded}>
                 {mod ? (
@@ -808,10 +807,10 @@ function SharedWith({ sharing: { label, others, separate } }: { sharing: Sharing
     const { t } = useI18n();
     const button = useRef<HTMLButtonElement>(null);
     const [open, setOpen] = useState(false);
-    const names = t(
-        others.length > 1 ? 'simpleEditor.parts.many' : 'simpleEditor.parts.one',
-        { label, numbers: listNumbers(others, t) }
-    );
+    const names = t(others.length > 1 ? 'simpleEditor.parts.many' : 'simpleEditor.parts.one', {
+        label,
+        numbers: listNumbers(others, t),
+    });
     return (
         <>
             <button
@@ -931,7 +930,7 @@ export function BlockBody({
                                 )
                             }
                         >
-                           {t('blockBody.foldAway')}
+                            {t('blockBody.foldAway')}
                         </button>
                     </div>
                     {module.plugin.id === 'source.settings' ? (
@@ -954,9 +953,7 @@ export function BlockBody({
             ))}
             {rest.length ? (
                 <details className="i-customize">
-                    <summary>
-                        {t('blockBody.customizeCount', { count: rest.length })}
-                    </summary>
+                    <summary>{t('blockBody.customizeCount', { count: rest.length })}</summary>
                     {rest.map((mod) => (
                         <div className="i-input" key={mod.id}>
                             <div className="i-input-header">
@@ -1143,7 +1140,7 @@ export function AddMenu({
         'Chat log': 'addMenu.blockChatLog',
     } as const;
 
-    const getBlockTitle = (file: (typeof exampleGroups)[number]) => {
+    const getBlockTitle = (file: typeof exampleGroups[number]) => {
         const originalTitle = file.title.replace(/^AO3 · /, '');
         const key = blockTitleKeys[originalTitle as keyof typeof blockTitleKeys];
 
@@ -1159,11 +1156,21 @@ export function AddMenu({
         )
     );
     const filteredMirrors = mirrorChoices.filter((choice) =>
-        matches(choice.title, choice.description, t('addMenu.mirror'), 'mirror chapter', 'из других глав зеркало главы')
+        matches(
+            choice.title,
+            choice.description,
+            t('addMenu.mirror'),
+            'mirror chapter',
+            'из других глав зеркало главы'
+        )
     );
     const showMore = matches(
-        t('addMenu.otherModuleTypes'), 'Other module types', 'другие типы модулей',
-        t('addMenu.moreDescription'), 'Sass, Svelte, effects and more', 'Sass Svelte эффекты',
+        t('addMenu.otherModuleTypes'),
+        'Other module types',
+        'другие типы модулей',
+        t('addMenu.moreDescription'),
+        'Sass, Svelte, effects and more',
+        'Sass Svelte эффекты',
         'less html raw code transform'
     );
     const hasMatches =

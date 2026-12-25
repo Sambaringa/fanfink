@@ -127,10 +127,9 @@ export function Preview({
                     <DataPreview data={data} source={showSource} />
                 </div>
             );
-        } else if (
-            work &&
-            !work.parts.some((part) => part.id === shownPart.id)
-        ) {
+        } else if (work && !work.parts.some((part) => part.id === shownPart.id)) {
+            // An older render may not include the chapter just created from the toolbar.
+            // Do not expose the fallback chapter's editable title or export under the new selection.
             contents = (
                 <div className="i-preview-click-to-render">
                     <p className="i-description">
@@ -138,6 +137,9 @@ export function Preview({
                             ? t('preview.selectedChapter.loading')
                             : t('preview.selectedChapter.update')}
                     </p>
+                    {compact && !render.live && (
+                        <button onClick={onRender}>{t('preview.update')}</button>
+                    )}
                 </div>
             );
         } else if (
@@ -258,9 +260,7 @@ export function Preview({
                 <p className="error-summary">{summary}</p>
                 <p className="error-help">
                     {t('preview.error.workSafe')}{' '}
-                    {module
-                        ? t('preview.error.fixModule')
-                        : t('preview.error.undoOrCheck')}
+                    {module ? t('preview.error.fixModule') : t('preview.error.undoOrCheck')}
                 </p>
                 {module ? (
                     <button className="error-open" onClick={() => onOpenModule(module.id)}>
@@ -454,9 +454,7 @@ export function Preview({
                     aria-pressed={render.live}
                     onClick={() => onLiveChange(!render.live)}
                 >
-                    {render.live
-                        ? t('preview.liveUpdate.menuOn')
-                        : t('preview.liveUpdate.menuOff')}
+                    {render.live ? t('preview.liveUpdate.menuOn') : t('preview.liveUpdate.menuOff')}
                 </CompactChoice>
                 {skinOutput && !render.target && (
                     <CompactChoice aria-pressed={showSkin} onClick={() => setShowSkin(!showSkin)}>

@@ -331,7 +331,6 @@ function CreateShareUrl() {
                     />
                 </div>
             </DirPopover>
-            <p>{t('sidebar.share.description')}</p>
         </div>
     );
 }

@@ -1,4 +1,4 @@
-﻿import { t } from '../helpers/t';
+import { t } from '../helpers/t';
 import fs from 'node:fs';
 import { readWorkskinExample } from '../helpers/workskins';
 import { describe, expect, it, vi } from 'vitest';
@@ -169,7 +169,7 @@ describe('linear layout', () => {
                 const inliner = add(doc, 'transform.style-inliner', 'inline', ['output']);
                 add(doc, 'source.text', 'twice', [inliner.id, 'output']);
             },
-            /same chapter more than once/
+            /same chapter twice/
         ],
         [
             'an effect sent to two chapters',
@@ -185,7 +185,7 @@ describe('linear layout', () => {
                 const svelte = add(doc, 'source.svelte', 'app', ['output']);
                 add(doc, 'source.text', 'component', [svelte.id]);
             },
-            /can’t be represented in a list/
+            /a list can’t show/
         ],
         [
             'a transform that skips something above it',
@@ -194,7 +194,7 @@ describe('linear layout', () => {
                 const inliner = add(doc, 'transform.style-inliner', 'inline', ['output']);
                 add(doc, 'source.text', 'html', [inliner.id]);
             },
-            /only takes some of the items/
+            /takes only some/
         ],
     ])('has no layout with %s', (_, build, reason) => {
         const doc = new Document();

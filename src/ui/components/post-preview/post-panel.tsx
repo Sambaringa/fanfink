@@ -2,7 +2,7 @@ import { ReactNode, useState } from 'react';
 import { DirPopover } from '../../../uikit/dir-popover';
 import Checkbox from '../../../uikit/checkbox';
 import type { SiteTargetExportAction } from '../../../targets/types';
-import { useI18n } from '../../../i18n';
+import { lowerLabel, useI18n } from '../../../i18n';
 import { translatePlural, type Translate } from '../../../i18n/messages';
 import { ActionMenu } from '../action-menu';
 import { LineIcon } from '../icons';
@@ -25,7 +25,11 @@ function Standing({ kind, children }: { kind: 'ok' | 'warn' | 'mute'; children: 
 function partStanding(part: PostPart, t: Translate) {
     if (part.changed) return <Standing kind="warn">{t('postPanel.part.edited')}</Standing>;
     if (part.posted)
-        return <Standing kind="ok">{t('chapterList.status.postedAt', { date: part.posted.at })}</Standing>;
+        return (
+            <Standing kind="ok">
+                {t('chapterList.status.postedAt', { date: part.posted.at })}
+            </Standing>
+        );
     if (part.copiedUnmarked)
         return <Standing kind="warn">{t('postPanel.part.copiedUnmarked')}</Standing>;
     return <Standing kind="mute">{t('postPanel.part.notPosted')}</Standing>;
@@ -68,7 +72,7 @@ export function PostPanel({
     const site = plugin.shortTitle ?? plugin.title;
     const label = plugin.partLabelKey ? t(plugin.partLabelKey) : plugin.partLabel;
     const pluralLabel = plugin.partLabelPluralKey ? t(plugin.partLabelPluralKey) : label + 's';
-    const lower = label.toLowerCase();
+    const lower = lowerLabel(label, locale);
     const partActions = plugin.exportActions.filter(
         (action) => plugin.outputs.find((o) => o.id === action.outputId)?.scope === 'part'
     );
@@ -196,12 +200,12 @@ export function PostPanel({
             {others.length > 0 && (
                 <section
                     aria-label={t('postPanel.otherParts', {
-                        pluralLower: pluralLabel.toLowerCase(),
+                        pluralLower: lowerLabel(pluralLabel, locale),
                     })}
                 >
                     <h3>
                         {t('postPanel.otherParts', {
-                            pluralLower: pluralLabel.toLowerCase(),
+                            pluralLower: lowerLabel(pluralLabel, locale),
                         })}
                     </h3>
                     <ul className="i-others">
@@ -343,16 +347,27 @@ function SkinDetails({ skin }: { skin: PostSkin }) {
             {diff && diff.removed > 0 && (
                 <p className="i-detail is-warn">
                     {diff.added > 0
-                        ? translatePlural(t, 'postPanel.skin.removedAndAdded', diff.removed, locale, {
-                              added: diff.added,
-                          })
+                        ? translatePlural(
+                              t,
+                              'postPanel.skin.removedAndAdded',
+                              diff.removed,
+                              locale,
+                              {
+                                  added: diff.added,
+                              }
+                          )
                         : translatePlural(t, 'postPanel.skin.removedOnly', diff.removed, locale)}
                 </p>
             )}
             {unusedStyles.length > 0 && (
                 <details className="i-rules">
                     <summary>
-                        {translatePlural(t, 'postPanel.skin.unusedSummary', unusedStyles.length, locale)}
+                        {translatePlural(
+                            t,
+                            'postPanel.skin.unusedSummary',
+                            unusedStyles.length,
+                            locale
+                        )}
                     </summary>
                     <ul>
                         {unusedStyles.map(({ className, css }) => (

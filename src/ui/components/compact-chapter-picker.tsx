@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { Document, ModuleId, Part } from '../../document';
-import { useI18n } from '../../i18n';
+import { lowerLabel, useI18n } from '../../i18n';
 import { TextField } from '../../uikit/text-field';
 import { CompactChoice, CompactPopover, EllipsisIcon } from '../compact-popover';
 import { showAlert } from '../dialogs';
@@ -25,11 +25,11 @@ const partName = (label: string, part: Part, index: number) =>
 /** The phone's title bar: the open chapter, where it is in the work, and a way to the others. */
 export function PhoneChapterTitle(props: Omit<PickerProps, 'label' | 'pluralLabel'>) {
     const { document, selected } = props;
-    const { t } = useI18n();
+    const { t, locale } = useI18n();
     const targetPlugin = useSiteTarget().plugin;
     const label = targetPlugin?.partLabelKey
         ? t(targetPlugin.partLabelKey)
-        : (targetPlugin?.partLabel ?? t('partsList.partFallback'));
+        : targetPlugin?.partLabel ?? t('partsList.partFallback');
     const pluralLabel = targetPlugin?.partLabelPluralKey
         ? t(targetPlugin.partLabelPluralKey)
         : `${label}s`;
@@ -52,7 +52,7 @@ export function PhoneChapterTitle(props: Omit<PickerProps, 'label' | 'pluralLabe
                 </>
             }
             create={{
-                name: label.toLowerCase(),
+                name: lowerLabel(label, locale),
                 run: () => void addPart(document, label, props.onSelect, t),
             }}
         >
@@ -72,7 +72,7 @@ function PickerContents({
     removesContent,
     close,
 }: PickerProps & { close(afterClose?: () => void): void }) {
-    const { t } = useI18n();
+    const { t, locale } = useI18n();
     const [actionId, setActionId] = useState<string | null>(null);
     const returningTo = useRef<string | null>(null);
     const backButton = useRef<HTMLButtonElement>(null);
@@ -95,7 +95,7 @@ function PickerContents({
         return (
             <div
                 className="i-part-action-items"
-                aria-label={t('partsList.actions', { number: index + 1 })}
+                aria-label={t('itemList.actions', { name: label })}
                 role="group"
             >
                 <button
@@ -113,13 +113,15 @@ function PickerContents({
                     >
                         <path d="M16 10H4m5-5-5 5 5 5" />
                     </svg>
-                    {t('compact.backToParts', { label: pluralLabel })}
+                    {t('compact.backToParts', {
+                        label: lowerLabel(pluralLabel, locale),
+                    })}
                 </button>
 
                 <h3>{partName(label, actionPart, index)}</h3>
 
                 <label>
-                    <span>{t('compact.partTitle')}</span>
+                    <span>{t('chapterList.partTitle', { label })}</span>
                     <TextField
                         value={actionPart.title}
                         onChange={(title) => document.updatePart(actionPart.id, { title })}
@@ -133,6 +135,7 @@ function PickerContents({
                     label,
                     removesContent,
                     onSelectPart: (id) => {
+                        // Splitting a different chapter must not take the active chapter away.
                         if (actionPart.id === selected.id) onPartChange(id);
                     },
                     onOpenModule,
@@ -144,6 +147,7 @@ function PickerContents({
                         disabled={action.disabled}
                         onClick={() =>
                             close(() => {
+                                // Remember the active chapter ID before a change to the chapter order.
                                 onPartChange(selected.id);
                                 Promise.resolve()
                                     .then(action.run)
@@ -180,7 +184,10 @@ function PickerContents({
                             else rowActions.current.delete(part.id);
                         }}
                         className="compact-choice is-ellipsis"
-                        aria-label={t('partsList.actions', { number: index + 1 })}
+                        aria-label={
+                            t('itemList.actions', { name: `${label} ${index + 1}` }) +
+                            (part.title ? ': ' + part.title : '')
+                        }
                         onClick={() => {
                             returningTo.current = part.id;
                             setActionId(part.id);

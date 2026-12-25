@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Document, ModuleId, Part } from '../../document';
 import { copiedKey, targetTitle, useSiteTarget } from '../../targets/context';
 import { Modal } from '../../uikit/modal';
-import { useI18n } from '../../i18n';
+import { lowerLabel, useI18n } from '../../i18n';
 import { translatePlural } from '../../i18n/messages';
 import { Ao3Import } from './ao3-import';
 import { ActionMenu } from './action-menu';
@@ -55,7 +55,7 @@ export function ChapterList({
     const pluralLabel = target.plugin?.partLabelPluralKey
         ? t(target.plugin.partLabelPluralKey)
         : label + 's';
-    const lower = label.toLowerCase();
+    const lower = lowerLabel(label, locale);
     const [importing, setImporting] = useState(false);
     const sharedStyles = document.sharedStylesModuleId;
     // e.g. a detached part-styles module whose part was removed
@@ -117,7 +117,7 @@ export function ChapterList({
                         <LineIcon name="css" />
                         <span className="i-title">
                             {t('chapterList.allPartsStyles', {
-                                pluralLower: pluralLabel.toLowerCase(),
+                                pluralLower: lowerLabel(pluralLabel, locale),
                             })}
                         </span>
                     </button>

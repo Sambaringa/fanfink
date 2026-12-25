@@ -209,7 +209,9 @@ export function moduleDescription(
         );
     }
 
-    const isChapter = partLabel.toLowerCase() === 'chapter';
+    // The label may already be translated, so compare it with the translated name too.
+    const isChapter =
+        partLabel.toLowerCase() === 'chapter' || partLabel === t('preview.part.chapter');
     const reach = doc.sharedStylesReach().length;
     const total = doc.parts.length;
 
@@ -217,10 +219,10 @@ export function moduleDescription(
         return t(isChapter ? 'sharedStyles.allChapters' : 'sharedStyles.allParts');
     }
 
-    return t(
-        isChapter ? 'sharedStyles.partialChapters' : 'sharedStyles.partialParts',
-        { reach, total }
-    );
+    return t(isChapter ? 'sharedStyles.partialChapters' : 'sharedStyles.partialParts', {
+        reach,
+        total,
+    });
 }
 
 /** Whether a module outputs CSS, judged from its settings (for before it has rendered). */

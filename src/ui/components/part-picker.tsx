@@ -1,5 +1,6 @@
 import type { Document, Part } from '../../document';
-import { useI18n } from '../../i18n';
+import { lowerLabel, useI18n } from '../../i18n';
+import type { Locale } from '../../i18n';
 import type { Translate } from '../../i18n/messages';
 import { useSiteTarget } from '../../targets/context';
 import { useCompact } from '../shell';
@@ -22,7 +23,8 @@ const partName = (label: string, part: Part, index: number) =>
 function partChoices(
     { document, selected, onSelectPart }: Props,
     label: string,
-    t: Translate
+    t: Translate,
+    locale: Locale
 ): readonly MenuEntry[] {
     return [
         ...document.parts.map((part, index) => ({
@@ -32,7 +34,7 @@ function partChoices(
         })),
         '-',
         {
-            label: t('chapterList.addPart', { label: label.toLowerCase() }),
+            label: t('chapterList.addPart', { label: lowerLabel(label, locale) }),
             run: () => void addPart(document, label, onSelectPart, t),
         },
     ];
@@ -43,7 +45,7 @@ function partChoices(
  * need the sidebar. Phones have the same in their title bar.
  */
 export function PartPicker(props: Props) {
-    const { t } = useI18n();
+    const { t, locale } = useI18n();
     const target = useSiteTarget();
     const label = target.plugin?.partLabelKey
         ? t(target.plugin.partLabelKey)
@@ -57,7 +59,7 @@ export function PartPicker(props: Props) {
             portal
             className="part-picker"
             label={t('partPicker.goToAnotherNow', {
-                label: label.toLowerCase(),
+                label: lowerLabel(label, locale),
                 name,
             })}
             text={
@@ -66,7 +68,7 @@ export function PartPicker(props: Props) {
                     <LineIcon name="down" />
                 </>
             }
-            actions={() => partChoices(props, label, t)}
+            actions={() => partChoices(props, label, t, locale)}
         />
     );
 }
@@ -77,7 +79,7 @@ export function PartMenu({
     onClose,
     ...props
 }: Props & { anchor: HTMLElement | null; onClose: () => void }) {
-    const { t } = useI18n();
+    const { t, locale } = useI18n();
     const target = useSiteTarget();
     const label = target.plugin?.partLabelKey
         ? t(target.plugin.partLabelKey)
@@ -87,8 +89,8 @@ export function PartMenu({
             request={
                 anchor && {
                     at: anchor,
-                    label: t('partPicker.goToAnother', { label: label.toLowerCase() }),
-                    actions: partChoices(props, label, t),
+                    label: t('partPicker.goToAnother', { label: lowerLabel(label, locale) }),
+                    actions: partChoices(props, label, t, locale),
                 }
             }
             onClose={onClose}
