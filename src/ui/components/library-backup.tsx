@@ -31,60 +31,64 @@ export function LibraryBackupControls({
         `${n} ${translatePlural(t, `backup.count.${word}`, n, locale)}`;
 
     const localizeError = (error: unknown) => {
-    const message = error instanceof Error ? error.message : String(error);
+        const message = error instanceof Error ? error.message : String(error);
 
-    const versionError = localizeVersionError(error, t);
-    if (versionError) return versionError;
+        const versionError = localizeVersionError(error, t);
+        if (versionError) return versionError;
 
-    const errorKeys: Record<string, string> = {
-        'This backup is not valid JSON.': 'backup.error.invalidJson',
-        'This is not a supported eo3 library backup.': 'backup.error.unsupported',
-        'The backup contains an invalid work.': 'backup.error.invalidWork',
-        'The backup contains an invalid group.': 'backup.error.invalidGroup',
-        'The backup has invalid checkpoint history.': 'backup.error.invalidHistory',
-        'The backup has invalid checkpoint entries.': 'backup.error.invalidEntries',
-        'The backup contains duplicate custom sites.': 'backup.error.duplicateSites',
-        'The backup contains an invalid custom style.': 'backup.error.invalidStyle',
-        'The backup contains an invalid custom styles list.': 'backup.error.invalidStyles',
-        'A profile must be a JSON object.': 'backup.error.profileObject',
-        '"id" must be letters, digits, dashes or underscores.': 'backup.error.profileId',
-        '"title" is required.': 'backup.error.profileTitle',
-        '"elements" must be a list of element names.': 'backup.error.profileElements',
-        '"attributes" must map element names to lists of attribute names.': 'backup.error.profileAttributes',
-        '"protocols" must map "element.attribute" to lists of protocols.': 'backup.error.profileProtocols',
-        '"cssProperties" must be a list of names.': 'backup.error.profileCssProperties',
-        '"styleAttributeProperties" must be a list of names.': 'backup.error.profileStyleProperties',
-        '"removeContents" must be a list of names.': 'backup.error.profileRemoveContents',
-        '"whitespaceElements" must be a list of names.': 'backup.error.profileWhitespaceElements',
-        '"partMaxChars" must be a positive number.': 'backup.error.profilePartMaxChars',
-        'This isn’t a group file: it couldn’t be read as JSON.': 'backup.error.groupJson',
-        'This isn’t an eo3 group file.': 'backup.error.groupFormat',
-        'This group file was made by a newer version of eo3.': 'backup.error.groupVersion',
-        'This group file has no modules in it.': 'backup.error.groupEmpty',
+        const errorKeys: Record<string, string> = {
+            'This backup is not valid JSON.': 'backup.error.invalidJson',
+            'This is not a supported fanf.ink library backup.': 'backup.error.unsupported',
+            'The backup contains an invalid work.': 'backup.error.invalidWork',
+            'The backup contains an invalid group.': 'backup.error.invalidGroup',
+            'The backup has invalid checkpoint history.': 'backup.error.invalidHistory',
+            'The backup has invalid checkpoint entries.': 'backup.error.invalidEntries',
+            'The backup contains duplicate custom sites.': 'backup.error.duplicateSites',
+            'The backup contains an invalid custom style.': 'backup.error.invalidStyle',
+            'The backup contains an invalid custom styles list.': 'backup.error.invalidStyles',
+            'A profile must be a JSON object.': 'backup.error.profileObject',
+            '"id" must be letters, digits, dashes or underscores.': 'backup.error.profileId',
+            '"title" is required.': 'backup.error.profileTitle',
+            '"elements" must be a list of element names.': 'backup.error.profileElements',
+            '"attributes" must map element names to lists of attribute names.':
+                'backup.error.profileAttributes',
+            '"protocols" must map "element.attribute" to lists of protocols.':
+                'backup.error.profileProtocols',
+            '"cssProperties" must be a list of names.': 'backup.error.profileCssProperties',
+            '"styleAttributeProperties" must be a list of names.':
+                'backup.error.profileStyleProperties',
+            '"removeContents" must be a list of names.': 'backup.error.profileRemoveContents',
+            '"whitespaceElements" must be a list of names.':
+                'backup.error.profileWhitespaceElements',
+            '"partMaxChars" must be a positive number.': 'backup.error.profilePartMaxChars',
+            'This isn’t a group file: it couldn’t be read as JSON.': 'backup.error.groupJson',
+            'This isn’t a fanf.ink group file.': 'backup.error.groupFormat',
+            'This group file was made by a newer version of fanf.ink.': 'backup.error.groupVersion',
+            'This group file has no modules in it.': 'backup.error.groupEmpty',
+        };
+
+        if (message.startsWith('"delivery" must be one of:')) {
+            return t('backup.error.profileDelivery');
+        }
+
+        const moduleError = message.match(/^Module (\d+) in this group file has no type\.$/);
+        if (moduleError) {
+            return t('backup.error.groupModule', { number: moduleError[1] });
+        }
+
+        const key = errorKeys[message];
+
+        return key ? t(key) : message;
     };
 
-    if (message.startsWith('"delivery" must be one of:')) {
-        return t('backup.error.profileDelivery');
-    }
-
-    const moduleError = message.match(/^Module (\d+) in this group file has no type\.$/);
-    if (moduleError) {
-        return t('backup.error.groupModule', { number: moduleError[1] });
-    }
-
-    const key = errorKeys[message];
-
-    return key ? t(key) : message;
-};
-
-const run = async (action: () => Promise<void>) => {
-    setMessage(null);
-    try {
-        await action();
-    } catch (error) {
-        setMessage({ text: localizeError(error), error: true });
-    }
-};
+    const run = async (action: () => Promise<void>) => {
+        setMessage(null);
+        try {
+            await action();
+        } catch (error) {
+            setMessage({ text: localizeError(error), error: true });
+        }
+    };
 
     return (
         <div className="i-section i-backup" role="group" aria-label={t('backup.title')}>
@@ -119,8 +123,7 @@ const run = async (action: () => Promise<void>) => {
                         if (!file) return;
                         setPending(null);
                         void run(async () => {
-                            if (file.size > MAX_IMPORT_BYTES)
-                                throw new Error(t('backup.tooLarge'));
+                            if (file.size > MAX_IMPORT_BYTES) throw new Error(t('backup.tooLarge'));
                             const source = await file.text();
                             setPending({ source, backup: parseBackup(source) });
                         });
@@ -129,14 +132,12 @@ const run = async (action: () => Promise<void>) => {
                 {pending && (
                     <div className="i-confirm">
                         <p>
-                            {t('backup.confirmation')}{' '}
-                            {plural(pending.backup.works.length, 'work')},{' '}
-                            {plural(pending.backup.groups.length, 'group')}
+                            {t('backup.confirmation')} {plural(pending.backup.works.length, 'work')}
+                            , {plural(pending.backup.groups.length, 'group')}
                             {pending.backup.styles?.length
                                 ? `, ${plural(pending.backup.styles.length, 'style')}`
                                 : ''}{' '}
-                            {t('backup.and')}{' '}
-                            {plural(pending.backup.profiles.length, 'site')}.{' '}
+                            {t('backup.and')} {plural(pending.backup.profiles.length, 'site')}.{' '}
                             {t('backup.importExplanation')}
                         </p>
                         <div className="i-buttons">
