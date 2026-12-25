@@ -169,6 +169,7 @@ export function createProfileTarget(
                 : []),
         ],
         partLabel: profile.partLabel,
+        ...(profile.partLabel === DEFAULT_PART_LABEL ? POST_LABEL_KEYS : {}),
         ...(profile.partMaxChars ? { partMaxChars: profile.partMaxChars } : {}),
         previewCssScope: '.p-prose',
         export: exportWork,
@@ -178,6 +179,15 @@ export function createProfileTarget(
         outputMascot: extension.mascot ?? { awake: MASCOT, asleep: MASCOT },
     };
 }
+
+/** The label a site has unless its profile names its parts itself; only this one is translated. */
+const DEFAULT_PART_LABEL = 'Post';
+const POST_LABEL_KEYS = {
+    partLabelKey: 'cohost.partLabel',
+    partLabelPluralKey: 'cohost.partLabelPlural',
+    partLabelGenitiveKey: 'cohost.partLabelGenitive',
+    partLabelAccusativeKey: 'cohost.partLabelAccusative',
+};
 
 function toSanitizeConfig(profile: TargetProfile, keepClasses: boolean): SanitizeConfig {
     const { all = [], ...byTag } = profile.attributes;

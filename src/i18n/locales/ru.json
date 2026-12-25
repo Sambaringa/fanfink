@@ -1409,7 +1409,7 @@
   "chapterList.status.postedOn": "Опубликовано на {sites}",
   "chapterList.unsentStyles.one": "{count} стиль не подключён ни к одной части ({label}), поэтому он не действует:",
   "chapterList.unsentStyles.many": "{count} стилей не подключены ни к одной части ({label}), поэтому они не действуют:",
-  "cohost.partLabelPlural": "Посты",
+  "cohost.partLabelPlural": "Публикации",
   "compact.partPosition": "{label} {position} из {total}",
   "copyToClipboard.copiedShort": "Скопировано",
   "drive.status.offline": "Диск не в сети",

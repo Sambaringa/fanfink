@@ -155,3 +155,15 @@ describe('a target built from a profile', () => {
         expect(errors).toEqual([{ id: 'styling-dropped', props: { count: 2 } }]);
     });
 });
+
+describe('part label', () => {
+    it('is translated unless the profile names its parts itself', () => {
+        expect(createProfileTarget(newProfile('x'))).toMatchObject({
+            partLabel: 'Post',
+            partLabelKey: 'cohost.partLabel',
+        });
+        const custom = createProfileTarget({ ...newProfile('x'), partLabel: 'Entry' });
+        expect(custom.partLabel).toBe('Entry');
+        expect(custom.partLabelKey).toBeUndefined();
+    });
+});
