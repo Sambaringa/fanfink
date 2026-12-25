@@ -59,7 +59,7 @@ import 'reactflow/dist/style.css';
 import '../../../uikit/shell.css';
 import './index.css';
 import { showAlert } from '../../dialogs';
-import { useI18n } from '../../../i18n';
+import { lowerLabel, useI18n } from '../../../i18n';
 import { moduleInstanceDescription } from '../../../plugins';
 import { ContextMenu, ContextMenuRequest, MenuEntry, shortcutLabel } from '../action-menu';
 import { Box, clearOffset, connectionBetween, dropTarget, panToShow } from './interactions';
@@ -1513,7 +1513,7 @@ export namespace ModuleGraph {
 }
 
 function LitLabel({ index }: { index: number }) {
-    const { t } = useI18n();
+    const { t, locale } = useI18n();
     const target = useSiteTarget();
     const label = target.plugin?.partLabelKey
         ? t(target.plugin.partLabelKey)
@@ -1521,7 +1521,7 @@ function LitLabel({ index }: { index: number }) {
     return (
         <span className="shell-tag">
             {t('moduleGraph.litFeedsPart', {
-                label: label.toLowerCase(),
+                label: lowerLabel(label, locale),
                 number: index + 1,
             })}
         </span>
@@ -1605,7 +1605,8 @@ function getConnections(
                             source: ownDesc ?? '',
                             target: modDescriptions.get(target) ?? '',
                             name,
-                        }) + (selected === edgeId ? t('moduleGraph.connection.selectedSuffix') : ''),
+                        }) +
+                        (selected === edgeId ? t('moduleGraph.connection.selectedSuffix') : ''),
                 });
             }
         }

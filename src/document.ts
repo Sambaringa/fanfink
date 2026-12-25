@@ -1724,6 +1724,12 @@ export abstract class Data {
     drop(): void {}
 }
 
+/** What a node's output is, for display. Format names such as HTML are the same everywhere. */
+export function dataTypeName(data: Data, t: Translate): string {
+    const name = data.typeDescription();
+    return name === 'text' ? t('dataType.text') : name;
+}
+
 export class ByteSliceData extends Data {
     type = 'application/octet-stream';
     contents: Uint8Array;

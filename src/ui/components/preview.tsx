@@ -1,6 +1,14 @@
 import { createRef, useState, useEffect, PureComponent, useRef, useInsertionEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Data, Document, HtmlData, ModuleId, RenderState, RenderTarget } from '../../document';
+import {
+    Data,
+    dataTypeName,
+    Document,
+    HtmlData,
+    ModuleId,
+    RenderState,
+    RenderTarget,
+} from '../../document';
 import { moduleInstanceDescription } from '../../plugins';
 import { CodeEditor } from './code-editor';
 import { PostPreview, PreviewConfig, makeDefaultPreviewConfig } from './post-preview';
@@ -708,7 +716,7 @@ function ExamineBar({
                 {data && (
                     <span className="i-type">
                         {' '}
-                        {t('preview.examine.asItLeaves', { type: data.typeDescription() })}
+                        {t('preview.examine.asItLeaves', { type: dataTypeName(data, t) })}
                     </span>
                 )}
             </span>

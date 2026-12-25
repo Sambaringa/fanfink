@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Handle, Position, useUpdateNodeInternals } from 'reactflow';
-import { Data } from '../../../document';
+import { Data, dataTypeName } from '../../../document';
 import { MOD_BASE_WIDTH, MOD_HEADER_HEIGHT, MOD_INPUT_HEIGHT, MOD_OUTPUT_HEIGHT } from './consts';
 import { GroupPort } from './group-cards';
 import { ActionMenu, MenuEntry, shortcutLabel } from '../action-menu';
@@ -55,7 +55,8 @@ export function GroupNode({ id, data }: { id: string; data: GroupNode.NodeData }
                 </div>
             ))}
             {outputs.map((port) => {
-                const type = outputData.get(port.memberId)?.typeDescription();
+                const output = outputData.get(port.memberId);
+                const type = output && dataTypeName(output, t);
                 const label =
                     type && type.toLowerCase() !== port.label.toLowerCase()
                         ? `${port.label} · ${type}`
@@ -178,12 +179,17 @@ function GroupToggle({
     expanded: boolean;
     onToggle(): void;
 }) {
+    const { t } = useI18n();
     return (
         <button
             className="i-group-toggle nodrag"
             aria-expanded={expanded}
-            aria-label={expanded ? `Collapse ${title}` : `Show the modules in ${title}`}
-            title={expanded ? 'Collapse into one card' : 'Show the modules inside'}
+            aria-label={t(expanded ? 'moduleGraph.group.collapse' : 'moduleGraph.group.expand', {
+                title,
+            })}
+            title={t(
+                expanded ? 'moduleGraph.group.collapseTitle' : 'moduleGraph.group.expandTitle'
+            )}
             onPointerDown={(event) => event.stopPropagation()}
             onClick={(event) => {
                 event.stopPropagation();

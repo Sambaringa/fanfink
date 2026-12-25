@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { getMessages, loadMessages, translate, type Translate } from '../../src/i18n/messages';
 import { AnyModule, Document, Module } from '../../src/document';
 import {
     destinations,
@@ -50,13 +51,38 @@ describe('what nodes feed', () => {
         expect(partReach(doc).get(contacts.id)).toEqual([0, 1]);
     });
 
+    const chapter = { label: 'Chapter', key: 'preview.part.chapter' };
+    const post = { label: 'Post', key: 'cohost.partLabel' };
+    const names =
+        (locale: Parameters<typeof partList>[4], part: typeof chapter | { label: string }) =>
+        (indices: number[], total: number) => {
+            const t: Translate = (key, values) => translate(getMessages(locale), key, values);
+            return partList(indices, total, part, t, locale);
+        };
+
     it('names parts in words', () => {
-        expect(partList([], 3, 'Chapter')).toBeNull();
-        expect(partList([1], 3, 'Chapter')).toBe('chapter 2');
-        expect(partList([1, 3], 5, 'Chapter')).toBe('chapters 2 and 4');
-        expect(partList([0, 1, 3], 5, 'Post')).toBe('posts 1, 2 and 4');
-        expect(partList([0, 1], 2, 'Chapter')).toBe('every chapter');
-        expect(partList([0], 1, 'Chapter')).toBe('chapter 1');
+        const chapters = names('en', chapter);
+        expect(chapters([], 3)).toBeNull();
+        expect(chapters([1], 3)).toBe('chapter 2');
+        expect(chapters([1, 3], 5)).toBe('chapters 2 and 4');
+        expect(names('en', post)([0, 1, 3], 5)).toBe('posts 1, 2 and 4');
+        expect(chapters([0, 1], 2)).toBe('every chapter');
+        expect(chapters([0], 1)).toBe('chapter 1');
+        expect(names('en', { label: 'Entry' })([1, 2], 3)).toBe('entrys 2 and 3');
+    });
+
+    it.each([
+        ['de', 'Kapitel 2', 'Kapitel 1, 2 und 4', 'alle Kapitel'],
+        ['fr', 'le chapitre 2', 'les chapitres 1, 2 et 4', 'tous les chapitres'],
+        ['es', 'capítulo 2', 'capítulos 1, 2 y 4', 'todos los capítulos'],
+        ['ru', 'глава 2', 'главы 1, 2 и 4', 'все главы'],
+        ['zh-CN', '章节 2', '章节 1、2和4', '所有章节'],
+    ] as const)('names chapters in %s', async (locale, one, several, every) => {
+        await loadMessages(locale);
+        const chapters = names(locale, chapter);
+        expect(chapters([1], 5)).toBe(one);
+        expect(chapters([0, 1, 3], 5)).toBe(several);
+        expect(chapters([0, 1], 2)).toBe(every);
     });
 
     it('lists where a node sends, with the input names', () => {

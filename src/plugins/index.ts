@@ -154,6 +154,11 @@ export function moduleInstanceDescription(
     data: unknown,
     t: ModuleTranslate
 ): string | null {
+    if (id === 'source.svelte-component') {
+        const kind = t('modules.source.svelte-component.title');
+        const { name } = data as { name?: string };
+        return name ? `${name} (${kind})` : kind;
+    }
     if (id !== 'source.text') return null;
 
     const language = (data as { language?: string }).language;

@@ -126,12 +126,13 @@ export interface ModuleListProps {
 
 export type ModuleListHandle = ModuleListInner;
 
-export const ModuleList = React.forwardRef<ModuleListInner, ModuleListProps>(
-    function ModuleList(props, ref) {
-        const { t } = useI18n();
-        return <ModuleListInner {...props} t={t} ref={ref} />;
-    }
-);
+export const ModuleList = React.forwardRef<ModuleListInner, ModuleListProps>(function ModuleList(
+    props,
+    ref
+) {
+    const { t } = useI18n();
+    return <ModuleListInner {...props} t={t} ref={ref} />;
+});
 
 class ModuleListInner extends PureComponent<
     ModuleListProps & { t: ReturnType<typeof useI18n>['t'] },
@@ -512,17 +513,19 @@ class ModuleListInner extends PureComponent<
         // The key changes when module or part names, order, or structure change.
         const targetsKey =
             document.modules
-                .map((module) =>
-                    String(module.id) + '\0' +
-                    String(module.title) + '\0' +
-                    module.plugin.id + '\0' +
-                    module.plugin.description(module.data)
+                .map(
+                    (module) =>
+                        String(module.id) +
+                        '\0' +
+                        String(module.title) +
+                        '\0' +
+                        module.plugin.id +
+                        '\0' +
+                        module.plugin.description(module.data)
                 )
                 .join('\x01') +
             '\x02' +
-            document.parts
-                .map((part) => String(part.id) + '\0' + String(part.title))
-                .join('\x01') +
+            document.parts.map((part) => String(part.id) + '\0' + String(part.title)).join('\x01') +
             '\x02' +
             document.sharedStylesReach().length;
 
@@ -654,12 +657,9 @@ function ListHeader({
     onAddGroup: (file: GroupFile) => Promise<void>;
 }) {
     const { t } = useI18n();
-    const target = useSiteTarget();
-    const label = target.plugin?.partLabelKey
-        ? t(target.plugin.partLabelKey)
-        : target.plugin?.partLabel ?? t('moduleList.partLabel');
+    const nameParts = usePartNames();
     const total = document.modules.length;
-    const partName = partList([document.parts.indexOf(part)], document.parts.length, label) ?? '';
+    const partName = nameParts([document.parts.indexOf(part)], document.parts.length) ?? '';
     const summary =
         scope === 'full'
             ? t('moduleList.summary.full')
@@ -1014,6 +1014,15 @@ function ModuleTitle({ document, module }: { document: Document; module: AnyModu
     );
 }
 
+/** Names parts, by index, in the open site's words: "chapters 2 and 4". */
+function usePartNames(): (indices: readonly number[], total: number) => string | null {
+    const { t, locale } = useI18n();
+    const { plugin } = useSiteTarget();
+    const key = plugin?.partLabelKey;
+    const label = key ? t(key) : plugin?.partLabel ?? t('moduleList.partLabel');
+    return (indices, total) => partList(indices, total, { label, key }, t, locale);
+}
+
 /** Where a folded row's output goes: "to chapter 2", "to 5 Phone", or a list of several. */
 function SendsSummary({
     document,
@@ -1029,6 +1038,7 @@ function SendsSummary({
     const label = target.plugin?.partLabelKey
         ? t(target.plugin.partLabelKey)
         : target.plugin?.partLabel ?? t('moduleList.partLabel');
+    const nameParts = usePartNames();
     const button = useRef<HTMLButtonElement>(null);
     const [open, setOpen] = useState(false);
     const titleOf = (id: ModuleId) => {
@@ -1040,7 +1050,7 @@ function SendsSummary({
         );
     };
     const { nodes, parts } = destinations(document, module.id, titleOf);
-    const partNames = partList(parts, document.parts.length, label);
+    const partNames = nameParts(parts, document.parts.length);
 
     if (!nodes.length) {
         return (
@@ -1069,7 +1079,9 @@ function SendsSummary({
                 ref={button}
                 type="button"
                 className={'shell-tag i-sends-to' + (listsNodes ? ' has-list' : '')}
-                title={listsNodes ? undefined : t('moduleList.sendsTo.goTo', { name: name(nodes[0]) })}
+                title={
+                    listsNodes ? undefined : t('moduleList.sendsTo.goTo', { name: name(nodes[0]) })
+                }
                 aria-haspopup={listsNodes ? 'dialog' : undefined}
                 aria-expanded={listsNodes ? open : undefined}
                 onPointerDown={(event) => event.stopPropagation()}
@@ -1124,13 +1136,10 @@ function SendsSummary({
 /** Shown on a node that ends up in several parts, before someone edits it for just one. */
 function SharedNotice({ document, reach }: { document: Document; reach: string }) {
     const { t } = useI18n();
-    const target = useSiteTarget();
-    const label = target.plugin?.partLabelKey
-        ? t(target.plugin.partLabelKey)
-        : target.plugin?.partLabel ?? t('moduleList.partLabel');
+    const nameParts = usePartNames();
     const parts = reach ? reach.split(',').map(Number) : [];
     if (parts.length < 2) return null;
-    const names = partList(parts, document.parts.length, label) ?? '';
+    const names = nameParts(parts, document.parts.length) ?? '';
     return (
         <p className="i-shared" role="note">
             <LineIcon name="nodes" />
@@ -1277,8 +1286,8 @@ function ModuleNamedSends({ document, namedSends, onChange }: ModuleNamedSends.P
                             }
                             newSends.delete(target);
                             onChange(newSends);
-                        })}
-                        {' '}{t('moduleList.as')}{' '}
+                        })}{' '}
+                        {t('moduleList.as')}{' '}
                         <TextField
                             narrow
                             value={[...namedSends.get(target)!][0]}

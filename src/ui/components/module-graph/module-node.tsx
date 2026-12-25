@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Position, Handle, useUpdateNodeInternals } from 'reactflow';
-import { AnyModule, Data, Document, moduleDescription } from '../../../document';
+import { AnyModule, Data, Document, dataTypeName, moduleDescription } from '../../../document';
 import { useSiteTarget } from '../../../targets/context';
 import { useI18n } from '../../../i18n';
 import {
@@ -25,6 +25,9 @@ export function ModuleNode({ data }: { data: ModuleNode.NodeData }) {
     }, [namedInputs]);
 
     const modDesc = module.title || moduleDescription(document, module, partLabel, t);
+    let label = t('moduleGraph.node.ariaLabel', { title: `${index + 1} ${modDesc}` });
+    if (selected) label = t('moduleGraph.group.selectedAriaLabel', { label });
+    if (currentError) label = t('moduleGraph.node.errorAriaLabel', { label });
 
     return (
         <div
@@ -33,11 +36,7 @@ export function ModuleNode({ data }: { data: ModuleNode.NodeData }) {
                 (selected ? ' is-selected' : '') +
                 (currentError ? ' is-error' : '')
             }
-            aria-label={
-                `${index + 1} ${modDesc}, module` +
-                (selected ? ', selected' : '') +
-                (currentError ? ', has error' : '')
-            }
+            aria-label={label}
             data-id={module.id}
             style={{
                 width: MOD_BASE_WIDTH,
@@ -50,7 +49,7 @@ export function ModuleNode({ data }: { data: ModuleNode.NodeData }) {
             </div>
             {module.plugin.acceptsInputs ? (
                 <div className="i-input" style={{ [HEIGHT_PROP]: MOD_INPUT_HEIGHT }}>
-                    <span className="i-label">input</span>
+                    <span className="i-label">{t('moduleGraph.node.input')}</span>
                     <Handle id="in" type="target" position={Position.Left} />
                 </div>
             ) : null}
@@ -100,10 +99,8 @@ export namespace ModuleNode {
 }
 
 function ModuleOutput({ data }: { data: Data | null }) {
-    let contents = 'output';
-    if (data) {
-        contents = data.typeDescription();
-    }
+    const { t } = useI18n();
+    const contents = data ? dataTypeName(data, t) : t('moduleGraph.node.output');
 
     return (
         <div className="i-output" style={{ [HEIGHT_PROP]: MOD_OUTPUT_HEIGHT }}>

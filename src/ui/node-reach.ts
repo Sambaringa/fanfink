@@ -1,4 +1,6 @@
 import type { AnyModule, Document, ModuleId, Part } from '../document';
+import { lowerLabel, type Locale } from '../i18n/language';
+import type { Translate } from '../i18n/messages';
 
 /** Which nodes the nodes view's list shows. */
 export type ListScope = 'selected' | 'scoped' | 'full';
@@ -47,14 +49,35 @@ export function feeding(
     ]);
 }
 
+/** How a site names its parts: the shown label, and its translation key if it has one. */
+export interface PartNaming {
+    label: string;
+    key?: string;
+}
+
+/** Parts whose plural we can translate. A custom site's own label is used as typed. */
+const TRANSLATED_PARTS: Record<string, string> = {
+    'preview.part.chapter': 'chapter',
+    'cohost.partLabel': 'post',
+};
+
 /** "chapter 2", "chapters 2 and 4", "every chapter"; null for no parts. */
-export function partList(indices: readonly number[], total: number, label: string): string | null {
-    const lower = label.toLowerCase();
+export function partList(
+    indices: readonly number[],
+    total: number,
+    { label, key }: PartNaming,
+    t: Translate,
+    locale: Locale
+): string | null {
     if (!indices.length) return null;
-    if (indices.length === total && total > 1) return 'every ' + lower;
+    const base = `nodeReach.${(key && TRANSLATED_PARTS[key]) || 'other'}`;
+    const values = { label: lowerLabel(label, locale) };
+    if (indices.length === total && total > 1) return t(`${base}.every`, values);
     const numbers = indices.map((index) => String(index + 1));
-    if (numbers.length === 1) return `${lower} ${numbers[0]}`;
-    return `${lower}s ${numbers.slice(0, -1).join(', ')} and ${numbers[numbers.length - 1]}`;
+    if (numbers.length === 1) return t(`${base}.single`, { ...values, number: numbers[0] });
+    // British English leaves out the comma before "and".
+    const list = new Intl.ListFormat(locale === 'en' ? 'en-GB' : locale, { type: 'conjunction' });
+    return t(`${base}.several`, { ...values, numbers: list.format(numbers) });
 }
 
 export interface Destination {

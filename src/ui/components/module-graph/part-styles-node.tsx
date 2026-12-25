@@ -50,10 +50,11 @@ export function PartStylesNode({ data }: { data: PartStylesNode.NodeData }) {
         );
     }
 
+    const label = t('moduleGraph.node.ariaLabel', { title });
     return (
         <div
             className={'i-module-item is-docked-styles' + (selected ? ' is-selected' : '')}
-            aria-label={`${title}, module` + (selected ? ', selected' : '')}
+            aria-label={selected ? t('moduleGraph.group.selectedAriaLabel', { label }) : label}
             style={{ width: MOD_BASE_WIDTH }}
         >
             <div className="i-header" style={{ [HEIGHT_PROP]: MOD_HEADER_HEIGHT }}>
