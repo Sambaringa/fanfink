@@ -3,12 +3,18 @@
     contain: inline-size;
     display: flex;
     flex-direction: column;
-    gap: 0.5em;
-    padding: 0.75em;
+    gap: 8px;
+    padding: 0 10px 16px;
+    font-size: 13px;
+
+    > .pane-header {
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        margin: 0 -10px 2px;
+    }
 
     button {
-        font: inherit;
-        color: inherit;
         cursor: pointer;
     }
 
@@ -26,31 +32,6 @@
         }
     }
 
-    .i-button,
-    .i-add-button {
-        background: none;
-        border: 1px solid var(--P-separator);
-        border-radius: 0.5em;
-        padding: 0.3em 0.9em;
-
-        &.is-primary {
-            background: rgb(var(--P-color-accent));
-            border-color: transparent;
-            color: rgb(var(--P-color-accent-fg));
-        }
-    }
-
-    .i-add-button {
-        align-self: center;
-        padding: 0.4em 1.4em;
-        border-style: dashed;
-
-        &:hover,
-        &:focus-visible {
-            background: var(--P-separator);
-        }
-    }
-
     .i-empty {
         margin: 0.5em 0;
         opacity: 0.75;
@@ -63,7 +44,7 @@
         padding: 0;
         display: flex;
         flex-direction: column;
-        gap: 0.5em;
+        gap: 8px;
 
         &.is-dragging {
             user-select: none;
@@ -82,7 +63,7 @@
                 transition: none;
 
                 .simple-item {
-                    box-shadow: 0 0 0 1px var(--P-separator), 0 4px 12px rgb(0 0 0 / 0.35);
+                    box-shadow: 0 4px 12px rgb(0 0 0 / 0.35);
                 }
 
                 .i-drag-handle {
@@ -94,48 +75,58 @@
 }
 
 .simple-item {
-    background: var(--P-item-bg);
-    border-radius: 0.5em;
-    box-shadow: 0 0 0 1px var(--P-separator);
+    background: var(--P-panel);
+    border: 1px solid var(--P-line);
+    border-radius: var(--P-radius-card);
 
-    &.is-pinned {
-        background: none;
+    button {
+        font: inherit;
+        color: inherit;
     }
 
     &.is-effect {
-        border-left: 3px solid rgb(var(--P-color-accent));
+        border-left: 3px solid var(--P-acc);
     }
 
     > .i-header {
         display: flex;
         align-items: center;
-        gap: 0.25em;
-        padding: 0.25em 0.4em;
+        gap: 6px;
+        min-height: 34px;
+        padding: 0 6px;
+        background: var(--P-raised);
+        border-radius: 7px;
+
+        &:has(~ .i-body:not([hidden])) {
+            border-bottom-right-radius: 0;
+            border-bottom-left-radius: 0;
+        }
 
         .i-collapse {
             flex-shrink: 0;
+            align-self: stretch;
+            min-width: 28px;
             background: none;
             border: none;
-            padding: 0.2em 0.3em;
+            padding: 0 6px;
+
+            > .line-icon {
+                color: var(--P-mute);
+            }
 
             /* Pinned cards have no name to edit, so the whole header toggles them. */
             &.is-wide {
                 flex: 1;
                 min-width: 0;
                 display: flex;
-                align-items: baseline;
-                gap: 0.5em;
+                align-items: center;
+                gap: 10px;
                 text-align: left;
 
                 .i-name {
                     display: flex;
                 }
             }
-        }
-
-        .i-arrow {
-            display: inline-block;
-            width: 1em;
         }
 
         .i-title {
@@ -148,7 +139,7 @@
 
         .i-name {
             min-width: 0;
-            font-weight: 600;
+            font-weight: bold;
 
             &.i-editable-name {
                 display: flex;
@@ -167,8 +158,8 @@
         }
 
         .i-kind {
-            font-size: 0.85em;
-            opacity: 0.6;
+            font-size: 12px;
+            color: var(--P-mute);
             flex-shrink: 0;
         }
 
@@ -180,60 +171,48 @@
         }
 
         .i-drag-handle {
-            background: none;
-            border: 1px solid transparent;
-            border-radius: 0.4em;
-            width: 1.8em;
-            height: 1.8em;
+            display: grid;
+            place-items: center;
+            width: 28px;
+            height: 28px;
             padding: 0;
-            line-height: 0;
+            color: var(--P-mute);
+            background: none;
+            border: none;
+            border-radius: var(--P-radius);
             cursor: grab;
             /* Dragging on touch screens moves the card instead of scrolling the page. */
             touch-action: none;
 
             &:hover,
             &:focus-visible {
-                border-color: var(--P-separator);
+                color: var(--P-ink);
+                background: var(--P-hover);
             }
 
-            .i-drag-icon {
-                display: inline-block;
-                position: relative;
-                width: 1em;
-                height: 1em;
-                vertical-align: middle;
+            @media (pointer: coarse) {
+                width: 40px;
+                height: 40px;
             }
+        }
 
-            .i-line {
-                position: absolute;
-                left: 0;
-                right: 0;
-                top: 50%;
-                height: 2px;
-                border-radius: 1px;
-                background: currentColor;
-
-                &:nth-child(1) {
-                    transform: translateY(-250%);
-                }
-                &:nth-child(2) {
-                    transform: translateY(-50%);
-                }
-                &:nth-child(3) {
-                    transform: translateY(150%);
-                }
-            }
+        .action-menu-button {
+            min-width: 28px;
+            min-height: 28px;
+            padding: 0;
+            color: var(--P-mute);
+            border: none;
         }
     }
 
     > .i-effect-note {
-        margin: 0 0.75em 0.4em;
-        font-size: 0.9em;
-        opacity: 0.75;
+        margin: 6px 12px;
+        font-size: 12px;
+        color: var(--P-mute);
     }
 
     > .i-body {
-        padding: 0 0.5em 0.5em;
+        padding: 8px;
     }
 
     .i-block {
@@ -390,6 +369,38 @@
     }
 }
 
+/* A section is as tall as its text; long ones scroll. */
+.simple-item .tiptap-rich-editor {
+    .i-editor-surface,
+    .ProseMirror {
+        min-height: 72px;
+    }
+}
+
+/* until its corner is dragged, which sets a height */
+.simple-item .code-editor:not([style*='height']) {
+    height: auto;
+    min-height: 0;
+
+    .cm-theme,
+    .i-loading {
+        flex: none;
+        height: auto;
+    }
+
+    .i-loading {
+        min-height: 60px;
+        max-height: min(300px, var(--P-stable-height, 100vh) / 2);
+        box-sizing: border-box;
+    }
+
+    .cm-editor {
+        height: auto;
+        min-height: 60px;
+        max-height: min(300px, var(--P-stable-height, 100vh) / 2);
+    }
+}
+
 /* Long code lines scroll inside their editor instead of widening the panel on phones. */
 .simple-editor,
 .simple-editor .i-items > li,
@@ -455,16 +466,40 @@
     width: 100%;
 }
 
-/* Mirrored items: the same module or block shown in several chapters. */
-.simple-item .i-mirrored {
-    flex-shrink: 1;
+/* A section listed in several chapters. */
+.simple-item .i-shared {
     min-width: 0;
+    margin: 0;
+    padding: 0;
     overflow: hidden;
+    font-size: 12px;
+    color: var(--P-accink);
+    text-align: left;
+    text-decoration: underline;
     text-overflow: ellipsis;
+    text-underline-offset: 2px;
     white-space: nowrap;
-    font-size: 0.8em;
-    padding: 0.05em 0.5em;
-    border-radius: 1em;
-    background: rgb(var(--P-color-accent) / 0.25);
-    border: 1px solid rgb(var(--P-color-accent) / 0.6);
+    background: none;
+    border: none;
+}
+
+.shared-section {
+    display: grid;
+    gap: 6px;
+    width: min(264px, calc(100vw - 32px));
+    box-sizing: border-box;
+    padding: 12px;
+    font-size: 13px;
+    line-height: 18px;
+
+    h3 {
+        margin: 0;
+        font-size: 13px;
+    }
+
+    p {
+        margin: 0 0 4px;
+        color: var(--P-mute);
+        font-size: 12px;
+    }
 }

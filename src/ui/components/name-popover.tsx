@@ -36,7 +36,7 @@ export function NamePopover({
     }, [open, initial]);
 
     return (
-        <DirPopover open={open} anchor={anchor} onClose={onClose}>
+        <DirPopover portal open={open} anchor={anchor} onClose={onClose}>
             <form
                 className="name-popover"
                 onSubmit={(event) => {

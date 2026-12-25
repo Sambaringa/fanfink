@@ -7,13 +7,9 @@ import {
     JavascriptData,
     PlainTextData,
 } from '../../document';
-import { CodeEditor } from '../../ui/components/code-editor';
+import { CodeEditor, type CodeLanguage } from '../../ui/components/code-editor';
 import { SPLIT_MARKER } from '../../util/split-html';
 import { RichEditor } from '../../ui/components/rich-editor';
-import { EditorView } from '@codemirror/view';
-import { html } from '@codemirror/lang-html';
-import { css } from '@codemirror/lang-css';
-import { javascript } from '@codemirror/lang-javascript';
 import { stripTypes } from './script-runtime';
 import { TextField } from '../../uikit/text-field';
 import '../../uikit/controls.css';
@@ -23,13 +19,13 @@ import { Select } from '../../uikit/select';
 
 const HTML_CONTENTEDITABLE = 'html-contenteditable';
 
-const LANGUAGES: { [k: string]: () => unknown[] } = {
-    text: () => [EditorView.lineWrapping],
-    html: () => [html(), EditorView.lineWrapping],
-    css: () => [css()],
-    javascript: () => [javascript()],
-    typescript: () => [javascript({ typescript: true })],
-    [HTML_CONTENTEDITABLE]: () => [html(), EditorView.lineWrapping],
+const LANGUAGE_LABELS: { [k: string]: string } = {
+    text: 'Plain Text',
+    html: 'HTML',
+    css: 'CSS',
+    javascript: 'Javascript',
+    typescript: 'TypeScript',
+    [HTML_CONTENTEDITABLE]: 'Rich Text (HTML)',
 };
 
 export type TextPluginData = {
@@ -111,7 +107,10 @@ function WritingHelpEditor({
                 type="button"
                 className="uikit-action"
                 onClick={() =>
-                    set({ ...value, examples: [...value.examples, { syntax: '', description: '' }] })
+                    set({
+                        ...value,
+                        examples: [...value.examples, { syntax: '', description: '' }],
+                    })
                 }
             >
                 {t('textEditor.writingHelp.addExample')}
@@ -129,7 +128,6 @@ class TextEditor extends PureComponent<TextEditorProps> {
         editingRichText: true,
     };
 
-    memoizedExtensions: any = null;
     modeSelectId = Math.random().toString(36);
     codeEditor = createRef<CodeEditor>();
     richEditor = createRef<RichEditor>();
@@ -150,13 +148,6 @@ class TextEditor extends PureComponent<TextEditorProps> {
         });
         view.focus();
     };
-
-    get extensions() {
-        if (!this.memoizedExtensions) {
-            this.memoizedExtensions = LANGUAGES[this.props.data.language]();
-        }
-        return this.memoizedExtensions;
-    }
 
     render() {
         const { data, onChange, t } = this.props;
@@ -208,7 +199,6 @@ class TextEditor extends PureComponent<TextEditorProps> {
                         onChange={(e) => {
                             const contents =
                                 this.richEditor.current?.takeContent() ?? data.contents;
-                            this.memoizedExtensions = null;
                             onChange({
                                 ...data,
                                 contents,
@@ -216,7 +206,7 @@ class TextEditor extends PureComponent<TextEditorProps> {
                             });
                         }}
                     >
-                        {Object.keys(LANGUAGES).map((k) => (
+                        {Object.keys(LANGUAGE_LABELS).map((k) => (
                             <option key={k} value={k}>
                                 {t(
                                     k === HTML_CONTENTEDITABLE
@@ -246,7 +236,11 @@ class TextEditor extends PureComponent<TextEditorProps> {
                     ref={this.codeEditor}
                     value={data.contents}
                     onChange={(contents) => onChange({ ...data, contents })}
-                    extensions={this.extensions}
+                    language={
+                        data.language === HTML_CONTENTEDITABLE
+                            ? 'html'
+                            : (data.language as CodeLanguage)
+                    }
                     footer={footer}
                 />
             );

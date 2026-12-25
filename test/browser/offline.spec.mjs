@@ -109,6 +109,12 @@ test.afterEach(async () => {
     await new Promise((resolve) => app.server.close(resolve));
 });
 
+async function openOfflineInfo(page) {
+    const opener = page.getByRole('button', { name: 'Open Works and settings' });
+    if (await opener.isVisible()) await opener.click();
+    await page.getByRole('button', { name: 'Help and about' }).click();
+}
+
 const status = (page) => page.locator('.i-offline-download').getByRole('status');
 const cacheUrls = (page, version) =>
     page.evaluate(
@@ -129,15 +135,16 @@ test('waits for foreground network, resumes a partial download and reopens draft
     ).url;
     state.fail = neverVisitedCompiler;
     await page.goto(`${origin}/?open-url=${encodeURIComponent(origin + '/slow-remote')}`);
-    await page.getByRole('button', { name: /^Simple Each chapter/ }).click();
+    await page.getByRole('button', { name: /^Page Write on/ }).click();
     const openUrl = page.locator('.application-open-from-url');
-    await openUrl.getByRole('button', { name: /^open$/i }).click();
+    await openUrl.getByRole('button', { name: 'open', exact: true }).click();
     await expect.poll(() => Boolean(state.resumeRemote)).toBe(true);
     // Keep the foreground request open longer than the initial background delay.
     await new Promise((resolve) => setTimeout(resolve, 3200));
     expect(state.requests.some(({ path }) => path === '/offline-manifest.json')).toBe(false);
     state.resumeRemote();
-    await openUrl.getByRole('button', { name: /^cancel$/i }).click();
+    await openUrl.getByRole('button', { name: 'cancel', exact: true }).click();
+    await openOfflineInfo(page);
     await expect(status(page)).toContainText('Could not download the offline editor');
     const partial = await cacheUrls(page, first.version);
     expect(partial).toContain('/');
@@ -162,7 +169,7 @@ test('waits for foreground network, resumes a partial download and reopens draft
     // Prove an unvisited lazy worker/target can actually evaluate the example offline.
     await reopened.goto(origin + '/?example=svelte-chat-log.toml');
     await expect(
-        reopened.locator('.post-preview').getByText('Egg bug!', { exact: true }).first()
+        reopened.locator('.post-preview').getByText('egg bug!', { exact: true }).first()
     ).toBeVisible();
     const writing = await context.newPage();
     await writing.goto(origin + '/?example=default.toml');
@@ -230,11 +237,13 @@ test('a bad update cannot evict the active release; a good update waits for the 
 }) => {
     const { state, origin } = app;
     await page.goto(origin + '/');
-    await page.getByRole('button', { name: /^Simple Each chapter/ }).click();
+    await page.getByRole('button', { name: /^Page Write on/ }).click();
+    await openOfflineInfo(page);
     await page.getByRole('button', { name: 'Download now' }).click();
     await expect(status(page)).toContainText('Ready offline');
     const tab = await context.newPage();
     await tab.goto(origin + '/');
+    await openOfflineInfo(tab);
     expect(await tab.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
     const about = await request.get(origin + '/about/');
     expect(about.status()).toBe(200);
@@ -266,11 +275,15 @@ test('a bad update cannot evict the active release; a good update waits for the 
     // Close all clients before starting a new editor visit.
     await old.close();
     await tab.close();
-    const updated = await context.newPage();
+    // The browser needs a moment to retire the old release once its last tab is gone, and a tab
+    // opened before then keeps it, so each try is a visit of its own.
     await expect
         .poll(async () => {
-            const response = await updated.goto(origin + '/');
-            return (await response.text()).includes('test-next-release');
+            const visit = await context.newPage();
+            const response = await visit.goto(origin + '/');
+            const text = await response.text();
+            await visit.close();
+            return text.includes('test-next-release');
         })
         .toBe(true);
 });

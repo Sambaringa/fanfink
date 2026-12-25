@@ -10,6 +10,44 @@ update it whenever a step lands (what changed, what's next, anything surprising)
 
 ## Status
 
+2026-12-24 — **UI overhaul** (mockups: `docs/design/ui-overhaul/`).
+
+-   **One view control:** Page (write on the finished page), Split (its sections beside it), Nodes.
+    Replaces Simple / Nodes and the Edit sections toggle; a stored "simple" opens as Page.
+-   **Frame:** a title bar (tabs, view, undo, save status, Post), a sidebar that lists works with
+    the open one's chapters, and a status bar (words, size, what the site changes, Live update).
+    `shell.tsx` says how the open work puts things there.
+-   **Post panel:** everything to paste, in order, with where each chapter stands. The controls
+    that used to sit inside the page mockups are gone, so `SiteTargetPlugin` lost `posting`,
+    `sizing` and `editPanel`; targets now give `exportActions`, `errorRegistry` and optionally
+    `shortTitle` and `postNote`.
+-   **Nodes:** list filter Selected / Scoped / Full; the graph lights what feeds the open chapter;
+    rows say which chapters a node goes to.
+-   **Changing chapter with the sidebar closed:** a menu beside "Sections" / "Nodes", and from
+    "Chapter 2" on the page.
+-   **Phones:** the chapter in the title bar, the page's tools at the bottom, Post as a sheet.
+-   **First load:** 580 kB instead of 833 kB (compressed); the code editor, graph and templates
+    load afterwards (`docs/CODEMAP.md`, First load).
+-   **Different from the mockups:** sidebar panels open in the list's place; hiding the Work Skin
+    shows a read-only page; Split keeps the Visual / HTML and Mode row; the sidebar no longer
+    deletes several works at once.
+-   **Left:** `docs/screenshots/` and the README still show the old interface.
+
+The first step, **graph interactions and the preview header**:
+
+-   **Graph:** right-click menus on nodes, groups, connections and the canvas; duplicate, copy, cut
+    and paste; Ctrl/Shift-click and Shift-drag selection; several nodes or a whole group (expanded
+    too) drag together. Each of these is one undo step. A connection can be dropped anywhere on a
+    node. Click selects and scrolls the list to the row; double-click opens it. The buttons that
+    floated over the canvas are now a bar above it, and React Flow's lock button is gone.
+-   **Copies are not connected** to the rest of the work on purpose, so duplicating never changes
+    the finished page.
+-   **Preview header:** the dropdown picks what to preview (finished page or one node's output). The
+    site and Live update moved to the ⋯ menu. "Examine output" keeps the preview on one node while
+    others are selected.
+-   Once an auto-arranged graph is rewired its nodes stay where they are; Auto layout rearranges.
+-   Known limit: expanding a group in an arranged graph can overlap its neighbours.
+
 2026-11-30 — **Moved to fanf.ink.** The app now deploys to `fanf.ink` (Worker `fanf-ink`,
 `wrangler.jsonc`). `eo3.dev` becomes `site/legacy/` (Worker `eo3-dev`, `wrangler.legacy.jsonc`):
 its `/` reads the browser's saved works and offers to move them to fanf.ink, the same handoff

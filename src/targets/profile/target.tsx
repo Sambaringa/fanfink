@@ -1,8 +1,4 @@
-import { ComponentType, ReactNode, useRef, useState } from 'react';
-import { DirPopover } from '../../uikit/dir-popover';
-import { CopyToClipboardButton } from '../../ui/components/post-preview/copy-to-clipboard-button';
-import { PostedStatus } from '../../ui/components/post-preview/posted-status';
-import { SplitPrompt } from '../../ui/components/post-preview/split-prompt';
+import { ComponentType, ReactNode } from 'react';
 import { makeSanitizeConfig, SanitizeConfig } from '../ao3/render/archive-config';
 import { sanitizeFragment } from '../ao3/render/sanitize';
 import { liftInlineStyles } from '../ao3/render/lift-styles';
@@ -10,11 +6,9 @@ import { exportInline } from '../delivery/inline';
 import { partCss } from '../delivery/part-css';
 import { exportSharedStylesheet } from '../delivery/shared-stylesheet';
 import {
-    ErrorMessage,
     PushError,
     SiteTargetExportAction,
     SiteTargetPlugin,
-    SiteTargetPreviewProps,
     WorkExportInput,
     WorkExportOutput,
 } from '../types';
@@ -22,8 +16,6 @@ import { ERRORS as PROFILE_ERRORS } from './diagnostics';
 import { filterStyleAttributes, filterStylesheet } from './filter-css';
 import { PROFILE_TARGET_PREFIX } from './store';
 import { TargetProfile } from './types';
-import { useI18n } from '../../i18n';
-import { translatePlural } from '../../i18n/messages';
 
 type Config = Record<string, never>;
 
@@ -41,8 +33,8 @@ export interface ProfileTargetExtension {
     /** Site-specific changes to each part's HTML after sanitizing, shown in preview and export. */
     finalizePart?(root: HTMLElement, pushError: PushError): void;
     mascot?: { awake: string; asleep: string };
-    /** A note under the preview about how the site shows this part's HTML. */
-    footerNote?(html: string): ReactNode;
+    /** Advice for the Post panel about how the site shows a part's HTML. */
+    postNote?(html: string): ReactNode;
 }
 
 /** Builds a site target from a profile: its sanitizer, its delivery strategy, its limits. */
@@ -55,7 +47,6 @@ export function createProfileTarget(
     const sheetAllowed = profile.cssProperties && new Set(profile.cssProperties);
     const attributeList = profile.styleAttributeProperties ?? profile.cssProperties;
     const attributeAllowed = attributeList && new Set(attributeList);
-    const errors = extension.errors ?? PROFILE_ERRORS;
 
     const render = (content: string, pushError: PushError, lift = false) => {
         const root = document.createElement('div');
@@ -72,9 +63,21 @@ export function createProfileTarget(
     const renderQuietly = (content: string) => render(content, () => {}).root.innerHTML;
 
     const exportActions: SiteTargetExportAction[] = [
-        { id: 'copy-html', label: 'Copy HTML', outputId: 'html' },
+        {
+            id: 'copy-html',
+            label: 'Copy HTML',
+            labelKey: 'exportActions.copyHtml',
+            outputId: 'html',
+        },
         ...(profile.delivery === 'shared-stylesheet'
-            ? [{ id: 'copy-css', label: 'Copy stylesheet', outputId: 'css' }]
+            ? [
+                  {
+                      id: 'copy-css',
+                      label: 'Copy stylesheet',
+                      labelKey: 'exportActions.copyStylesheet',
+                      outputId: 'css',
+                  },
+              ]
             : []),
     ];
 
@@ -162,15 +165,8 @@ export function createProfileTarget(
         previewCssScope: '.p-prose',
         export: exportWork,
         exportActions,
-        PreviewFooter: (props) => (
-            <ProfileFooter
-                {...props}
-                profile={profile}
-                exportActions={exportActions}
-                errorRegistry={errors}
-                note={extension.footerNote}
-            />
-        ),
+        errorRegistry: extension.errors ?? PROFILE_ERRORS,
+        ...(extension.postNote ? { postNote: extension.postNote } : {}),
         outputMascot: extension.mascot ?? { awake: MASCOT, asleep: MASCOT },
     };
 }
@@ -193,108 +189,4 @@ function toSanitizeConfig(profile: TargetProfile, keepClasses: boolean): Sanitiz
             ? { whitespaceElements: new Set(profile.whitespaceElements) }
             : {}),
     });
-}
-
-function ProfileFooter({
-    exportOutput,
-    error,
-    part,
-    posting,
-    sizing,
-    renderErrors,
-    asyncErrors,
-    profile,
-    exportActions,
-    errorRegistry,
-    note,
-}: SiteTargetPreviewProps<Config> & {
-    profile: TargetProfile;
-    exportActions: SiteTargetExportAction[];
-    errorRegistry: Record<string, ComponentType<any>>;
-    note?(html: string): ReactNode;
-}) {
-    const { t, locale } = useI18n();
-    const errorButton = useRef<HTMLButtonElement>(null);
-    const [errorsOpen, setErrorsOpen] = useState(false);
-    const errors = renderErrors.concat(asyncErrors);
-    const html = exportOutput.get('html') ?? '';
-    const partName = `${profile.partLabel} ${part.index + 1}`;
-
-    return (
-        <>
-            <hr />
-            <div
-                className="post-footer"
-                data-export-actions
-                role="region"
-                aria-label="Export options"
-                tabIndex={-1}
-            >
-                <span className="post-size-meter">{(html.length / 1000).toFixed(2)} kB</span>
-                <SplitPrompt sizing={sizing} partName={partName} siteName={profile.title} />
-                <PostedStatus posting={posting} partName={partName} />
-                {exportActions.map((action) => (
-                    <CopyToClipboardButton
-                        key={action.id}
-                        action={action}
-                        exportOutput={exportOutput}
-                        disabled={!!error}
-                        onCopied={posting.onCopied}
-                    />
-                ))}
-                <button
-                    ref={errorButton}
-                    className="button-appearance"
-                    disabled={!errors.length}
-                    onClick={() => setErrorsOpen(true)}
-                >
-                    {translatePlural(t, 'profile.errors', errors.length, locale, {
-                        count: new Intl.NumberFormat(locale).format(errors.length),
-                    })}
-                </button>
-                <DirPopover
-                    anchor={errorButton.current}
-                    open={errorsOpen}
-                    onClose={() => setErrorsOpen(false)}
-                >
-                    <ErrorList errors={errors} registry={errorRegistry} t={t} locale={locale} />
-                </DirPopover>
-            </div>
-            {note?.(html)}
-        </>
-    );
-}
-
-function ErrorList({
-    errors,
-    registry,
-    t,
-    locale,
-}: {
-    errors: ErrorMessage[];
-    registry: Record<string, ComponentType<any>>;
-    t: ReturnType<typeof useI18n>['t'];
-    locale: ReturnType<typeof useI18n>['locale'];
-}) {
-    const seenTypes = new Set<string>();
-    return (
-        <ul className="i-errors" data-empty-label={t('errors.none')}>
-            {errors.map(({ id, props }, i) => {
-                const Component = registry[id];
-                if (!Component) return null;
-                const isFirstOfType = !seenTypes.has(id);
-                seenTypes.add(id);
-                return (
-                    <li className="i-error" key={i}>
-                        <Component
-                            {...props}
-                            isFirstOfType={isFirstOfType}
-                            t={t}
-                            locale={locale}
-                        />
-                    </li>
-                );
-            })}
-        </ul>
-    );
 }

@@ -6,7 +6,7 @@ export interface EditorCanvasContextValue {
     canvasCss: string;
     /** Ensures a CSS Piece's AO3-safe rules are attached to the work's stylesheet. */
     ensurePieceCss?: (piece: CssPiece) => void | Promise<boolean>;
-    /** True when rendered in Simple view (for streamlined WYSIWYG chrome). */
+    /** True in Page and Split (for streamlined WYSIWYG chrome). */
     isSimpleView: boolean;
 }
 

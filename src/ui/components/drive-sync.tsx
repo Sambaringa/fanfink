@@ -9,6 +9,7 @@ import {
     startAutosync,
     withManualDriveWrite,
 } from '../../drive/autosync';
+import { setDriveStatus } from '../../drive/status';
 import { DRIVE_CLIENT_ID, prepareDriveLogin, requestDriveToken } from '../../drive/oauth';
 import {
     currentVersions,
@@ -85,6 +86,7 @@ function ConfiguredDriveSync({ onImported }: { onImported(ids: string[]): void }
         setConfirmed(false);
         setMessage(null);
         setSyncMessage(null);
+        setDriveStatus(null);
     };
 
     const refreshSession = async (api: DriveApi) => {
@@ -128,9 +130,25 @@ function ConfiguredDriveSync({ onImported }: { onImported(ids: string[]): void }
         autosync.current = startAutosync(
             session,
             storage,
-            (title, error) => setSyncMessage({ title, error }),
+            (title, error, synced) => {
+                setSyncMessage({ title, error });
+                setDriveStatus({
+                    state: error
+                        ? 'problem'
+                        : synced
+                        ? 'synced'
+                        : navigator.onLine
+                        ? 'syncing'
+                        : 'offline',
+                    detail: title,
+                });
+            },
             () => {
                 disconnect();
+                setDriveStatus({
+                    state: 'problem',
+                    detail: t('driveSync.paused'),
+                });
                 setMessage({
                     title: t('driveSync.paused'),
                     error: true,

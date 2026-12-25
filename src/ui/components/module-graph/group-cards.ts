@@ -6,6 +6,8 @@ import type { Translate } from '../../../targets/types';
 const GROUP_NODE_PREFIX = 'group:';
 export const isGroupNode = (id: string) => id.startsWith(GROUP_NODE_PREFIX);
 
+export const groupNodeId = (groupId: string) => GROUP_NODE_PREFIX + groupId;
+
 /** Edges drawn to a collapsed group get their own ids, so React Flow redraws them on expand. */
 const VIA_GROUP = ' via ';
 /** The connection an edge id stands for, whether or not it was rerouted to a group card. */
@@ -49,7 +51,7 @@ export function groupCards(
         const title = group.title;
         const card = {
             groupId: group.id,
-            nodeId: GROUP_NODE_PREFIX + group.id,
+            nodeId: groupNodeId(group.id),
             title,
             members,
             expanded: expanded.includes(group.id),

@@ -171,11 +171,18 @@ const editor = (page) => page.locator('.tiptap.ProseMirror').first();
 
 async function openEditor(page, query = '') {
     await page.goto(origin + '/' + query);
-    const simple = page.getByRole('button', { name: /^Simple Each chapter/ });
+    const simple = page.getByRole('button', { name: /^Page Write on/ });
     await simple.click();
 }
 
+/** Drive's controls are in the sidebar's Backup and sync panel, which takes the works' place. */
+async function openDrive(page) {
+    const entry = page.getByRole('button', { name: 'Backup and sync' });
+    if ((await entry.getAttribute('aria-expanded')) === 'false') await entry.click();
+}
+
 async function connect(page) {
+    await openDrive(page);
     await panel(page).locator('summary').click();
     await panel(page)
         .getByRole('button', { name: /^(Connect|Reconnect) Drive$/ })
@@ -244,8 +251,13 @@ const groupNames = (page) =>
 const autoStatus = (page) => panel(page).getByRole('status', { name: 'Automatic Drive sync' });
 const cloudHas = (google, fragment) =>
     [...google.records.values()].some(({ source }) => source.includes(fragment));
-const localFile = (page) =>
-    page.getByRole('group', { name: 'Local Documents' }).locator('.i-file .i-button');
+/** Works saved in this browser, whether or not the sidebar is showing them. */
+const localFile = (page) => page.locator('.works-list .work-row .i-open[title^="Edited"]');
+async function openLocalFile(page) {
+    await page.getByRole('button', { name: /^Back to works/ }).click();
+    await localFile(page).first().click();
+    await openDrive(page);
+}
 
 test('no Drive script/API runs just from opening the editor', async ({ browser }) => {
     const context = await browser.newContext({ serviceWorkers: 'block' });
@@ -255,11 +267,9 @@ test('no Drive script/API runs just from opening the editor', async ({ browser }
     await openEditor(page, '?example=default.toml');
     await expect(editor(page)).toBeVisible();
     expect(google.calls).toEqual([]);
+    await openDrive(page);
     if (anyClient) {
-        const driveSettings = page.locator('.application-sidebar details.i-settings');
-        await expect(
-            driveSettings.getByRole('group', { name: 'Google Drive sync' })
-        ).toBeVisible();
+        await expect(panel(page)).toBeVisible();
     } else {
         await expect(panel(page)).toHaveCount(0);
     }
@@ -293,6 +303,7 @@ test('a reload offers one-click reconnect without persisting a token or pausing 
     await typeAndSave(page, 'saved offline without reconnecting');
     expect(google.calls).toHaveLength(beforeReload);
     expect(await settings()).toEqual([]);
+    await openDrive(page);
     await expect(panel(page)).not.toContainText('Connected as');
     await context.setOffline(false);
     await panel(page).locator('summary').click();
@@ -371,7 +382,7 @@ test('connecting automatically syncs saved work and settings across profiles; of
         .poll(() => groupNames(pageB))
         .toEqual(expect.arrayContaining(['Shared settings base', 'B preexisting group']));
     await expect(localFile(pageB)).toHaveCount(1);
-    await localFile(pageB).first().click();
+    await openLocalFile(pageB);
     await expect(editor(pageB)).toContainText('burst edit two');
     await expect.poll(() => cloudHas(google, 'B preexisting group')).toBe(true);
     await panel(pageA).getByRole('button', { name: 'Sync now', exact: true }).click();

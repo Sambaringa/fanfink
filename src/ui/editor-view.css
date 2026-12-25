@@ -1,31 +1,3 @@
-.editor-view-switch {
-    display: inline-flex;
-    border: 1px solid rgb(255 255 255 / 0.25);
-    border-radius: 0.5em;
-    overflow: hidden;
-    flex-shrink: 0;
-
-    button {
-        font: inherit;
-        color: inherit;
-        background: none;
-        border: none;
-        padding: 0.2em 0.6em;
-        cursor: pointer;
-        opacity: 0.75;
-
-        &.is-active {
-            background: rgb(255 255 255 / 0.2);
-            opacity: 1;
-        }
-
-        &:focus-visible {
-            outline: 2px solid rgb(var(--P-color-accent));
-            outline-offset: -2px;
-        }
-    }
-}
-
 .editor-view-welcome {
     width: min(30em, calc(100vw - 32px));
 
@@ -63,27 +35,5 @@
         margin: 0;
         opacity: 0.7;
         font-size: 0.9em;
-    }
-}
-
-.editor-language-picker {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4em;
-    flex-shrink: 0;
-    padding: 0 0.5em;
-
-    label {
-        font-weight: 600;
-    }
-
-    select {
-        max-width: 10em;
-        padding: 0.2em 0.4em;
-        color: inherit;
-        font: inherit;
-        background: transparent;
-        border: 1px solid rgb(255 255 255 / 0.25);
-        border-radius: 0.35em;
     }
 }

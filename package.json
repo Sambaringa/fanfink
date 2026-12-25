@@ -12,7 +12,7 @@
     "test:offline": "playwright test",
     "test:ao3-update": "ruby test/ao3-parity/generate.rb",
     "test:wafrn-update": "node test/wafrn-parity/extract.mjs",
-    "check:i18n": "py scripts/check-i18n.py"
+    "check:i18n": "node scripts/check-i18n.mjs"
   },
   "homepage": "https://github.com/vaynealtapascine/eo3",
   "license": "MIT",
@@ -81,11 +81,7 @@
     "svelte-v5": "npm:svelte@^5.56.6",
     "svgo": "^2.8.4",
     "unified": "^10.1.2",
-    "whatwg-url": "^11.0.0",
-    "@codemirror/commands": "6.11.1",
-    "@codemirror/state": "6.7.6",
-    "@tiptap/extensions": "3.35.0",
-    "@uiw/codemirror-extensions-basic-setup": "4.25.12"
+    "whatwg-url": "^11.0.0"
   },
   "postcss": {
     "plugins": {

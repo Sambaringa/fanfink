@@ -1,6 +1,5 @@
 import React, { Fragment, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useI18n } from '../../../i18n';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { RenderContext } from '../../render-context';
 import { scopeCss } from '../../../targets/delivery/scope-css';
 import { partScopeClass } from '../../../targets/delivery/shared-stylesheet';
@@ -11,11 +10,11 @@ import { createPortal } from 'react-dom';
 import { DirPopover } from '../../../uikit/dir-popover';
 import { JsonValue, PostedSnapshot, WorkOutput } from '../../../document';
 import { fnv1a36 } from '../../../util/hash';
+import { countWords } from '../../../util/word-count';
+import type { PostData, PostPart, PostSkin } from './post-data';
 import {
     ErrorMessage,
     LiveRenderFn,
-    PartPosting,
-    PartSizing,
     PreviewConfig,
     PushError,
     RenderResult,
@@ -217,21 +216,30 @@ function MarkdownRenderer<Config extends JsonValue>({
         // Serialize the accurate rendered HTML for export: the live renderer's full output
         // (initial + expanded, regardless of the read-more toggle) when it's active, else the
         // approximate fallback string.
-        let source = fallbackHtml;
-        if (liveRenderer && rendered) {
-            try {
-                source = renderToStaticMarkup(
+        const finish = (source: string) => {
+            onExportSource(source);
+            onRender();
+        };
+        if (!liveRenderer || !rendered) {
+            finish(fallbackHtml);
+            return;
+        }
+        let outdated = false;
+        // Only live renderers need React's HTML output, and it's large.
+        import('react-dom/server')
+            .then(({ renderToStaticMarkup }) =>
+                renderToStaticMarkup(
                     <>
                         {rendered.initial}
                         {rendered.expanded}
                     </>
-                );
-            } catch {
-                source = fallbackHtml;
-            }
-        }
-        onExportSource(source);
-        onRender();
+                )
+            )
+            .catch(() => fallbackHtml)
+            .then((source) => !outdated && finish(source));
+        return () => {
+            outdated = true;
+        };
     }, [triggerOnRender]);
 
     if (liveRenderer && rendered) {
@@ -256,6 +264,7 @@ export function PostPreview({
     onAuthorChange,
     partTitleFor,
     onPartTitleChange,
+    partMenu,
     work,
     partId,
     error,
@@ -266,15 +275,17 @@ export function PostPreview({
     readMore,
     onReadMoreChange,
     errorPortal,
-    posted,
-    copied,
+    postedFor,
+    isCopied,
     onPartCopied,
     onPostedChange,
+    onChangedPartsChange,
     onCleanupUnusedStyles,
     onPruneProtectedStyles,
     onSplitPart,
     chapterBody,
-    editPanel,
+    hideStyles = false,
+    children,
 }: PostPreview.Props) {
     const partIndex = Math.max(
         0,
@@ -406,8 +417,18 @@ export function PostPreview({
     const siteDarkTheme = supports('siteDarkTheme') && config.siteDarkTheme;
     const reducedMotion = supports('prefersReducedMotion') && config.prefersReducedMotion;
 
-    const postedHtml = exportOutput.get(plugin.outputs[0].id) ?? '';
-    const postedHtmlHash = useMemo(() => fnv1a36(postedHtml), [postedHtml]);
+    const htmlOutputId = plugin.outputs[0].id;
+    const postedHtml = exportOutput.get(htmlOutputId) ?? '';
+    const words = useMemo(() => countWords(postedHtml), [postedHtml]);
+    // Kept per part: a render usually changes one part, and hashing the others again is waste.
+    const hashes = useRef(new Map<string, { html: string; hash: string }>());
+    const hashOf = (id: string, html: string) => {
+        const known = hashes.current.get(id);
+        if (known?.html === html) return known.hash;
+        const hash = fnv1a36(html);
+        hashes.current.set(id, { html, hash });
+        return hash;
+    };
     const skinOutput = plugin.outputs.find(
         (output) => output.scope === 'work' && output.typeId === 'text/css'
     );
@@ -452,19 +473,73 @@ export function PostPreview({
                 : [],
         [skinOutput, protectedClasses, skinRecord, currentClasses, work.parts, plugin.id]
     );
+    // A site's real renderer only sees the part on screen; the others are approximations, so
+    // they can't be said to differ from what was posted.
+    const isExact = (id: string) => !activeLiveRenderer || id === part.id;
+    const postParts: PostPart[] = work.parts.map((p, index) => {
+        const output = exportResult.output.parts.get(p.id) ?? new Map();
+        const posted = postedFor(p.id);
+        return {
+            id: p.id,
+            index,
+            title: partTitleFor(p.id) ?? p.title,
+            output,
+            posted,
+            changed:
+                !!posted &&
+                !error &&
+                isExact(p.id) &&
+                hashOf(p.id, output.get(htmlOutputId) ?? '') !== posted.htmlHash,
+            copiedUnmarked: !posted && isCopied(p.id),
+        };
+    });
+    const changedParts = postParts.filter((p) => p.changed).map((p) => p.id);
+    const changedKey = changedParts.join(' ');
+    useEffect(() => onChangedPartsChange?.(changedParts), [changedKey]);
 
-    const skinDiffBase = posted?.skinCss ?? skinBaseline;
+    // Any part posted on the last day may be the one posted last, and matching it is enough.
+    const lastPosted = useMemo(() => {
+        const snapshots = postParts.flatMap((p) =>
+            p.posted?.skinCss !== undefined ? [p.posted] : []
+        );
+        const lastDay = snapshots.reduce((day, p) => (p.at > day ? p.at : day), '');
+        return snapshots.filter((p) => p.at === lastDay).map((p) => p.skinCss!);
+    }, [postParts.map((p) => (p.posted ? p.posted.at + p.posted.htmlHash : '')).join(' ')]);
+    const skinBase = lastPosted.find((css) => css === skinCss) ?? lastPosted.at(-1) ?? skinBaseline;
     const skinDiff = useMemo(
         () =>
-            skinDiffBase !== null && skinCss !== null
-                ? diffSkinRules(skinDiffBase, skinCss)
-                : undefined,
-        [skinDiffBase, skinCss]
+            skinBase !== null && skinCss !== null ? diffSkinRules(skinBase, skinCss) : undefined,
+        [skinBase, skinCss]
     );
+    const skin: PostSkin | null =
+        skinCss === null
+            ? null
+            : {
+                  css: skinCss,
+                  state:
+                      !skinCss.trim() && !skinBase?.trim()
+                          ? 'none'
+                          : !skinDiff
+                          ? 'new'
+                          : skinDiff.added || skinDiff.removed
+                          ? 'changed'
+                          : 'same',
+                  diff: skinDiff,
+                  unusedStyles,
+                  protectedStyles,
+                  cleanupUnusedStyles: onCleanupUnusedStyles,
+                  pruneProtectedStyles: onPruneProtectedStyles,
+              };
+
     const maxChars = plugin.partMaxChars ?? null;
-    const sizing: PartSizing = {
+    const postData: PostData = {
+        plugin,
+        part: postParts[partIndex],
+        parts: postParts,
+        skin,
+        words,
         size: postedHtml.length,
-        max: maxChars,
+        maxSize: maxChars,
         split: () =>
             maxChars
                 ? onSplitPart(
@@ -475,30 +550,24 @@ export function PostPreview({
                           maxChars * 0.9
                   )
                 : null,
-    };
-    const posting: PartPosting = {
-        posted,
-        copiedUnmarked: copied && !posted,
-        changedSincePosted: !!posted && !exportResult.error && posted.htmlHash !== postedHtmlHash,
-        skinDiff,
-        unusedStyles,
-        protectedStyles,
-        cleanupUnusedStyles: onCleanupUnusedStyles,
-        pruneProtectedStyles: onPruneProtectedStyles,
-        onCopied: (outputId) => {
+        issues: renderErrors.concat(asyncErrors),
+        failed: !!error,
+        canCopyOthers: !activeLiveRenderer,
+        onCopied: (partId, outputId) => {
             if (plugin.outputs.find((o) => o.id === outputId)?.scope === 'part') {
-                onPartCopied(part.id);
+                onPartCopied(partId);
             }
         },
-        markPosted: () => {
-            const classes = liftedClasses(postedHtml);
+        markPosted: (partId) => {
+            const html = exportResult.output.parts.get(partId)?.get(htmlOutputId) ?? '';
+            const classes = liftedClasses(html);
             const rules = skinCss === null ? {} : liftedSkinRules(skinCss);
             onPostedChange(
-                part.id,
+                partId,
                 {
                     at: new Date().toLocaleDateString('en-CA'), // YYYY-MM-DD, local
                     classes,
-                    htmlHash: postedHtmlHash,
+                    htmlHash: hashOf(partId, html),
                     ...(skinCss === null ? {} : { skinCss }),
                 },
                 Object.fromEntries(
@@ -506,7 +575,7 @@ export function PostPreview({
                 )
             );
         },
-        unmarkPosted: () => onPostedChange(part.id, null, {}),
+        unmarkPosted: (partId) => onPostedChange(partId, null, {}),
     };
 
     const previewProps: SiteTargetPreviewProps<any> = {
@@ -516,6 +585,7 @@ export function PostPreview({
         onWorkTitleChange,
         onAuthorChange,
         onPartTitleChange: (title) => onPartTitleChange(part.id, title),
+        partMenu,
         markdown,
         exportOutput,
         part: {
@@ -524,8 +594,6 @@ export function PostPreview({
             // the render can lag behind typing; a field showing it would drop keystrokes
             title: partTitleFor(part.id) ?? part.title,
         },
-        posting,
-        sizing,
         config: config.targetConfig,
         previewConfig: config,
         onPreviewConfigChange: onConfigChange,
@@ -534,7 +602,6 @@ export function PostPreview({
         renderErrors,
         asyncErrors,
         chapterBody,
-        editPanel,
     };
 
     const proseRenderer = (
@@ -563,7 +630,7 @@ export function PostPreview({
                 (siteDarkTheme ? ' is-site-dark-theme' : '')
             }
         >
-            {!error && styleOutputs.map((css, i) => <style key={i}>{css}</style>)}
+            {!error && !hideStyles && styleOutputs.map((css, i) => <style key={i}>{css}</style>)}
             {plugin.PreviewHeader ? <plugin.PreviewHeader {...previewProps} /> : null}
             {error ? (
                 <div className="prose-container p-prose-outer">
@@ -593,7 +660,7 @@ export function PostPreview({
                     )}
                 </div>
             )}
-            {plugin.PreviewFooter ? <plugin.PreviewFooter {...previewProps} /> : null}
+            {children?.(postData)}
         </div>
     );
 }
@@ -608,6 +675,7 @@ namespace PostPreview {
         /** A part's title in the document right now; null if the part is gone. */
         partTitleFor: (partId: string) => string | null;
         onPartTitleChange: (partId: string, title: string) => void;
+        partMenu: SiteTargetPreviewProps<any>['partMenu'];
         work: WorkOutput;
         /** The part to show; falls back to the first part if it no longer exists. */
         partId: string | null;
@@ -619,11 +687,13 @@ namespace PostPreview {
         readMore: boolean;
         onReadMoreChange: (b: boolean) => void;
         errorPortal: HTMLDivElement | null;
-        /** Posted state of the part on screen. */
-        posted: PostedSnapshot | null;
-        /** Whether the part on screen was copied this session. */
-        copied: boolean;
+        /** Whether and how a part was posted on this site, in the document right now. */
+        postedFor: (partId: string) => PostedSnapshot | null;
+        /** Whether a part was copied this session. */
+        isCopied: (partId: string) => boolean;
         onPartCopied: (partId: string) => void;
+        /** Told which posted parts differ from what was posted, when that changes. */
+        onChangedPartsChange?: (partIds: string[]) => void;
         onPostedChange: (
             partId: string,
             posted: PostedSnapshot | null,
@@ -638,8 +708,10 @@ namespace PostPreview {
         onSplitPart: (partId: string, fits: (html: string) => boolean) => string | null;
         /** Optional inline editor rendered in place of static chapter HTML inside the target mockup. */
         chapterBody?: React.ReactNode;
-        /** The editor's side panel, when this view has one. */
-        editPanel?: { open: boolean; onOpen: () => void };
+        /** Shows the page without the work's styles, as a reader who turned them off sees it. */
+        hideStyles?: boolean;
+        /** Renders the Post panel and the status bar from what this render would post. */
+        children?: (data: PostData) => React.ReactNode;
     }
 }
 

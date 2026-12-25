@@ -4,8 +4,8 @@ import { getExportWarnings } from './fallback-renderer';
 export const EXPORT_ACTIONS: SiteTargetExportAction[] = [
     {
         id: 'copy-to-clipboard',
-        label: 'Copy to clipboard',
-        labelKey: 'exportActions.copyToClipboard',
+        label: 'Copy HTML',
+        labelKey: 'exportActions.copyHtml',
         outputId: 'html',
         getWarnings: getExportWarnings,
     },

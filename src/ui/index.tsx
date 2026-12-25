@@ -3,8 +3,8 @@ import { Document } from '../document';
 import { StorageContext } from '../storage-context';
 import React, {
     createRef,
-    forwardRef,
     PureComponent,
+    useCallback,
     useContext,
     useEffect,
     useMemo,
@@ -14,8 +14,7 @@ import React, {
 import { deserialize, getExampleDocument, IStorage, nextDocumentId, serialize } from '../storage';
 import { ApplicationSidebar } from './sidebar';
 import './index.css';
-import { RedoIcon, SidebarActiveIcon, SidebarIcon, UndoIcon } from './components/icons';
-import { useOptHeld } from './opt-held';
+import { LineIcon } from './components/icons';
 import { shouldReduceMotion } from '../uikit/animation';
 import { DirPopover } from '../uikit/dir-popover';
 import { Button } from '../uikit/button';
@@ -24,13 +23,16 @@ import { exampleFromSearch } from '../storage/example-link';
 import { listenForOriginMigration } from '../storage/origin-migration';
 import { SaveController, SaveState } from '../storage/save-controller';
 import { downloadFile, safeFileName } from '../util/download';
-import { SaveErrorBanner, SaveStatus, VersionHistory } from './components/save-recovery';
-import { EditorView, EditorViewSwitch, EditorViewWelcome, useEditorView } from './editor-view';
-import { LanguagePicker } from './language-picker';
+import { SaveCaption, SaveErrorBanner, VersionHistory } from './components/save-recovery';
+import { EditorView, EditorViewWelcome, useEditorView } from './editor-view';
+import { LoadButton, pickWorkFile } from './load-file';
+import { isCompact, Shell, ShellContext, ShellSlotName, useCompact } from './shell';
 import { StartupError } from './startup-error';
+import { StatusBar } from './status-bar';
+import { TitleBar, TitleBarTab } from './title-bar';
+import { WorksList } from './works-list';
 import { useI18n } from '../i18n';
 import { localizeVersionError } from '../storage/versions/localize-error';
-import { openHelp } from './help-content';
 import { fetchRemoteText } from '../offline/network';
 
 let lastEo3Init = 0;
@@ -55,6 +57,7 @@ interface TabState {
 
 // we assign IDs to virtual documents ahead of time so that we can turn them into real documents later
 const virtualIds = new WeakMap<Document, string>();
+const WORKS_SIDEBAR_ID = 'works-and-settings';
 
 export default function ApplicationFrame({
     storage,
@@ -83,9 +86,14 @@ export default function ApplicationFrame({
     const [sidebarOpen, setSidebarOpen] = useState(window.innerWidth > 1400);
     const view = useEditorView();
     const { t, locale } = useI18n();
-    // on phones the sidebar covers the document (see index.css), so get it out of the way
-    const closeSidebarIfOverlay = () => {
-        if (window.matchMedia('(max-width: 700px)').matches) setSidebarOpen(false);
+    const compact = useCompact();
+    // On phones the sidebar and editor take turns in the content pane, so a window that shrinks
+    // to that size goes back to the editor.
+    useEffect(() => {
+        if (compact) setSidebarOpen(false);
+    }, [compact]);
+    const closeSidebarIfCompact = () => {
+        if (isCompact()) setSidebarOpen(false);
     };
 
     // don't render if the page was loaded twice in quick succession; possibly due to a bad render
@@ -116,7 +124,7 @@ export default function ApplicationFrame({
                 : current
         );
         void storage.removeOpenDocument(id).catch(() => {});
-        if (!newOpenDocs.length && !virtualOpenDoc) setSidebarOpen(true);
+        if (!newOpenDocs.length && !virtualOpenDoc) setSidebarOpen(!isCompact());
     };
 
     const realizeVirtual = (doc: Document) => {
@@ -244,7 +252,7 @@ export default function ApplicationFrame({
                 } else if (!docs.length) {
                     if (await storage.hasAnySavedDocuments()) {
                         // user has documents already
-                        setSidebarOpen(true);
+                        setSidebarOpen(!isCompact());
                         setLoading(false);
                     } else {
                         // open default example
@@ -281,7 +289,7 @@ export default function ApplicationFrame({
                     setVirtualOpenDoc(null);
                     setCurrentTab(ids[ids.length - 1]);
                 }
-                closeSidebarIfOverlay();
+                closeSidebarIfCompact();
             },
             confirm: (message, title, confirmLabel) =>
                 showConfirm(message, { title, confirmLabel }),
@@ -364,8 +372,6 @@ export default function ApplicationFrame({
     // ------------------
     // MARK - tab actions
 
-    const undo = () => tabState?.undo();
-    const redo = () => tabState?.redo();
     const load = (doc: Document) => {
         currentExampleRef.current = null;
         setVirtualOpenDoc(doc);
@@ -377,9 +383,92 @@ export default function ApplicationFrame({
         downloadFile(serialize(doc, format), safeFileName(doc.title, format || 'toml'));
     };
 
+    const requestCloseVirtual = async () => {
+        const closing = virtualOpenDoc!;
+        const id = virtualIds.get(closing)!;
+        try {
+            const state = tabStates.get(id);
+            await state?.flush();
+            await storage.removeOpenDocument(state?.workId() ?? id);
+        } catch (error) {
+            await showAlert(t('tabs.close.error.virtual', { error: String(error) }), {
+                title: t('tabs.close.error.title'),
+            });
+            return;
+        }
+        if (currentExampleRef.current?.doc === closing) {
+            currentExampleRef.current = null;
+        }
+        setVirtualOpenDoc((current) => (current === closing ? null : current));
+        // A successful flush can realize a virtual work while this close awaits it.
+        const savedId = virtualIds.get(closing) ?? id;
+        setOpenDocs((current) => current.filter((doc) => doc !== savedId));
+        setCurrentTab((current) =>
+            current === null || current === savedId
+                ? openDocs.filter((doc) => doc !== savedId).at(-1) ?? null
+                : current
+        );
+        if (!openDocs.length) setSidebarOpen(!isCompact());
+    };
+
     const newFile = () => {
         load(new Document());
     };
+    const tabs: TitleBarTab[] = [...openDocs, ...(virtualOpenDoc ? [null] : [])].map((id) => ({
+        id,
+        title:
+            (id ? tabStates.get(id) : tabStates.get(virtualIds.get(virtualOpenDoc!)!))?.title ||
+            t('tabs.untitled'),
+        active: currentTab === id,
+        open: () => {
+            setCurrentTab(id);
+            closeSidebarIfCompact();
+        },
+        close: () => void (id ? requestClose(id) : requestCloseVirtual()),
+    }));
+
+    /** Renames a work, open or not; null is the open work that isn't saved yet. */
+    const rename = async (id: string | null, title: string) => {
+        const state = id === null ? tabState : tabStates.get(id);
+        if (state) {
+            state.save().setTitle(title);
+            return;
+        }
+        const doc = await storage.getDocument(id!);
+        if (!doc) return;
+        doc.setTitle(title);
+        await storage.saveDocument(id!, doc);
+    };
+
+    // -----------
+    // MARK - shell
+
+    const [slots, setSlots] = useState<Shell['slots']>({});
+    const slotRefs = useRef<Partial<Record<ShellSlotName, (node: HTMLElement | null) => void>>>({});
+    const slotRef = (name: ShellSlotName) =>
+        (slotRefs.current[name] ??= (node) =>
+            setSlots((current) =>
+                (current[name] ?? null) === node ? current : { ...current, [name]: node }
+            ));
+
+    const saveRef = useRef(save);
+    saveRef.current = save;
+    const downloadWork = useCallback((format?: string) => saveRef.current(format), []);
+    const closeSidebarOnPhone = useCallback(() => {
+        if (isCompact()) setSidebarOpen(false);
+    }, []);
+    const saveState = tabState?.saveState ?? null;
+    const shell = useMemo<Shell>(
+        () => ({
+            slots,
+            saveCaption: saveState && (
+                <SaveCaption state={saveState} memoryOnly={!!isMemoryStorage} />
+            ),
+            downloadWork,
+            closeSidebarIfCompact: closeSidebarOnPhone,
+        }),
+        [slots, saveState, isMemoryStorage]
+    );
 
     if (loading) {
         return (
@@ -396,136 +485,46 @@ export default function ApplicationFrame({
         <StorageContext.Provider value={storage}>
             <div role="application" className="application-frame">
                 <EditorViewWelcome />
-                <header className="i-toolbar" role="toolbar">
-                    <div className="i-buttons">
-                        <ToolbarButton
-                            aria-label={sidebarOpen ? t('sidebar.hide') : t('sidebar.show')}
-                            title={sidebarOpen ? t('sidebar.hide') : t('sidebar.show')}
-                            className="is-icon"
-                            onClick={() => setSidebarOpen(!sidebarOpen)}
-                        >
-                            {sidebarOpen ? <SidebarActiveIcon /> : <SidebarIcon />}
-                        </ToolbarButton>
-                        <EditorViewSwitch view={view} />
-                        <LanguagePicker />
-
-                        <span className="i-section">{t('toolbar.file')}</span>
-
-                        <ToolbarButton onClick={newFile}>{t('toolbar.new')}</ToolbarButton>
-                        <LoadButton onLoad={load} />
-                        <SaveButton disabled={!tabState} onSave={save} />
-                        <ToolbarButton
-                            disabled={!tabState?.saveState}
-                            onClick={() => tabState?.openHistory()}
-                            title={t('toolbar.history.title')}
-                        >
-                            {t('toolbar.history')}
-                        </ToolbarButton>
-                        {tabState?.saveState ? (
-                            <SaveStatus
-                                state={tabState.saveState}
-                                memoryOnly={!!isMemoryStorage}
-                                onOpenHistory={tabState.openHistory}
-                            />
-                        ) : null}
-
-                        <span className="i-spacer"></span>
-
-                        <ToolbarButton
-                            onClick={() => openHelp()}
-                            title={t('toolbar.helpTitle')}
-                        >
-                            {t('toolbar.help')}
-                        </ToolbarButton>
-                        <ToolbarButton
-                            aria-label={t('toolbar.undo')}
-                            title={t('toolbar.undo')}
-                            className="is-icon"
-                            disabled={!tabState?.canUndo}
-                            onClick={undo}
-                        >
-                            <UndoIcon />
-                        </ToolbarButton>
-                        <ToolbarButton
-                            aria-label={t('toolbar.redo')}
-                            title={t('toolbar.redo')}
-                            className="is-icon"
-                            disabled={!tabState?.canRedo}
-                            onClick={redo}
-                        >
-                            <RedoIcon />
-                        </ToolbarButton>
-                    </div>
-                    <div className="application-tabs" role="tablist">
-                        {openDocs.map((doc) => (
-                            <ToolbarTab
-                                active={currentTab === doc}
-                                state={tabStates.get(doc)}
-                                key={doc}
-                                id={doc}
-                                onOpen={() => {
-                                    setCurrentTab(doc);
-                                }}
-                                onClose={() => void requestClose(doc)}
-                            />
-                        ))}
-                        {virtualOpenDoc ? (
-                            <ToolbarTab
-                                active={currentTab === null}
-                                state={tabStates.get(virtualIds.get(virtualOpenDoc)!)}
-                                id={null}
-                                virtual={virtualOpenDoc}
-                                onOpen={() => {
-                                    setCurrentTab(null);
-                                }}
-                                onClose={async () => {
-                                    const closing = virtualOpenDoc!;
-                                    const id = virtualIds.get(closing)!;
-                                    try {
-                                        const state = tabStates.get(id);
-                                        await state?.flush();
-                                        await storage.removeOpenDocument(state?.workId() ?? id);
-                                    } catch (error) {
-                                        await showAlert(
-                                            t('tabs.close.error.virtual', { error: String(error) }),
-                                            { title: t('tabs.close.error.title') }
-                                        );
-                                        return;
-                                    }
-                                    if (currentExampleRef.current?.doc === closing) {
-                                        currentExampleRef.current = null;
-                                    }
-                                    setVirtualOpenDoc((current) =>
-                                        current === closing ? null : current
-                                    );
-                                    // A successful flush can realize a virtual work while this close awaits it.
-                                    const savedId = virtualIds.get(closing) ?? id;
-                                    setOpenDocs((current) =>
-                                        current.filter((doc) => doc !== savedId)
-                                    );
-                                    setCurrentTab((current) =>
-                                        current === null || current === savedId
-                                            ? openDocs.filter((doc) => doc !== savedId).at(-1) ??
-                                              null
-                                            : current
-                                    );
-                                    if (!openDocs.length) setSidebarOpen(true);
-                                }}
-                            />
-                        ) : null}
-                    </div>
-
-                    {isMemoryStorage ? <MemoryStorageWarning error={storageError} /> : null}
-                </header>
+                <TitleBar
+                    compact={compact}
+                    sidebarId={WORKS_SIDEBAR_ID}
+                    sidebarOpen={sidebarOpen}
+                    onToggleSidebar={() => setSidebarOpen(!sidebarOpen)}
+                    tabs={tabs}
+                    onNew={newFile}
+                    onImportFile={() => pickWorkFile(load, t)}
+                    onDownload={() => save()}
+                    view={view}
+                    work={tabState}
+                    memoryOnly={!!isMemoryStorage}
+                    storageError={storageError}
+                    slotRef={slotRef}
+                />
                 <ContentSplit
                     sidebar={
                         <ApplicationSidebar
-                            currentFile={currentTab}
-                            onOpen={(id) => {
-                                openDocument(id);
-                                setCurrentTab(id);
-                                closeSidebarIfOverlay();
-                            }}
+                            works={
+                                <WorksList
+                                    current={
+                                        tabState ? { id: currentTab, title: tabState.title } : null
+                                    }
+                                    openTitles={
+                                        new Map(
+                                            [...tabStates].map(([id, state]) => [id, state.title])
+                                        )
+                                    }
+                                    onOpen={(id) => {
+                                        openDocument(id);
+                                        setCurrentTab(id);
+                                        closeSidebarIfCompact();
+                                    }}
+                                    onRename={rename}
+                                    onDownload={() => save()}
+                                    chapters={<div ref={slotRef('chapters')} />}
+                                />
+                            }
+                            onNew={newFile}
+                            onImportFile={() => pickWorkFile(load, t)}
                             onLoad={(doc, id) => {
                                 currentExampleRef.current = {
                                     id,
@@ -533,11 +532,27 @@ export default function ApplicationFrame({
                                     locale,
                                     request: 0,
                                 };
-
                                 setVirtualOpenDoc(doc);
                                 setCurrentTab(null);
-                                closeSidebarIfOverlay();
+                                closeSidebarIfCompact();
                             }}
+                            fileActions={
+                                <>
+                                    <LoadButton
+                                        className="uikit-action"
+                                        onLoad={load}
+                                        label={t('sidebar.importFileButton')}
+                                    />
+                                    <button
+                                        type="button"
+                                        className="uikit-action"
+                                        disabled={!tabState}
+                                        onClick={() => save()}
+                                    >
+                                        {t('sidebar.downloadWorkFile')}
+                                    </button>
+                                </>
+                            }
                             isMemoryStorage={isMemoryStorage}
                             liveWorks={() =>
                                 new Map([...tabStates].map(([id, state]) => [id, state.save()]))
@@ -546,7 +561,7 @@ export default function ApplicationFrame({
                                 setOpenDocs((current) => [...new Set([...current, ...ids])]);
                                 if (ids.length) currentExampleRef.current = null;
                                 if (ids.length) setCurrentTab(ids[ids.length - 1]);
-                                closeSidebarIfOverlay();
+                                closeSidebarIfCompact();
                             }}
                         />
                     }
@@ -569,6 +584,7 @@ export default function ApplicationFrame({
                                         initWithoutRender={shouldStartWithoutRender}
                                         isForeground={currentTab === tab}
                                         view={view}
+                                        shell={shell}
                                         isMemoryStorage={!!isMemoryStorage}
                                         onUpdate={(state) => {
                                             tabStates.set(state.workId(), state);
@@ -580,6 +596,7 @@ export default function ApplicationFrame({
                         </>
                     }
                 />
+                {!compact && <StatusBar slotRef={slotRef} />}
                 {openFromUrl ? (
                     <OpenFromUrl
                         url={openFromUrl}
@@ -669,7 +686,7 @@ class ContentSplit extends PureComponent<ContentSplit.Props> {
     sidebarWasEverOpen = this.props.sidebarOpen;
 
     getSnapshotBeforeUpdate(prevProps: ContentSplit.Props) {
-        if (prevProps.sidebarOpen !== this.props.sidebarOpen) {
+        if (!isCompact() && prevProps.sidebarOpen !== this.props.sidebarOpen) {
             const node = this.node.current;
             if (!node) return;
             const contents = node.children[1];
@@ -723,245 +740,6 @@ namespace ContentSplit {
     }
 }
 
-const ToolbarButton = forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<HTMLButtonElement>>(
-    ({ children, className, ...extra }: React.ButtonHTMLAttributes<HTMLButtonElement>, ref) => {
-        return (
-            <button ref={ref} className={'i-toolbar-button ' + (className || '')} {...extra}>
-                {children}
-            </button>
-        );
-    }
-);
-
-function LoadButton({ onLoad }: { onLoad: (doc: Document) => void }) {
-    const { t } = useI18n();
-    const [hoveringWithFile, setHoveringWithFile] = useState(false);
-
-    const loadFile = (file: File) => {
-        return new Promise<void>((resolve, reject) => {
-            const reader = new FileReader();
-            reader.addEventListener('load', () => {
-                try {
-                    onLoad(deserialize(reader.result as string));
-                    resolve();
-                } catch (err) {
-                    const localizedError = localizeVersionError(err, t);
-
-                    reject(
-                        new Error(
-                            `${t('load.error.couldNotLoadFile')}\n\n${localizedError ?? err}`
-                        )
-                    );
-                }
-            });
-            reader.addEventListener('error', () => {
-                reject(new Error(`${t('load.error.couldNotReadFile')}\n\n${reader.error}`));
-            });
-            reader.readAsText(file);
-        });
-    };
-
-    const onLoadDragEnter = () => {
-        setHoveringWithFile(true);
-    };
-    const onLoadDragLeave = () => {
-        setHoveringWithFile(false);
-    };
-    const onLoadDragOver = (e: React.DragEvent) => {
-        e.preventDefault();
-    };
-    const load = () => {
-        const input = window.document.createElement('input');
-        input.type = 'file';
-        input.accept = 'application/json,.pchost,.toml';
-        input.click();
-        input.addEventListener('change', () => {
-            const file = input.files![0];
-            if (!file) {
-                return;
-            }
-
-            loadFile(file).catch((err) => {
-                showAlert(String(err), { title: t('load.error.fileTitle') });
-            });
-        });
-    };
-
-    const onLoadDrop = async (e: React.DragEvent) => {
-        setHoveringWithFile(false);
-        e.preventDefault();
-
-        let didRead = false;
-        let errors: unknown[] = [];
-        for (let i = 0; i < e.dataTransfer!.items.length; i++) {
-            const item = e.dataTransfer!.items[i];
-
-            if (item.kind === 'file') {
-                try {
-                    await loadFile(item.getAsFile()!);
-                    didRead = true;
-                    break;
-                } catch (err) {
-                    errors.push(err);
-                }
-            } else if (item.kind === 'string') {
-                try {
-                    const asString = await new Promise<string>((resolve) => {
-                        item.getAsString(resolve);
-                    });
-
-                    onLoad(deserialize(asString));
-                    didRead = true;
-                    break;
-                } catch (err) {
-                    const localizedError = localizeVersionError(err, t);
-
-                    errors.push(
-                        new Error(
-                            `${t('load.error.couldNotLoadData')}\n\n${localizedError ?? err}`
-                        )
-                    );
-                }
-            }
-        }
-
-        if (!didRead) {
-            showAlert(errors.join('\n\n'), { title: t('load.error.dropTitle') });
-        }
-    };
-
-    return (
-        <ToolbarButton
-            className={hoveringWithFile ? 'is-drop-highlighted' : ''}
-            onDragEnter={onLoadDragEnter}
-            onDragLeave={onLoadDragLeave}
-            onDragOver={onLoadDragOver}
-            onDrop={onLoadDrop}
-            onClick={load}
-        >
-            {t('toolbar.load')}
-        </ToolbarButton>
-    );
-}
-
-function SaveButton({
-    disabled,
-    onSave,
-}: {
-    disabled: boolean;
-    onSave: (format?: string) => void;
-}) {
-    const { t } = useI18n()
-    const optHeld = useOptHeld();
-    const [isMouseOver, setMouseOver] = useState(false);
-    const [formatPickerOpen, setFormatPickerOpen] = useState(false);
-
-    const save = (e: React.MouseEvent) => {
-        if (e.altKey) {
-            setFormatPickerOpen(true);
-        } else {
-            onSave();
-        }
-    };
-    const saveAs = (format: string) => {
-        onSave(format);
-        setFormatPickerOpen(false);
-    };
-
-    const onMouseOver = () => setMouseOver(true);
-    const onMouseOut = () => setMouseOver(false);
-    const button = useRef<HTMLButtonElement>(null);
-
-    return (
-        <>
-            <ToolbarButton
-                ref={button}
-                disabled={disabled}
-                onClick={save}
-                onMouseOver={onMouseOver}
-                onMouseOut={onMouseOut}
-                title={t('toolbar.download.title')}
-            >
-                {isMouseOver && optHeld ? t('toolbar.download.format') : t('toolbar.download')}
-            </ToolbarButton>
-            <DirPopover
-                anchor={button.current}
-                open={formatPickerOpen}
-                onClose={() => setFormatPickerOpen(false)}
-            >
-                <h1 className="i-save-formats-title">{t('save.pickFormat')}</h1>
-                <ul className="i-save-formats">
-                    <li>
-                        <button onClick={() => saveAs('json')}>JSON</button>
-                    </li>
-                    <li>
-                        <button onClick={() => saveAs('pchost')}>PChost</button>
-                    </li>
-                    <li>
-                        <button onClick={() => saveAs('toml')}>TOML</button>
-                    </li>
-                </ul>
-            </DirPopover>
-        </>
-    );
-}
-
-function ToolbarTab({
-    active,
-    state,
-    id,
-    virtual,
-    onOpen,
-    onClose,
-}: {
-    active: boolean;
-    state?: TabState;
-    id: string | null;
-    virtual?: Document;
-    onOpen: () => void;
-    onClose: () => void;
-}) {
-    const controlsId = virtual ? 'application-tab-virtual' : `application-tab-doc-${id}`;
-    const { t } = useI18n();
-
-    let tabTitle = t('tabs.document');
-    if (state) {
-        tabTitle = state.title || t('tabs.untitled');
-    }
-
-    return (
-        <div
-            onClick={onOpen}
-            onPointerDown={onOpen}
-            className={'i-tab' + (active ? ' is-active' : '')}
-        >
-            <div
-                className="i-tab-interactable"
-                tabIndex={0}
-                role="tab"
-                aria-selected={active}
-                aria-controls={controlsId}
-            >
-                <span className="i-title">
-                    {virtual ? <span className="i-virtual-title">{tabTitle}</span> : tabTitle}
-                </span>
-            </div>
-            <button
-                className="i-close"
-                onClick={(e) => {
-                    e.stopPropagation();
-                    onClose();
-                }}
-                onPointerDown={(e) => {
-                    e.stopPropagation();
-                }}
-                aria-label={t('tabs.close', { title: tabTitle })}
-                title={t('tabs.close', { title: tabTitle })}
-            ></button>
-        </div>
-    );
-}
-
 function useDocument(documentId?: string, virtual?: Document): [boolean, any, Document | null] {
     const storage = useContext(StorageContext);
 
@@ -1003,6 +781,7 @@ function ApplicationTab({
     isForeground,
     initWithoutRender,
     view,
+    shell,
     onUpdate,
     isMemoryStorage,
 }: {
@@ -1013,6 +792,7 @@ function ApplicationTab({
     isForeground: boolean;
     initWithoutRender: boolean;
     view: EditorView;
+    shell: Shell;
     onUpdate: (state: TabState) => void;
     isMemoryStorage: boolean;
 }) {
@@ -1163,11 +943,13 @@ function ApplicationTab({
                 )}
                 {document ? (
                     <div className="saved-work-editor">
-                        <Eo3
-                            document={document}
-                            initWithoutRender={initWithoutRender}
-                            view={view}
-                        />
+                        <ShellContext.Provider value={isForeground ? shell : null}>
+                            <Eo3
+                                document={document}
+                                initWithoutRender={initWithoutRender}
+                                view={view}
+                            />
+                        </ShellContext.Provider>
                     </div>
                 ) : null}
                 {loading ? (
@@ -1213,48 +995,10 @@ function NoOpenDocument() {
                 <h3>
                     {t('empty.description')}{' '}
                     <span className="i-inline-icon">
-                        <SidebarIcon />
+                        <LineIcon name="sidebar" />
                     </span>{' '}
                 </h3>
             </div>
         </div>
-    );
-}
-
-function MemoryStorageWarning({ error }: { error?: Error }) {
-    const button = useRef<HTMLButtonElement>(null);
-    const [popoverOpen, setPopoverOpen] = useState(false);
-    const { t } = useI18n();
-
-    return (
-        <>
-            <button
-                className="i-memory-storage-warning"
-                ref={button}
-                onClick={() => setPopoverOpen(true)}
-            >
-                {t('memoryStorage.unavailable')}
-            </button>
-            <DirPopover
-                open={popoverOpen}
-                onClose={() => setPopoverOpen(false)}
-                anchor={button.current}
-            >
-                <div className="i-memory-storage-warning-details">
-                    <div className="i-title">{t('memoryStorage.initFailed')}</div>
-                    <div className="i-subtitle">
-                        {t('memoryStorage.documentsWarning')}
-                    </div>
-                    <div className="i-error-title">
-                        {t('memoryStorage.errorDescription')}
-                    </div>
-                    <pre className="i-error">
-                        {error ? error.toString() : t('memoryStorage.unknownError')}
-                        {'\n'}
-                        {error?.stack}
-                    </pre>
-                </div>
-            </DirPopover>
-        </>
     );
 }

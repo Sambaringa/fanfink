@@ -1,91 +1,3 @@
-export function SidebarIcon() {
-    return (
-        <svg width="24" height="24" viewBox="0 0 24 24">
-            <g fill="none" fillRule="evenodd" stroke="currentColor">
-                <path d="M18.154 4.5c1.196 0 1.636.107 2.075.342.4.214.715.528.93.929.234.439.341.88.341 2.075v8.308c0 1.196-.107 1.636-.342 2.075-.214.4-.528.715-.929.93-.439.234-.88.341-2.075.341H5.846c-1.196 0-1.636-.107-2.075-.342a2.233 2.233 0 0 1-.93-.929c-.234-.439-.341-.88-.341-2.075V7.846c0-1.196.107-1.636.342-2.075.214-.4.528-.715.929-.93.439-.234.88-.341 2.075-.341Z" />
-                <path strokeLinecap="round" d="M10.5 6v12M4.5 7.5h4M4.5 10.5h4M4.5 13.5h4" />
-            </g>
-        </svg>
-    );
-}
-
-export function SidebarActiveIcon() {
-    return (
-        <svg width="24" height="24" viewBox="0 0 24 24">
-            <g fill="none" fillRule="evenodd" stroke="currentColor">
-                <path d="M18.154 4.5c1.196 0 1.636.107 2.075.342.4.214.715.528.93.929.234.439.341.88.341 2.075v8.308c0 1.196-.107 1.636-.342 2.075-.214.4-.528.715-.929.93-.439.234-.88.341-2.075.341H5.846c-1.196 0-1.636-.107-2.075-.342a2.233 2.233 0 0 1-.93-.929c-.234-.439-.341-.88-.341-2.075V7.846c0-1.196.107-1.636.342-2.075.214-.4.528-.715.929-.93.439-.234.88-.341 2.075-.341Z" />
-                <path
-                    fill="currentColor"
-                    d="M10.5 4.5v15H5.846c-1.196 0-1.636-.107-2.075-.342a2.232 2.232 0 0 1-.924-.919c-.247-.527-.333-.957-.345-1.844L2.5 7.845c0-1.195.107-1.635.342-2.074.212-.398.523-.71.919-.924.527-.247.957-.333 1.844-.345L10.5 4.5Zm-1 8h-6v2h6v-2Zm0-3h-6v2h6v-2Zm0-3h-6v2h6v-2Z"
-                />
-            </g>
-        </svg>
-    );
-}
-
-export function GraphPanelIcon() {
-    return (
-        <svg width="24" height="24">
-            <g fill="none" fillRule="evenodd" stroke="currentColor">
-                <path d="M18.154 4.5c1.196 0 1.636.107 2.075.342.4.214.715.528.93.929.234.439.341.88.341 2.075v8.308c0 1.196-.107 1.636-.342 2.075-.214.4-.528.715-.929.93-.439.234-.88.341-2.075.341H5.846c-1.196 0-1.636-.107-2.075-.342a2.233 2.233 0 0 1-.93-.929c-.234-.439-.341-.88-.341-2.075V7.846c0-1.196.107-1.636.342-2.075.214-.4.528-.715.929-.93.439-.234.88-.341 2.075-.341Z" />
-                <path strokeLinecap="round" d="M4 9.5h16" />
-                <g transform="translate(5 11)">
-                    <rect width="4" height="3" rx=".5" />
-                    <rect width="4" height="3" x="10" y="1" rx=".5" />
-                    <rect width="4" height="3" y="5" rx=".5" />
-                    <path d="M4 6.5c4.5 0 1.5-4 6-4M4 1.5c4.5 0 1.5 1 6 1" />
-                </g>
-            </g>
-        </svg>
-    );
-}
-
-export function GraphPanelActiveIcon() {
-    return (
-        <svg width="24" height="24">
-            <path
-                fill="currentColor"
-                fillRule="evenodd"
-                d="M22 16.154c0 1.337-.14 1.822-.4 2.311a2.726 2.726 0 0 1-1.135 1.134l-.185.093c-.438.201-.956.308-2.126.308H5.846c-1.337 0-1.822-.14-2.311-.4A2.726 2.726 0 0 1 2.4 18.464l-.093-.185C2.107 17.842 2 17.324 2 16.154V7.846c0-1.337.14-1.822.4-2.311A2.726 2.726 0 0 1 3.536 4.4C4.024 4.139 4.509 4 5.845 4h12.31c1.336 0 1.821.14 2.31.4.49.262.873.646 1.134 1.135.262.489.401.974.401 2.31v8.31ZM8.5 10.5h-3a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1l.001-.497c1.379.02 1.801.133 2.222.413.22.147.44.261.71.348-.374.367-.646.879-.901 1.56-.441 1.176-.804 1.586-2.03 1.662L9.5 16.5a1 1 0 0 0-1-1h-3a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1l.002-.514c1.73-.102 2.39-.773 2.966-2.31.441-1.176.804-1.586 2.03-1.662l.002.486a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-3a1 1 0 0 0-1 1v.497c-1.38-.02-1.802-.133-2.223-.413-.598-.399-1.194-.555-2.775-.58L9.5 11.5a1 1 0 0 0-1-1Zm0 6v2h-3v-2h3Zm10-4v2h-3v-2h3Zm-10-1v2h-3v-2h3ZM18.154 5H5.846c-1.068 0-1.449.073-1.84.283-.314.168-.555.409-.723.723-.21.391-.283.772-.283 1.84V10h18V7.846c0-1.068-.073-1.449-.283-1.84a1.726 1.726 0 0 0-.723-.723c-.391-.21-.772-.283-1.84-.283Z"
-            />
-        </svg>
-    );
-}
-
-export function UndoIcon() {
-    return (
-        <svg width="24" height="24">
-            <g
-                fill="none"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={1.2}
-            >
-                <path d="M7.404 15.857a6 6 0 1 0 .74-8.453c-.821.688-1.546 1.645-1.695 1.98" />
-                <path d="m10.75 9.75-4.932.328-.431-4.93" />
-            </g>
-        </svg>
-    );
-}
-
-export function RedoIcon() {
-    return (
-        <svg width="24" height="24">
-            <g
-                fill="none"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={1.2}
-            >
-                <path d="M16.596 15.857a6 6 0 1 1-.74-8.453c.821.688 1.546 1.645 1.695 1.98" />
-                <path d="m13.25 9.75 4.932.328.431-4.93" />
-            </g>
-        </svg>
-    );
-}
-
 export function CohostPlusIcon() {
     return (
         <svg width="26" height="24">
@@ -181,64 +93,60 @@ export function EditIcon() {
     );
 }
 
-export function SparklesIcon() {
+/** The output shown in the preview. */
+export function EyeIcon() {
     return (
-        <svg width="24" height="24" viewBox="0 0 24 24">
-            <g
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={1.35}
-                strokeLinecap="round"
+        <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor">
+            <path
+                strokeWidth="1.3"
                 strokeLinejoin="round"
-            >
-                <path d="M10.5 4.5 12 9l4.5 1.5L12 12l-1.5 4.5L9 12l-4.5-1.5L9 9l1.5-4.5Z" />
-                <path d="M17.5 14.5 18.25 16.75 20.5 17.5 18.25 18.25 17.5 20.5 16.75 18.25 14.5 17.5 16.75 16.75 17.5 14.5Z" />
-            </g>
+                d="M1.5 8S4 3.8 8 3.8 14.5 8 14.5 8 12 12.2 8 12.2 1.5 8 1.5 8Z"
+            />
+            <circle cx="8" cy="8" r="1.9" strokeWidth="1.3" />
         </svg>
     );
 }
 
-export function FormatTextIcon() {
-    return (
-        <svg width="24" height="24" viewBox="0 0 24 24">
-            <g
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={1.4}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-            >
-                <path d="M4.5 18 8.75 6.5 13 18M5.8 14.5h5.9" />
-                <path d="M19.5 18v-5.5a2.25 2.25 0 0 0-4.3-.9" />
-                <path d="M19.5 14.75h-2.4a1.85 1.85 0 0 0 0 3.25h.65a1.75 1.75 0 0 0 1.75-1.75" />
-            </g>
-        </svg>
-    );
-}
+/** Line icons on a 16px grid, for the title bar, panes, sidebar and menus. */
+const LINE_ICONS = {
+    sidebar: 'M2.5 3.5h11v9h-11zM6 3.5v9',
+    undo: 'M5.5 3 2.5 6l3 3M2.5 6h7a4 4 0 0 1 0 8H7',
+    redo: 'M10.5 3l3 3-3 3M13.5 6h-7a4 4 0 0 0 0 8H9',
+    plus: 'M8 3v10M3 8h10',
+    more: 'M3 8h1M7.5 8h1M12 8h1',
+    down: 'M4.5 6.5 8 10l3.5-3.5',
+    right: 'M6.5 4.5 10 8l-3.5 3.5',
+    page: 'M4 2.5h8v11H4zM6 6h4M6 8.5h4',
+    split: 'M2.5 3.5h11v9h-11zM8 3.5v9',
+    nodes: 'M2.5 3h4v3.5h-4zM9.5 9.5h4V13h-4zM6.5 4.8H8v6.5h1.5',
+    spark: 'M8 2.5 9.4 6.6 13.5 8 9.4 9.4 8 13.5 6.6 9.4 2.5 8 6.6 6.6z',
+    css: 'M6 3C4 3 5 7.5 3 8c2 .5 1 5 3 5M10 3c2 0 1 4.5 3 5-2 .5-1 5-3 5',
+    check: 'M3.5 8.5l3 3 6-7',
+    warning: 'M8 2.5 14 13H2zM8 6.5v3M8 11.3h.01',
+    copy: 'M5.5 5.5h7v8h-7zM3.5 10.5v-8h7',
+    templates: 'M2.5 3h11v3h-11zM2.5 8.5h5V13h-5zM10 8.5h3.5V13H10z',
+    cloud: 'M5 12.5a3 3 0 0 1-.3-6 3.8 3.8 0 0 1 7.2.8 2.6 2.6 0 0 1-.4 5.2z',
+    help: 'M8 14A6 6 0 1 0 8 2a6 6 0 0 0 0 12zM6.3 6.3a1.8 1.8 0 1 1 2.4 1.9c-.5.2-.7.5-.7 1M8 11.3h.01',
+    grip: 'M4 6h8M4 10h8',
+    close: 'M4.5 4.5l7 7M11.5 4.5l-7 7',
+    file: 'M4 2.5h5l3 3v8H4zM9 2.5v3h3',
+};
+export type LineIconName = keyof typeof LINE_ICONS;
 
-export function PlusIcon() {
+export function LineIcon({ name }: { name: LineIconName }) {
     return (
-        <svg width="24" height="24" viewBox="0 0 24 24">
-            <g fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round">
-                <path d="M12 5.5v13M5.5 12h13" />
-            </g>
-        </svg>
-    );
-}
-
-export function CodeBracesIcon() {
-    return (
-        <svg width="24" height="24" viewBox="0 0 24 24">
-            <g
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={1.45}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-            >
-                <path d="M9 5.5c-1.5 0-2 .8-2 2.2v2.4c0 1-.6 1.7-1.7 1.9 1.1.2 1.7.9 1.7 1.9v2.4c0 1.4.5 2.2 2 2.2" />
-                <path d="M15 5.5c1.5 0 2 .8 2 2.2v2.4c0 1 .6 1.7 1.7 1.9-1.1.2-1.7.9-1.7 1.9v2.4c0 1.4-.5 2.2-2 2.2" />
-            </g>
+        <svg
+            className="line-icon"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            focusable="false"
+        >
+            <path d={LINE_ICONS[name]} />
         </svg>
     );
 }

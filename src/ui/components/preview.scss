@@ -1,161 +1,26 @@
-/* Desktop controls run across the work, rather than shrinking with the preview pane. */
-.desktop-preview-toolbar > .preview-header {
-    padding: 0.35em 0.65em;
-    display: flex;
-    align-items: flex-start;
-    gap: 0.4em;
-    position: relative;
-    border-bottom: 1px solid rgb(var(--P-color-accent));
-    box-shadow: 0 1px 2px #0002;
-    z-index: 1;
-
-    .preview-config {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.35em 0.75em;
-        flex: 1;
-        min-width: 0;
-    }
-
-    .preview-actions,
-    .preview-controls {
-        display: flex;
-        align-items: center;
-        min-width: 0;
-        gap: 0.4em;
-    }
-
-    .preview-actions {
-        flex: 1 1 20.5rem;
-        min-width: min(100%, 20.5rem);
-    }
-
-    .preview-controls {
-        flex: 0 1 26.5rem;
-        min-width: min(100%, 26.5rem);
-        justify-content: flex-end;
-        margin-inline-start: auto;
-    }
-
-    @container (max-width: 850px) {
-        font-size: 0.9em;
-
-        .preview-actions {
-            flex-basis: 19.5rem;
-            min-width: min(100%, 19.5rem);
-        }
-
-        .preview-controls {
-            flex-basis: 20.5rem;
-            min-width: min(100%, 20.5rem);
-        }
-    }
-
-    .panel-toggle-button,
-    .add-part-button,
-    .preview-export,
-    .render-button {
-        display: inline-flex;
-        flex: none;
-        align-items: center;
-        gap: 0.3em;
-        font: inherit;
-        color: inherit;
-        background: none;
-        border: 1px solid var(--P-separator);
-        border-radius: 0.5em;
-        padding: 0.16em 0.5em;
-        margin: 0;
-        line-height: 1.25;
-        white-space: nowrap;
-        cursor: pointer;
-        transition: background 0.15s, border-color 0.15s;
-
-        svg {
-            width: 1.1em;
-            height: 1.1em;
-            flex-shrink: 0;
-        }
-
-        &:not(:disabled):hover,
-        &:focus-visible {
-            background: rgb(var(--P-color-shade) / var(--P-color-shade-opacity));
-        }
-
-        &:focus-visible {
-            outline: 2px solid rgb(var(--P-color-accent));
-            outline-offset: 1px;
-        }
-
-        &:disabled {
-            opacity: 0.5;
-            cursor: default;
-        }
-
-        &.is-open:not(:disabled) {
-            background: rgb(var(--P-color-accent) / 0.14);
-            border-color: rgb(var(--P-color-accent) / 0.55);
-        }
-    }
-
-    .preview-export {
-        font-weight: 650;
-
-        &:not(:disabled) {
-            background: rgb(var(--P-color-accent) / 0.12);
-            border-color: rgb(var(--P-color-accent) / 0.55);
-        }
-    }
-
-    .part-select-wrap {
-        flex: 1 1 7em;
-        min-width: 5.5em;
-        max-width: 16em;
-    }
-
+.data-preview > .pane-header {
     .output-select-wrap {
-        flex: 1 1 7.5em;
+        flex: 0 9 auto;
+        min-width: 0;
+        max-width: 22em;
     }
 
-    .site-target-select-wrap {
-        flex: 1 1 11em;
+    .output-select {
+        min-height: 26px;
+        padding-block: 0;
+        font-size: 13px;
+        color: var(--P-ink);
+        background-color: var(--P-raised);
+        border-color: var(--P-line);
+        border-radius: var(--P-radius);
     }
 
-    .uikit-select {
-        > select {
-            padding-inline: 0.5em 1.35em;
-        }
-
-        &::after {
-            inset-inline-end: 0.44em;
-        }
-    }
-
-    .live-update {
-        display: inline-flex;
-        flex: none;
-        align-items: center;
-        gap: 0.25em;
-        white-space: nowrap;
-    }
-
-    .render-button {
-        font-weight: 650;
-
-        &[data-reserved='true'] {
-            visibility: hidden;
-        }
-
-        &.is-stale {
-            outline: 2px solid rgb(var(--P-color-warning));
-            outline-offset: 1px;
-        }
-    }
-
-    .preview-stale {
-        flex-basis: 100%;
-        font-size: smaller;
-        color: rgb(var(--P-color-warning));
+    .i-stale {
+        min-width: 0;
+        overflow: hidden;
+        font-size: 12px;
+        color: var(--P-warn);
+        text-overflow: ellipsis;
 
         &:empty {
             display: none;
@@ -209,6 +74,78 @@
     box-sizing: border-box;
     overflow: auto;
 
+    & > .examine-bar {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 0.5em;
+        padding: 0.3em 0.65em;
+        background: rgb(var(--P-color-accent) / 0.14);
+        border-bottom: 1px solid var(--P-separator);
+
+        > svg {
+            flex: none;
+            width: 1.15em;
+            height: 1.15em;
+        }
+
+        > .i-label {
+            flex: 1;
+            /* its text must not widen the pane on a phone */
+            width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+
+            > .i-type {
+                opacity: 0.7;
+            }
+        }
+
+        > .i-modes {
+            display: flex;
+            flex: none;
+        }
+
+        button {
+            font: inherit;
+            color: inherit;
+            background: none;
+            border: 1px solid var(--P-separator);
+            border-radius: 0.5em;
+            padding: 0.1em 0.6em;
+            cursor: pointer;
+
+            @media (pointer: coarse) {
+                min-height: 2.6em;
+            }
+
+            &:hover,
+            &:focus-visible {
+                background: rgb(var(--P-color-shade) / var(--P-color-shade-opacity));
+            }
+
+            &[aria-pressed='true'] {
+                color: rgb(var(--P-color-accent-fg));
+                background: rgb(var(--P-color-accent));
+            }
+        }
+
+        > .i-modes > button:first-child {
+            border-radius: 0.5em 0 0 0.5em;
+            border-right: none;
+        }
+
+        > .i-modes > button:last-child {
+            border-radius: 0 0.5em 0.5em 0;
+        }
+
+        > .i-close {
+            flex: none;
+            border-color: transparent;
+        }
+    }
+
     & > .i-contents {
         flex: 1;
         height: 0;
@@ -229,6 +166,20 @@
             grid-area: 1 / 1;
             overflow: auto;
             isolation: isolate;
+        }
+
+        /* the page's writing tools float over it */
+        & > .i-tools {
+            grid-area: 1 / 1;
+            z-index: 1;
+            align-self: end;
+            justify-self: center;
+            max-width: 100%;
+            margin-bottom: 18px;
+        }
+
+        &:has(> .i-tools:not(:empty)) > .i-preview-area {
+            scroll-padding-bottom: 72px;
         }
 
         & > .i-error-area {
@@ -363,16 +314,5 @@
                 opacity: 0.5;
             }
         }
-    }
-}
-
-.i-post-preview [data-export-actions]:focus {
-    outline: 2px solid rgb(var(--P-color-accent));
-    outline-offset: 2px;
-}
-
-@media (max-width: 700px) {
-    .i-post-preview [data-export-actions] button {
-        min-height: 44px;
     }
 }

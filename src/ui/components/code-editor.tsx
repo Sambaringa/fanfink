@@ -1,11 +1,14 @@
-import React, { createRef, PureComponent } from 'react';
-import CodeMirror from './codemirror';
-import { ReactCodeMirrorRef } from '@uiw/react-codemirror';
-import { xcodeLight, xcodeDark } from '@uiw/codemirror-theme-xcode';
+import React, { createRef, lazy, PureComponent, Suspense } from 'react';
+import type { ReactCodeMirrorRef } from '@uiw/react-codemirror';
 import './code-editor.css';
+
+const CodeView = lazy(() => import('./code-view'));
+
+export type CodeLanguage = 'text' | 'html' | 'css' | 'javascript' | 'typescript';
 
 export class CodeEditor extends PureComponent<CodeEditor.Props> {
     themeQuery = window.matchMedia('(prefers-color-scheme: light)');
+    /** Null until CodeMirror has loaded. */
     editor = createRef<ReactCodeMirrorRef>();
 
     componentDidMount() {
@@ -26,20 +29,21 @@ export class CodeEditor extends PureComponent<CodeEditor.Props> {
     };
 
     render() {
-        const { value, extensions, footer, readOnly } = this.props;
-        const light = this.themeQuery.matches;
-        const theme = light ? xcodeLight : xcodeDark;
+        const { value, language = 'text', extensions, footer, readOnly } = this.props;
 
         return (
             <div className="code-editor">
-                <CodeMirror
-                    ref={this.editor}
-                    readOnly={readOnly}
-                    value={value}
-                    onChange={this.onValueChange}
-                    theme={theme}
-                    extensions={extensions}
-                />
+                <Suspense fallback={<pre className="i-loading">{value}</pre>}>
+                    <CodeView
+                        ref={this.editor}
+                        readOnly={readOnly}
+                        value={value}
+                        onChange={this.onValueChange}
+                        light={this.themeQuery.matches}
+                        language={language}
+                        extensions={extensions}
+                    />
+                </Suspense>
                 <footer className="editor-footer">{footer}</footer>
             </div>
         );
@@ -48,7 +52,10 @@ export class CodeEditor extends PureComponent<CodeEditor.Props> {
 namespace CodeEditor {
     export interface Props {
         value: string;
-        extensions: any[];
+        /** What it's written in; plain text by default. */
+        language?: CodeLanguage;
+        /** CodeMirror extensions to use instead, for other languages. */
+        extensions?: any[];
         footer?: React.ReactNode;
         onChange: (v: string) => void;
         readOnly?: boolean;

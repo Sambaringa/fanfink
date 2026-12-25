@@ -28,6 +28,7 @@ export type LiveRenderFn<Config> = (markdown: string, config: Config) => Promise
 export interface SiteTargetIO {
     id: string;
     label: string;
+    labelKey?: string;
     /** The `Data.typeId` of the artifact (e.g. 'text/html', 'text/css'). */
     typeId: string;
     /** 'part': one per part (a chapter's HTML); 'work': one for the whole work (AO3's Work Skin). */
@@ -120,37 +121,6 @@ export function makeDefaultPreviewConfig(plugin: SiteTargetPlugin<any>): Preview
     };
 }
 
-export interface PartSizing {
-    /** Characters in the part's primary output. */
-    size: number;
-    /** The site's approximate limit for one part, or null if it has none. */
-    max: number | null;
-    /**
-     * Splits the part so its first piece fits comfortably under the limit, moving the rest into
-     * a new part after it. Returns why it couldn't, or null once it has.
-     */
-    split(): string | null;
-}
-
-export interface PartPosting {
-    posted: PostedSnapshot | null;
-    /** The part's output was copied this session but the part isn't marked as posted. */
-    copiedUnmarked: boolean;
-    /** The part is marked as posted but its output has changed since. */
-    changedSincePosted: boolean;
-    /** Work Skin rule changes since the part was marked posted. */
-    skinDiff?: { added: number; removed: number };
-    /** Recorded lifted rules no posted part needs. */
-    unusedStyles?: { className: string; css: string }[];
-    protectedStyles?: { className: string; css: string }[];
-    cleanupUnusedStyles?(): void;
-    pruneProtectedStyles?(names: string[]): void;
-    /** Call after an export action copied `outputId`. */
-    onCopied(outputId: string): void;
-    markPosted(): void;
-    unmarkPosted(): void;
-}
-
 export interface SiteTargetPreviewProps<Config extends JsonValue> {
     plugin: SiteTargetPlugin<Config>;
     /** Current project metadata, independent of the last content render. */
@@ -161,11 +131,12 @@ export interface SiteTargetPreviewProps<Config extends JsonValue> {
     onAuthorChange(author: string): void;
     /** Renames the part on screen (AO3 shows the title above the chapter). */
     onPartTitleChange(title: string): void;
+    /** The menu of the work's parts, for a page that names the part on screen. */
+    partMenu: { open: boolean; show(anchor: HTMLElement): void };
     markdown: string;
     /**
      * The finished artifacts for the part on screen plus the work-wide ones, keyed by
-     * `outputs[].id`. The primary output (`outputs[0].id`) is what page-chrome mockups embed;
-     * the others are exported via their copy buttons.
+     * `outputs[].id`. The primary output (`outputs[0].id`) is what page-chrome mockups embed.
      */
     exportOutput: SiteTargetExportOutput;
     /**
@@ -173,22 +144,16 @@ export interface SiteTargetPreviewProps<Config extends JsonValue> {
      * the document's current one, like the work's title, so it can be edited in place.
      */
     part: { index: number; count: number; title: string };
-    /** Posted state of the part on screen; chrome shows it next to its copy buttons. */
-    posting: PartPosting;
-    /** Size of the part on screen against the site's limit, and splitting it. */
-    sizing: PartSizing;
     config: Config;
     previewConfig: PreviewConfig;
     onPreviewConfigChange: (c: PreviewConfig) => void;
     hasLiveRenderer: boolean;
-    /** Top-level render error, if any (e.g. disables export actions). */
+    /** Top-level render error, if any. */
     error: Error | null | undefined;
     renderErrors: ErrorMessage[];
     asyncErrors: ErrorMessage[];
     /** Optional inline editor rendered in place of static chapter HTML inside the target mockup. */
     chapterBody?: ReactNode;
-    /** The editor's side panel (chapters, HTML & modules), when this view has one. */
-    editPanel?: { open: boolean; onOpen: () => void };
 }
 
 /**
@@ -199,6 +164,8 @@ export interface SiteTargetPreviewProps<Config extends JsonValue> {
 export interface SiteTargetPlugin<Config extends JsonValue = JsonValue> {
     id: string;
     title: string;
+    /** What people call it in passing ("AO3"), where the title is too long. Defaults to `title`. */
+    shortTitle?: string;
 
     /** Default config value for a fresh preview. */
     initialConfig(): Config;
@@ -220,6 +187,8 @@ export interface SiteTargetPlugin<Config extends JsonValue = JsonValue> {
     partLabel: string;
     /** Translation key for the nominative display label, if needed. */
     partLabelKey?: string;
+    /** Translation key for the plural display label, if needed. */
+    partLabelPluralKey?: string;
     /** Translation key for the genitive display label, if needed. */
     partLabelGenitiveKey?: string;
     /** Translation key for the accusative display label, if needed. */
@@ -248,8 +217,14 @@ export interface SiteTargetPlugin<Config extends JsonValue = JsonValue> {
     /** Rendered before the shared prose comparison section (e.g. a full page-chrome mockup, or a settings bar). */
     PreviewHeader?: ComponentType<SiteTargetPreviewProps<Config>>;
 
-    /** Rendered after the shared prose comparison section (e.g. a footer with size/export actions). */
-    PreviewFooter?: ComponentType<SiteTargetPreviewProps<Config>>;
+    /** `PreviewHeader` names the part on screen and opens `partMenu` from there. */
+    pageHasPartMenu?: boolean;
+
+    /** Explains each problem this target reports, by the id it was pushed with. */
+    errorRegistry: Readonly<Record<string, ComponentType<any>>>;
+
+    /** Advice for the Post panel about how the site shows a part's HTML. */
+    postNote?(html: string): ReactNode;
 
     /**
      * Disables pointer events on the shared prose comparison section. Set this when
@@ -275,6 +250,6 @@ export interface SiteTargetPlugin<Config extends JsonValue = JsonValue> {
     /** Icon shown on the config button summarizing the current config; defaults to a generic icon if omitted. */
     configSummaryIcon?(config: Config, liveRendererActive: boolean): ReactNode;
 
-    /** "Copy as X" export actions specific to this target (e.g. AO3's Copy HTML / Copy Workskin CSS). */
-    exportActions?: SiteTargetExportAction[];
+    /** What the Post panel copies: the primary output, and any others (AO3's Work Skin CSS). */
+    exportActions: SiteTargetExportAction[];
 }

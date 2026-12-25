@@ -100,7 +100,6 @@
             &.is-active {
                 background: rgb(var(--P-color-accent));
                 color: rgb(var(--P-color-accent-fg));
-                font-weight: 600;
 
                 .i-tab-count {
                     background: rgba(255, 255, 255, 0.22);

@@ -1,5 +1,4 @@
 import { Fragment, useId, useState } from 'react';
-import { javascript } from '@codemirror/lang-javascript';
 import { JsonValue, ModulePlugin, ModulePluginProps } from '../../document';
 import { TextField } from '../../uikit/text-field';
 import Checkbox from '../../uikit/checkbox';
@@ -295,7 +294,10 @@ export function SettingsForm({
                 const fieldId = `${id}-${data.fields.indexOf(field)}`;
                 const isList = settingType(field) === 'list';
                 return (
-                    <div className={isList ? 'i-setting i-setting-list' : 'i-setting'} key={field.key}>
+                    <div
+                        className={isList ? 'i-setting i-setting-list' : 'i-setting'}
+                        key={field.key}
+                    >
                         <label htmlFor={fieldId}>
                             {field.labelKey ? t(field.labelKey) : field.label || field.key}
                         </label>
@@ -467,9 +469,7 @@ function FieldOptions({
                 >
                     <option value="">{t('settings.field.always')}</option>
                     {fields
-                        .filter(
-                            (f) => f.key && f.key !== field.key && settingType(f) !== 'list'
-                        )
+                        .filter((f) => f.key && f.key !== field.key && settingType(f) !== 'list')
                         .map((f, i) => (
                             <option key={i} value={f.key}>
                                 {f.label || f.key}
@@ -584,7 +584,11 @@ function FieldsTable({
                                         <ChoicesField
                                             options={field.options ?? []}
                                             onChange={(options) => setField(i, { options })}
-                                            kind={settingType(field) === 'color' ? 'colors' : 'choices'}
+                                            kind={
+                                                settingType(field) === 'color'
+                                                    ? 'colors'
+                                                    : 'choices'
+                                            }
                                         />
                                     ) : null}
                                 </td>
@@ -647,7 +651,14 @@ function FieldsTable({
 
 /** A choice field's options as one comma-separated line. */
 export function parseChoices(text: string): string[] {
-    return [...new Set(text.split(',').map((s) => s.trim()).filter(Boolean))];
+    return [
+        ...new Set(
+            text
+                .split(',')
+                .map((s) => s.trim())
+                .filter(Boolean)
+        ),
+    ];
 }
 
 /**
@@ -672,9 +683,7 @@ export function ChoicesField({
                 colors ? 'Suggested colors, separated by commas' : 'Choices, separated by commas'
             }
             narrow
-            placeholder={
-                colors ? 'suggested colors: #aa3355, #2277aa' : 'choices, comma separated'
-            }
+            placeholder={colors ? 'suggested colors: #aa3355, #2277aa' : 'choices, comma separated'}
             value={draft ?? options.join(', ')}
             onChange={(text) => {
                 setDraft(text);
@@ -724,14 +733,10 @@ function FieldsCode({ data, onChange }: ModulePluginProps<SettingsData>) {
     const [status, setStatus] = useState<{ error?: string; applied?: boolean; running?: boolean }>(
         {}
     );
-    const [extensions] = useState(() => [javascript({ typescript: true })]);
     const apply = async () => {
         setStatus({ running: true });
         try {
-            const program = await buildScriptProgram(
-                { code, language: 'typescript' },
-                new Map()
-            );
+            const program = await buildScriptProgram({ code, language: 'typescript' }, new Map());
             const result = await runScript(program);
             if (!result.ok) throw new Error(result.error);
             if (result.kind !== 'json') {
@@ -760,7 +765,7 @@ function FieldsCode({ data, onChange }: ModulePluginProps<SettingsData>) {
                     setCode(next);
                     if (status.applied || status.error) setStatus({});
                 }}
-                extensions={extensions}
+                language="typescript"
             />
             <div className="i-fields-code-actions">
                 <button
@@ -794,7 +799,9 @@ function FieldsEditor(props: ModulePluginProps<SettingsData>) {
                     onChange({
                         ...data,
                         fields,
-                        values: rename ? renameValue(data.values, rename.from, rename.to) : data.values,
+                        values: rename
+                            ? renameValue(data.values, rename.from, rename.to)
+                            : data.values,
                     })
                 }
             />

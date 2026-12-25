@@ -2,7 +2,7 @@
 
 ## What is this?
 
-In the simple view, fanf.ink shows each block in the chapter as a live preview. A block is a group
+In **Page** and **Split**, fanf.ink shows each block in the chapter as a live preview. A block is a group
 of nodes, for example a letter or a chat log.
 
 Usually the writer changes a block with its **Edit** button. This opens a form. It works, but

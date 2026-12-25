@@ -28,14 +28,14 @@ data.contents = '''
 </ul>
 
 <div class="fx-callout">
-  <p><strong>{{t:example.welcome.ready.title}}</strong> {{t:example.welcome.ready.before}} <strong>{{t:example.welcome.ready.copyHtml}}</strong> {{t:example.welcome.ready.and}} <strong>{{t:example.welcome.ready.copyCss}}</strong> {{t:example.welcome.ready.after}} <code>#workskin</code> {{t:example.welcome.ready.end}}</p>
+  <p><strong>{{t:example.welcome.ready.title}}</strong> {{t:example.welcome.ready.before}} <strong>{{t:example.welcome.ready.copyCss}}</strong> {{t:example.welcome.ready.and}} <strong>{{t:example.welcome.ready.copyHtml}}</strong> {{t:example.welcome.ready.after}} <code>#workskin</code> {{t:example.welcome.ready.end}}</p>
 </div>
 
 <details class="fx-spoiler">
   <summary>{{t:example.welcome.tips.heading}}</summary>
   <p><strong>{{t:example.welcome.tips.multichapter}}</strong> {{t:example.welcome.tips.multichapter.description}}</p>
   <p><strong>{{t:example.welcome.tips.simpleNodes}}</strong> {{t:example.welcome.tips.simpleNodes.description}}</p>
-  <p><strong>{{t:example.welcome.tips.fresh}}</strong> {{t:example.welcome.tips.fresh.description}} <strong>{{t:example.welcome.tips.new}}</strong> {{t:example.welcome.tips.fresh.end}}</p>
+  <p><strong>{{t:example.welcome.tips.fresh}}</strong> {{t:example.welcome.tips.fresh.description}} <strong>{{t:example.welcome.tips.new}}</strong>{{t:example.welcome.tips.fresh.end}}</p>
 </details>'''
 data.language = "html-contenteditable"
 sends = ["output"]

@@ -10,15 +10,7 @@
  */
 :is(#workskin, :root) .eo3-inline-chapter {
     position: relative;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0.9rem;
-    align-items: start;
     padding: 0.25rem 0;
-
-    &.is-fallback {
-        display: block;
-    }
 
     > .eo3-inline-body {
         min-width: 0;
@@ -30,115 +22,66 @@
     }
 }
 
-/* Floating sticky side rail matching eo3's DirPopover surface */
-:is(#workskin, :root) .eo3-side-rail {
-    position: sticky;
-    top: 0.75rem;
-    z-index: 4;
+/* The page's writing tools: a pill floating over the page, or the phone's bottom bar. */
+.page-tools {
     display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.2rem;
-    margin: 0;
-    padding: 0.25rem;
-    border: none;
-    border-radius: 0.5rem;
-    background: var(--P-dialog-bg, #eee);
-    color: rgb(var(--P-color-fg, 0 0 0));
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.16),
-        0 0 0 1px var(--P-dialog-outline, rgba(0, 0, 0, 0.2));
+    gap: 2px;
+    padding: 5px;
     font-family: 'Atkinson Hyperlegible', system-ui, sans-serif;
-    font-size: var(--P-font-size-ui, 14px);
-    line-height: 1;
-    font-style: normal;
-    font-weight: 500;
-    letter-spacing: normal;
-    text-indent: 0;
-    box-sizing: border-box;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--P-ink);
+    background: var(--P-chrome);
+    border: 1px solid var(--P-line);
+    border-radius: 10px;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 0.18);
     user-select: none;
+}
 
-    .eo3-rail-btn {
-        appearance: none;
-        box-sizing: border-box;
-        width: 2rem;
-        height: 2rem;
-        min-width: 0;
-        padding: 0;
-        margin: 0;
-        border: 1px solid transparent;
-        border-radius: 0.38rem;
-        background: transparent;
-        background-image: none;
-        color: inherit;
-        font-family: 'Atkinson Hyperlegible', system-ui, sans-serif;
+.page-tool {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 28px;
+    margin: 0;
+    padding: 0 10px;
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: none;
+    border-radius: var(--P-radius);
+    white-space: nowrap;
+    cursor: pointer;
+
+    > .i-letters {
+        min-width: 16px;
         font-size: 13px;
-        font-weight: 500;
-        line-height: 1;
-        vertical-align: middle;
-        box-shadow: none;
-        text-shadow: none;
-        text-decoration: none;
-        outline: none;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        transition: background 0.09s ease-out, border-color 0.09s ease-out, color 0.09s ease-out,
-            transform 0.07s ease-out;
-
-        svg {
-            display: block;
-            width: 1.2rem;
-            height: 1.2rem;
-            flex-shrink: 0;
-        }
-
-        &:hover:not(:disabled),
-        &:focus-visible:not(:disabled) {
-            background: var(--P-item-selected-bg, rgba(0, 0, 0, 0.1));
-            background-image: none;
-            border-color: var(--P-separator, rgba(0, 0, 0, 0.2));
-            color: inherit;
-            box-shadow: none;
-        }
-
-        &:active:not(:disabled) {
-            transform: scale(0.94);
-        }
-
-        &:focus-visible:not(:disabled) {
-            outline: 2px solid rgb(var(--P-color-accent, 87 73 142));
-            outline-offset: 1px;
-        }
-
-        &.is-active {
-            background: rgb(var(--P-color-accent, 87 73 142));
-            background-image: none;
-            color: rgb(var(--P-color-accent-fg, 255 255 255));
-            border-color: transparent;
-
-            &:hover:not(:disabled),
-            &:focus-visible:not(:disabled) {
-                background: rgb(var(--P-color-accent, 87 73 142));
-                color: rgb(var(--P-color-accent-fg, 255 255 255));
-                border-color: transparent;
-            }
-        }
-
-        &:disabled {
-            opacity: 0.38;
-            cursor: default;
-        }
+        line-height: 16px;
     }
 
-    .eo3-rail-sep {
-        display: block;
-        width: 1.25rem;
-        height: 1px;
-        margin: 0.15rem 0;
-        padding: 0;
-        border: 0;
-        background: var(--P-separator, rgba(0, 0, 0, 0.2));
+    &.is-accent {
+        color: var(--P-accink);
+        font-weight: bold;
+    }
+
+    &:hover:not(:disabled) {
+        background: var(--P-hover);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--P-accink);
+        outline-offset: -2px;
+    }
+
+    &.is-active {
+        color: var(--P-accink);
+        background: var(--P-sel);
+    }
+
+    &:disabled {
+        opacity: 0.45;
+        cursor: default;
     }
 }
 
@@ -615,11 +558,6 @@
     color: rgb(var(--P-color-fg, 0 0 0));
     box-shadow: 0 0 0 1px var(--P-dialog-outline, rgba(0, 0, 0, 0.2));
 
-    .eo3-inline-banner-actions {
-        display: inline-flex;
-        gap: 0.4rem;
-    }
-
     button {
         appearance: none;
         box-sizing: border-box;
@@ -818,27 +756,6 @@
                 outline: none;
                 box-shadow: 0 0 0 0.2em rgb(var(--P-color-accent) / 0.35);
             }
-        }
-    }
-}
-
-/* Narrow viewports: fold the rail into a sticky compact bar above the prose */
-@media (max-width: 560px) {
-    :is(#workskin, :root) .eo3-inline-chapter {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 0.5rem;
-    }
-
-    :is(#workskin, :root) .eo3-side-rail {
-        order: -1;
-        flex-direction: row;
-        justify-self: end;
-        top: 0.4rem;
-
-        .eo3-rail-sep {
-            width: 1px;
-            height: 1.25rem;
-            margin: 0 0.1rem;
         }
     }
 }

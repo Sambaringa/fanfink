@@ -1,6 +1,6 @@
 import { SiteTargetPlugin } from '../types';
 import { RenderConfig, DEFAULT_RENDER_CONFIG } from './config';
-import { handleAsyncErrors, AO3_APPROX_MAX_PAYLOAD_SIZE } from './diagnostics';
+import { ERRORS, handleAsyncErrors, AO3_APPROX_MAX_PAYLOAD_SIZE } from './diagnostics';
 import { renderAo3Content } from './render';
 import { Ao3PreviewHeader } from './preview-chrome';
 import { EXPORT_ACTIONS } from './export-actions';
@@ -12,6 +12,7 @@ import mascot from '../../../assets/eo3-logo.svg?raw';
 const plugin: SiteTargetPlugin<RenderConfig> = {
     id: 'ao3',
     title: 'Archive of Our Own',
+    shortTitle: 'AO3',
 
     initialConfig: () => DEFAULT_RENDER_CONFIG,
 
@@ -21,19 +22,29 @@ const plugin: SiteTargetPlugin<RenderConfig> = {
         renderAo3Content(content, (d) => pushError(d.kind, d)).html,
 
     scanForAsyncErrors: handleAsyncErrors,
+    errorRegistry: ERRORS,
 
     PreviewHeader: Ao3PreviewHeader,
+    pageHasPartMenu: true,
 
     disableProseInteraction: true,
 
     outputs: [
         { id: 'html', label: 'HTML', typeId: 'text/html', scope: 'part' },
-        { id: 'css', label: 'Workskin CSS', typeId: 'text/css', scope: 'work' },
+        {
+            id: 'css',
+            label: 'Work Skin',
+            labelKey: 'inlineChapter.tool.workSkin',
+            typeId: 'text/css',
+            scope: 'work',
+        },
     ],
 
     previewCssScope: '#workskin',
 
     partLabel: 'Chapter',
+    partLabelKey: 'preview.part.chapter',
+    partLabelPluralKey: 'partsList.chapters',
     partMaxChars: AO3_APPROX_MAX_PAYLOAD_SIZE,
 
     export: exportWork,

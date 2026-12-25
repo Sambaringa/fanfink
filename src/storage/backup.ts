@@ -3,7 +3,7 @@ import { fnv1a36 as hashSource } from '../util/hash';
 import { listProfiles, replaceProfiles, PROFILE_TARGET_PREFIX } from '../targets/profile/store';
 import { parseProfile, TargetProfile } from '../targets/profile/types';
 import {
-    checkpointSource,
+    checkpointSources,
     emptyRecovery,
     RecoveryState,
     MAX_CHECKPOINTS,
@@ -91,8 +91,8 @@ function validateRecovery(value: unknown): RecoveryState {
         }
         ids.add(entry.id);
         previousTime = entry.activeMs;
-        deserialize(checkpointSource(state, entry.id));
     }
+    for (const source of checkpointSources(state.entries)) deserialize(source);
     return structuredClone(state);
 }
 
@@ -182,6 +182,7 @@ export function parseBackup(source: string): LibraryBackup {
 }
 
 function remapTargets(source: string, targetIds: Map<string, string>) {
+    if (!targetIds.size) return source;
     const doc = deserialize(source);
     const remap = <T>(map: Record<string, T>): Record<string, T> =>
         Object.fromEntries(
@@ -197,6 +198,26 @@ function remapTargets(source: string, targetIds: Map<string, string>) {
     return serialize(doc);
 }
 
+/** Preserve snapshot/diff encoding while rewriting only conflicting site ids. */
+function remapRecovery(recovery: RecoveryState, targetIds: Map<string, string>): RecoveryState {
+    if (!targetIds.size) return recovery;
+    let previous = '';
+    const entries = Array.from(checkpointSources(recovery.entries), (source, index) => {
+        const entry = recovery.entries[index];
+        const data = remapTargets(source, targetIds);
+        const updated = {
+            ...entry,
+            hash: hashSource(data),
+            ...(entry.kind === 'snapshot'
+                ? { kind: 'snapshot' as const, data }
+                : { kind: 'diff' as const, data: textDiff(previous, data) }),
+        };
+        previous = data;
+        return updated;
+    });
+    return { ...recovery, entries };
+}
+
 export async function importBackup(storage: IStorage, source: string): Promise<string[]> {
     const backup = parseBackup(source);
     const oldProfiles = listProfiles();
@@ -209,36 +230,14 @@ export async function importBackup(storage: IStorage, source: string): Promise<s
         if (existing && JSON.stringify(existing) === JSON.stringify(profile)) continue;
         const id = existing ? `import-${crypto.randomUUID()}` : profile.id;
         profiles.push({ ...profile, id });
-        targetIds.set(PROFILE_TARGET_PREFIX + profile.id, PROFILE_TARGET_PREFIX + id);
+        if (existing) targetIds.set(PROFILE_TARGET_PREFIX + profile.id, PROFILE_TARGET_PREFIX + id);
     }
-    const works = backup.works.map((work) => {
-        let recovery = work.recovery;
-        if (targetIds.size) {
-            // Target ids occur inside revision contents too; keep their incremental encoding.
-            let previous = '';
-            recovery = {
-                ...recovery,
-                entries: recovery.entries.map((entry) => {
-                    const data = remapTargets(checkpointSource(recovery, entry.id), targetIds);
-                    const updated = {
-                        ...entry,
-                        hash: hashSource(data),
-                        ...(entry.kind === 'snapshot'
-                            ? { kind: 'snapshot' as const, data }
-                            : { kind: 'diff' as const, data: textDiff(previous, data) }),
-                    };
-                    previous = data;
-                    return updated;
-                }),
-            };
-        }
-        return {
-            ...work,
-            id: nextDocumentId(),
-            data: remapTargets(work.data, targetIds),
-            recovery,
-        };
-    });
+    const works = backup.works.map((work) => ({
+        ...work,
+        id: nextDocumentId(),
+        data: remapTargets(work.data, targetIds),
+        recovery: remapRecovery(work.recovery, targetIds),
+    }));
     const groups = [
         ...oldGroups,
         ...backup.groups.map((group) => ({ ...group, id: crypto.randomUUID() })),

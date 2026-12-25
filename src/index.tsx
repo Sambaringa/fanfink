@@ -7,6 +7,7 @@ import { HelpHost } from './ui/help';
 import { UpdateNotice } from './ui/update-notice';
 import { I18nProvider } from './i18n';
 import { startOffline } from './offline/client';
+import { startFirstPage, warmUp } from './ui/warm-up';
 
 let canInit = true;
 {
@@ -21,9 +22,11 @@ if (canInit) {
     container.id = 'eo3-root';
     document.body.appendChild(container);
     trackViewport();
+    startFirstPage();
     const reactRoot = createRoot(container);
 
     startOffline();
+    warmUp();
     initStorage()
         .then((storage) => {
             reactRoot.render(

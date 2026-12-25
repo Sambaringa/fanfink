@@ -87,38 +87,38 @@ function checkLayout(doc: Document, expanded: string[]) {
 }
 
 describe('workskin example layouts', () => {
-    for (const item of catalog) {
-        it(`${item.title}: flows left to right without overlaps in either group view`, async () => {
-            const doc = deserializeV1(fs.readFileSync(`assets/examples/${item.file}`, 'utf8'));
-            await doc.resolveUnloaded();
-            expect(doc.modules.every((mod) => mod.graphPos === null)).toBe(true);
-            const [writing, styles, compose] = doc.modules;
-            const settings = doc.modules[6];
-            const output = doc.parts[0].outputId;
-            const collapsed = checkLayout(doc, []);
-            const card = collapsed.boxes.get(collapsed.groups.cards[0].nodeId)!;
-            expect(card.right).toBeLessThan(collapsed.boxes.get(output)!.left);
-            expect(collapsed.boxes.get(styles.id)!.top).toBeGreaterThan(card.bottom);
+    // All examples use the same generated graph; rendering is checked for every example separately.
+    it('lays out the shared example graph without overlaps in either group view', async () => {
+        const item = catalog[0];
+        const doc = deserializeV1(fs.readFileSync(`assets/examples/${item.file}`, 'utf8'));
+        await doc.resolveUnloaded();
+        expect(doc.modules.every((mod) => mod.graphPos === null)).toBe(true);
+        const [writing, styles, compose] = doc.modules;
+        const settings = doc.modules[6];
+        const output = doc.parts[0].outputId;
+        const collapsed = checkLayout(doc, []);
+        const card = collapsed.boxes.get(collapsed.groups.cards[0].nodeId)!;
+        expect(card.right).toBeLessThan(collapsed.boxes.get(output)!.left);
+        expect(collapsed.boxes.get(styles.id)!.top).toBeGreaterThan(card.bottom);
 
-            const expanded = checkLayout(
-                doc,
-                doc.groups.map((group) => group.id)
+        const expanded = checkLayout(
+            doc,
+            doc.groups.map((group) => group.id)
+        );
+        const members = doc.groups[0].moduleIds.map((id) => expanded.boxes.get(id)!);
+        // The block's inputs (its text and its details) come before the renderer.
+        for (const input of [writing, settings]) {
+            expect(expanded.boxes.get(input.id)!.right).toBeLessThan(
+                expanded.boxes.get(compose.id)!.left
             );
-            const members = doc.groups[0].moduleIds.map((id) => expanded.boxes.get(id)!);
-            // The block's inputs (its text and its details) come before the renderer.
-            for (const input of [writing, settings]) {
-                expect(expanded.boxes.get(input.id)!.right).toBeLessThan(
-                    expanded.boxes.get(compose.id)!.left
-                );
-            }
-            expect(expanded.boxes.get(compose.id)!.right).toBeLessThan(
-                expanded.boxes.get(output)!.left
-            );
-            expect(expanded.boxes.get(styles.id)!.top).toBeGreaterThan(
-                Math.max(...members.map((box) => box.bottom))
-            );
-        });
-    }
+        }
+        expect(expanded.boxes.get(compose.id)!.right).toBeLessThan(
+            expanded.boxes.get(output)!.left
+        );
+        expect(expanded.boxes.get(styles.id)!.top).toBeGreaterThan(
+            Math.max(...members.map((box) => box.bottom))
+        );
+    });
 
     it('keeps multiple imported groups and chapter outputs outside each other’s frames', async () => {
         const doc = new Document();

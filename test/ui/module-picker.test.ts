@@ -44,6 +44,7 @@ vi.mock('../../src/uikit/dir-popover', async () => {
 });
 
 import { ModulePicker } from '../../src/ui/components/module-picker';
+import { loadExamples } from '../../src/groups/use-examples';
 
 let container: HTMLDivElement;
 let root: Root;
@@ -152,6 +153,8 @@ describe('module picker', () => {
         search('css');
         expect(rowTitles()).toEqual(['Sass']);
 
+        // the templates load when the picker first opens
+        await act(async () => void (await loadExamples()));
         search('letter');
         expect(rowTitles()).toContain('Letter');
         expect(rowTitles()).not.toContain('Text');

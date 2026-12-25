@@ -108,12 +108,8 @@ async function click(label: string) {
     });
 }
 
-async function clickSaveStatus() {
-    const button = container.querySelector<HTMLButtonElement>('.save-status');
-    expect(button).not.toBeNull();
-    await act(async () => {
-        button!.click();
-    });
+async function openHistory() {
+    await act(async () => container.querySelector<HTMLButtonElement>('.save-status')!.click());
 }
 
 describe('save recovery controls', () => {
@@ -130,14 +126,16 @@ describe('save recovery controls', () => {
         expect(container.textContent).toContain('Download work');
         save.mockImplementation(original);
         await click(t('save.retry'));
-        expect(container.querySelector('.save-status')?.textContent).toBe(t('save.status.saved'));
+        // with the time beside it, out of what screen readers announce
+        expect(container.querySelector('.save-status [role="status"]')?.textContent).toBe('Saved');
+        expect(container.querySelector('.save-status')?.textContent).toMatch(/^Saved \d+:\d\d/);
         expect(container.querySelector('.save-error-banner')).toBeNull();
         expect((await storage.getDocument('work'))?.title).toBe('Latest writing');
     });
 
     it('opts in, inspects without executing and restores with retained history', async () => {
         const { work } = await setup();
-        await clickSaveStatus();
+        await openHistory();
         const checkbox = container.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
         expect(checkbox.checked).toBe(false);
         await act(async () => {
@@ -167,7 +165,7 @@ describe('save recovery controls', () => {
 
     it('labels each version with what changed since the one before', async () => {
         const { work } = await setup();
-        await clickSaveStatus();
+        await openHistory();
         await act(async () => {
             Simulate.change(container.querySelector('input[type="checkbox"]')!, {
                 target: { checked: true },

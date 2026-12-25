@@ -4,6 +4,26 @@ import { SPLIT_MARKER, splitHtmlAtMarker } from '../../util/split-html';
 import { showAlert, showConfirm } from '../dialogs';
 import type { MenuAction } from './action-menu';
 
+/** Adds an empty part with a text section to write in, and opens it. */
+export async function addPart(
+    document: Document,
+    label: string,
+    onSelectPart: (id: string) => void,
+    t?: Translate
+) {
+    try {
+        const added = await document.addPartWithText(label);
+        onSelectPart(added.id);
+    } catch (error) {
+        showAlert(String(error), {
+            title: t
+                ? t('partActions.addFailed', { label: label.toLowerCase() })
+                : 'Could not add ' + label.toLowerCase(),
+        });
+    }
+}
+
+/** The sidebar's chapter list and the phone's chapter picker expose the same operations. */
 export function partActions({
     document,
     part,

@@ -112,7 +112,7 @@ const priority: Record<Trigger, number> = { auto: 0, login: 1, manual: 2 };
 export function startAutosync(
     session: DriveConnection,
     storage: IStorage,
-    report: (message: string, error?: boolean) => void,
+    report: (message: string, error?: boolean, synced?: boolean) => void,
     expire: () => void,
     onSynced: () => void,
     t: Translate
@@ -209,7 +209,11 @@ export function startAutosync(
                         notes.push(t('driveSync.conflictsPreserved'));
                     if (works?.pending || settings?.retry)
                         notes.push(t('driveSync.changesWaiting'));
-                    report(t('driveSync.syncChecked', { notes: notes.join(' ') }));
+                    report(
+                        t('driveSync.syncChecked', { notes: notes.join(' ') }),
+                        false,
+                        true
+                    );
                 }
                 if (works?.count) onSynced();
             };

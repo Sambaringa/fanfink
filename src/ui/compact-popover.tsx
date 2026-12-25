@@ -76,7 +76,7 @@ export function CompactPopover({
                     </>
                 )}
             </button>
-            {caption}
+            {caption && <span className="i-caption">{caption}</span>}
             <DirPopover
                 open={open}
                 anchor={anchor.current}

@@ -1,80 +1,8 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo } from 'react';
 import parse from 'html-react-parser';
-import { DirPopover } from '../../uikit/dir-popover';
-import { CopyToClipboardButton } from '../../ui/components/post-preview/copy-to-clipboard-button';
-import { PostedStatus } from '../../ui/components/post-preview/posted-status';
-import { SplitPrompt } from '../../ui/components/post-preview/split-prompt';
-import { SiteTargetPreviewProps, ErrorMessage as GenericErrorMessage } from '../types';
+import { SiteTargetPreviewProps } from '../types';
 import { RenderConfig } from './config';
-import { ERRORS, AO3_APPROX_MAX_PAYLOAD_SIZE } from './diagnostics';
-import { EXPORT_ACTIONS } from './export-actions';
 import { useI18n } from '../../i18n';
-import { translatePlural } from '../../i18n/messages';
-
-import { countWords } from '../../util/word-count';
-
-function ErrorList({ errors }: { errors: GenericErrorMessage[] }) {
-    const { t } = useI18n();
-    const seenTypes = new Set<string>();
-
-    return (
-        <ul className="i-errors" data-empty-label={t('errors.none')}>
-            {errors.map(({ id, props }, i) => {
-                const Component = (ERRORS as any)[id];
-                const isFirstOfType = !seenTypes.has(id.toString());
-                seenTypes.add(id.toString());
-
-                return (
-                    <li className="i-error" key={'r' + i}>
-                        <Component
-                            {...props}
-                            isFirstOfType={isFirstOfType}
-                            t={t}
-                        />
-                    </li>
-                );
-            })}
-        </ul>
-    );
-}
-
-function PostSize({ size }: { size: number }) {
-    const { t } = useI18n();
-    const byteSize = size;
-
-    let sizeLabel;
-    if (size < 1000) {
-        sizeLabel = size + ' ' + t(size === 1 ? 'styleInliner.status.byte' : 'styleInliner.status.bytes');
-    } else {
-        size = +(size / 1000).toFixed(2);
-        if (size < 1000) {
-            sizeLabel = size + ' kB';
-        } else {
-            size = +(size / 1000).toFixed(2);
-            sizeLabel = size + ' MB';
-        }
-    }
-
-    let sizeOfMax = byteSize / AO3_APPROX_MAX_PAYLOAD_SIZE;
-
-    return (
-        <span
-            className="post-size-meter"
-            style={
-                {
-                    '--size-of-max': Math.min(1, sizeOfMax),
-                } as any
-            }
-        >
-            {sizeLabel}{' '}
-            {sizeOfMax >= 1 ? (
-                <span className="i-warning">{t('ao3.postSize.tooLarge')}</span>
-            ) : sizeOfMax >= 0.95 ? (
-                <span className="i-warning">{t('ao3.postSize.closeToLimit')}</span>
-            ) : null}
-        </span>
-    );
-}
 
 function ChromeGlyph({
     width,
@@ -117,17 +45,23 @@ function PrefaceField({
     const { t } = useI18n();
 
     const label = t(labelKey);
+    const placeholder = t(placeholderKey);
 
     return (
-        <span className="eo3-preface-field" data-value={value || t(placeholderKey)}>
-            <input
+        <span className="eo3-preface-field" data-value={value || placeholder}>
+            {/* A textarea, so a long title wraps as it does on the page. */}
+            <textarea
                 aria-label={label}
                 title={t(editTitleKey)}
-                placeholder={t(placeholderKey)}
+                placeholder={placeholder}
                 value={value}
                 maxLength={maxLength}
-                size={1}
-                onChange={(e) => onChange(e.target.value)}
+                rows={1}
+                cols={1}
+                onChange={(e) => onChange(e.target.value.replace(/\s*[\r\n]+\s*/g, ' '))}
+                onKeyDown={(e) => {
+                    if (e.key === 'Enter') e.preventDefault();
+                }}
             />
         </span>
     );
@@ -140,25 +74,13 @@ export function Ao3PreviewHeader({
     onWorkTitleChange,
     onAuthorChange,
     onPartTitleChange,
+    partMenu,
     part,
-    posting,
-    sizing,
-    error,
-    renderErrors,
-    asyncErrors,
     chapterBody,
-    editPanel,
 }: SiteTargetPreviewProps<RenderConfig>) {
-    const { t, locale } = useI18n();
-    const errorBtn = useRef<HTMLButtonElement>(null);
-    const [errorsOpen, setErrorsOpen] = useState(false);
-
-    const errorCount = renderErrors.length + asyncErrors.length;
+    const { t } = useI18n();
     const html = exportOutput.get('html') ?? '';
     const parsedHtml = useMemo(() => parse(html), [html]);
-    const words = useMemo(() => countWords(html), [html]);
-    const formattedWords = new Intl.NumberFormat(locale).format(words);
-    const wordsLabel = translatePlural(t, 'history.wordsCount', words, locale, { count: formattedWords });
 
     return (
         <React.Fragment>
@@ -279,65 +201,32 @@ export function Ao3PreviewHeader({
                                                 <h3 className="landmark heading">
                                                     Chapter Management
                                                 </h3>
-                                                <div
-                                                    className="post-header"
-                                                    style={{ float: 'right', clear: 'left' }}
-                                                >
-                                                    <span className="i-errors-container">
-                                                        <button
-                                                            ref={errorBtn}
-                                                            className={
-                                                                'i-errors-button action' +
-                                                                (errorCount ? ' has-errors' : '')
-                                                            }
-                                                            disabled={!errorCount}
-                                                            onClick={() => setErrorsOpen(true)}
-                                                            aria-label={
-                                                                translatePlural(t, 'ao3.errors', errorCount, locale)
-                                                            }
-                                                        >
-                                                            <span className="i-errors-icon">!</span>
-                                                            <span className="i-errors-count">
-                                                                {errorCount}
-                                                            </span>
-                                                        </button>
-                                                        <DirPopover
-                                                            anchor={errorBtn.current}
-                                                            open={errorsOpen}
-                                                            onClose={() => setErrorsOpen(false)}
-                                                        >
-                                                            <ErrorList
-                                                                errors={renderErrors.concat(
-                                                                    asyncErrors
-                                                                )}
-                                                            />
-                                                        </DirPopover>
-                                                    </span>
-                                                </div>
-                                                <div className="chapter-edit-tools">
-                                                    <span className="chapter-word-count">
-                                                        {wordsLabel}
-                                                    </span>
-                                                    {editPanel && (
-                                                        <button
-                                                            className="action"
-                                                            disabled={editPanel.open}
-                                                            title={
-                                                                editPanel.open
-                                                                    ? t('ao3.preview.editPanel.openTitle')
-                                                                    : undefined
-                                                            }
-                                                            onClick={editPanel.onOpen}
-                                                        >
-{t('ao3.preview.editPanel.open')}
-                                                        </button>
-                                                    )}
-                                                </div>
-
                                                 <div className="chapter preface group">
                                                     <h3 className="title">
-                                                        <a className="eo3-chrome-dead-link">
-                                                            {t('ao3.chapter').replace('{number}', String(part.index + 1))}
+                                                        {/* AO3 has a link here, which Work Skins can style. */}
+                                                        <a
+                                                            className="eo3-chapter-menu"
+                                                            role="button"
+                                                            tabIndex={0}
+                                                            title={t('ao3.chapterMenu.title')}
+                                                            aria-haspopup="menu"
+                                                            aria-expanded={partMenu.open}
+                                                            onClick={(e) =>
+                                                                partMenu.show(e.currentTarget)
+                                                            }
+                                                            onKeyDown={(e) => {
+                                                                if (
+                                                                    e.key !== 'Enter' &&
+                                                                    e.key !== ' '
+                                                                )
+                                                                    return;
+                                                                e.preventDefault();
+                                                                partMenu.show(e.currentTarget);
+                                                            }}
+                                                        >
+                                                            {t('ao3.chapter', {
+                                                                number: part.index + 1,
+                                                            })}
                                                         </a>
                                                         :{' '}
                                                         <PrefaceField
@@ -363,40 +252,6 @@ export function Ao3PreviewHeader({
                             </div>
                             <div id="feedback" className="feedback">
                                 <h3 className="landmark heading">Actions</h3>
-                                <div
-                                    className="post-footer-simulate"
-                                    data-export-actions
-                                    role="region"
-                                    aria-label="Export options"
-                                    tabIndex={-1}
-                                >
-                                    <span
-                                        className="post-word-count"
-                                        title={t('ao3.preview.wordCount.title')}
-                                    >
-                                        ≈ {wordsLabel}
-                                    </span>
-                                    <PostSize size={html.length} />
-                                    <SplitPrompt
-                                        sizing={sizing}
-                                        partName={t('eo3.chapterName', { number: part.index + 1 })}
-                                        siteName="AO3"
-                                    />
-                                    <PostedStatus
-                                        posting={posting}
-                                        partName={t('eo3.chapterName', { number: part.index + 1 })}
-                                    />
-                                    {EXPORT_ACTIONS.map((action) => (
-                                        <CopyToClipboardButton
-                                            key={action.id}
-                                            action={action}
-                                            exportOutput={exportOutput}
-                                            disabled={!!error}
-                                            onCopied={posting.onCopied}
-                                        />
-                                    ))}
-                                </div>
-
                                 <div id="kudos_message"></div>
 
                                 <div id="kudos" className="eo3-chrome-inert" aria-hidden="true">

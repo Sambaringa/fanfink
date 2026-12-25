@@ -26,18 +26,18 @@
 .action-menu {
     display: flex;
     flex-direction: column;
+    box-sizing: border-box;
+    width: max-content;
     min-width: 12em;
+    /* long chapter titles wrap */
+    max-width: min(26em, calc(100vw - 2em));
+    overflow-wrap: anywhere;
     padding: 0.3em;
 
     .i-note {
         margin: 0.2em 0.6em 0.4em;
         font-size: smaller;
         opacity: 0.7;
-    }
-
-    &.is-single {
-        min-width: 0;
-        width: max-content;
     }
 
     & > button.i-item {
@@ -47,8 +47,10 @@
         border: none;
         border-radius: 0.4em;
         padding: 0.45em 0.6em;
-        width: 100%;
         text-align: left;
+        cursor: pointer;
+        display: flex;
+        align-items: baseline;
 
         &:hover:not(:disabled),
         &:focus-visible {
@@ -74,12 +76,36 @@
             padding: 0.6em 0.8em;
         }
     }
-
-    &.is-single > button.i-item {
-        width: fit-content;
-        max-width: 100%;
-        align-self: center;
-        text-align: center;
+    .i-separator {
+        height: 0;
+        width: auto;
+        margin: 0.3em 0.6em;
+        border: none;
+        border-top: 1px solid var(--P-separator);
     }
 
+    .i-shortcut {
+        font: inherit;
+        font-size: 0.85em;
+        margin-left: auto;
+        padding-left: 1.5em;
+        opacity: 0.6;
+
+        /* no keyboard to use them on */
+        @media (pointer: coarse) {
+            display: none;
+        }
+    }
+
+    &.has-checks > button.i-item::before {
+        content: '';
+        flex: none;
+        width: 1.4em;
+    }
+
+    &.has-checks > button.i-item[aria-checked='true']::before {
+        content: '✓';
+        /* aria-checked says it; keep the mark out of the item's name */
+        content: '✓' / '';
+    }
 }

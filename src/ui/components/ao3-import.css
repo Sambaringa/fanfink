@@ -1,13 +1,6 @@
 .ao3-import {
-    margin-top: 0.6em;
-    font-size: 0.9em;
-
-    summary {
-        cursor: pointer;
-    }
-
     p {
-        margin: 0.5em 0;
+        margin: 0 0 0.5em;
     }
 
     form {

@@ -9,11 +9,9 @@ import '../../uikit/controls.css';
 export function Ao3Import({
     document,
     onSelectPart,
-    onSelectModule,
 }: {
     document: Document;
     onSelectPart: (id: string) => void;
-    onSelectModule: (id: string) => void;
 }) {
     const [skin, setSkin] = useState('');
     const [chapterTitle, setChapterTitle] = useState('');
@@ -31,13 +29,7 @@ export function Ao3Import({
         try {
             const { cleanWorkskinCss } = await import('../../targets/ao3/render');
             const canonical = cleanWorkskinCss(skin, { prefix: '#workskin' }).trimEnd();
-            const id = await document.importWorkSkin(
-                'ao3',
-                skin,
-                canonical,
-                liftedSkinRules(canonical)
-            );
-            onSelectModule(id);
+            await document.importWorkSkin('ao3', skin, canonical, liftedSkinRules(canonical));
             setSkin('');
             setMessage(t('ao3Import.skinSuccess'));
         } catch (error) {
@@ -66,8 +58,7 @@ export function Ao3Import({
     };
 
     return (
-        <details className="ao3-import">
-            <summary>{t('ao3Import.title')}</summary>
+        <div className="ao3-import">
             <p>{t('ao3Import.description')}</p>
             <form onSubmit={importSkin}>
                 <label htmlFor={`${formId}-skin`}>{t('ao3Import.skinLabel')}</label>
@@ -98,11 +89,15 @@ export function Ao3Import({
                     placeholder={t('ao3Import.chapterPlaceholder')}
                     rows={7}
                 />
-                <button type="submit" className="uikit-action" disabled={!chapterHtml.trim() || busy}>
+                <button
+                    type="submit"
+                    className="uikit-action"
+                    disabled={!chapterHtml.trim() || busy}
+                >
                     {t('ao3Import.chapterImport')}
                 </button>
             </form>
             {message && <p role="status">{message}</p>}
-        </details>
+        </div>
     );
 }

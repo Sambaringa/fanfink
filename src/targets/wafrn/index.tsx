@@ -1,7 +1,13 @@
 import { createProfileTarget } from '../profile/target';
 import { TargetProfile } from '../profile/types';
 import { ERRORS } from './diagnostics';
+import { useI18n } from '../../i18n';
 import config from './sanitizer-config.json';
+
+function WafrnPostNote() {
+    const { t } = useI18n();
+    return <>{t('wafrn.postNote')}</>;
+}
 
 // sanitize-html's defaults, which wafrn's config doesn't override.
 const URL_SCHEMES = ['http', 'https', 'ftp', 'mailto', 'tel', 'relative'];
@@ -47,13 +53,8 @@ export default createProfileTarget(WAFRN_PROFILE, {
             pushError('image-not-shown', { src: img.getAttribute('src') ?? '' });
         }
     },
-    footerNote(html) {
+    postNote(html) {
         if (!/<style[\s>]|\sstyle="/.test(html)) return null;
-        return (
-            <p className="i-note">
-                Keep this post readable without its styles: wafrn’s reduced-motion view, its
-                server-rendered pages and other fediverse servers show it unstyled.
-            </p>
-        );
+        return <WafrnPostNote />;
     },
 });

@@ -4,14 +4,15 @@ import { useI18n } from '../../i18n';
 import { TextField } from '../../uikit/text-field';
 import { CompactChoice, CompactPopover, EllipsisIcon } from '../compact-popover';
 import { showAlert } from '../dialogs';
-import { partActions } from './part-actions';
+import { addPart, partActions } from './part-actions';
+import { useSiteTarget } from '../../targets/context';
+import { useShell } from '../shell';
 
 interface PickerProps {
     document: Document;
     label: string;
     pluralLabel: string;
     selected: Part;
-    onNew(): void;
     onSelect(id: string): void;
     onPartChange(id: string): void;
     onOpenModule(id: ModuleId): void;
@@ -21,16 +22,41 @@ interface PickerProps {
 const partName = (label: string, part: Part, index: number) =>
     label + ' ' + (index + 1) + (part.title ? ': ' + part.title : '');
 
-export function CompactChapterPicker(props: PickerProps) {
-    const { document, label, selected } = props;
-
+/** The phone's title bar: the open chapter, where it is in the work, and a way to the others. */
+export function PhoneChapterTitle(props: Omit<PickerProps, 'label' | 'pluralLabel'>) {
+    const { document, selected } = props;
+    const { t } = useI18n();
+    const targetPlugin = useSiteTarget().plugin;
+    const label = targetPlugin?.partLabelKey
+        ? t(targetPlugin.partLabelKey)
+        : (targetPlugin?.partLabel ?? t('partsList.partFallback'));
+    const pluralLabel = targetPlugin?.partLabelPluralKey
+        ? t(targetPlugin.partLabelPluralKey)
+        : `${label}s`;
+    const shell = useShell();
+    const position = document.parts.indexOf(selected) + 1;
+    const pickerProps = { ...props, label, pluralLabel };
     return (
         <CompactPopover
             label={label}
-            value={partName(label, selected, document.parts.indexOf(selected))}
-            create={{ name: label.toLowerCase(), run: props.onNew }}
+            value={partName(label, selected, position - 1)}
+            buttonText={selected.title || `${label} ${position}`}
+            caption={
+                <>
+                    {t('compact.partPosition', {
+                        label,
+                        position,
+                        total: document.parts.length,
+                    })}
+                    {shell?.saveCaption && <>, {shell.saveCaption}</>}
+                </>
+            }
+            create={{
+                name: label.toLowerCase(),
+                run: () => void addPart(document, label, props.onSelect, t),
+            }}
         >
-            {(close) => <PickerContents {...props} close={close} />}
+            {(close) => <PickerContents {...pickerProps} close={close} />}
         </CompactPopover>
     );
 }

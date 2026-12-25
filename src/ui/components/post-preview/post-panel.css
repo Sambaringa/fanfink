@@ -1,0 +1,279 @@
+.post-popover {
+    width: min(384px, calc(100vw - 32px));
+    max-height: calc(100dvh - 80px);
+    overflow: hidden auto;
+
+    > .i-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 14px 14px 0;
+
+        > h2 {
+            margin: 0;
+            font-size: 15px;
+            line-height: 20px;
+        }
+
+        > .action-menu-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            min-height: 28px;
+            padding: 0 10px;
+            font-size: 13px;
+            background: var(--P-raised);
+            border-color: var(--P-line);
+            border-radius: var(--P-radius);
+        }
+    }
+
+    .post-panel,
+    > .i-empty {
+        padding: 0 14px 14px;
+    }
+
+    > .i-empty {
+        margin: 8px 0 0;
+        color: var(--P-mute);
+    }
+}
+
+.post-panel {
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--P-ink);
+    text-align: left;
+    user-select: text;
+
+    h3 {
+        margin: 0;
+        font-size: 13px;
+        line-height: 18px;
+        overflow-wrap: anywhere;
+    }
+
+    p {
+        margin: 0;
+    }
+
+    .i-lead {
+        margin: 6px 0 12px;
+        color: var(--P-mute);
+    }
+
+    .is-warn {
+        color: var(--P-warn);
+    }
+
+    > section {
+        padding: 12px 0;
+        border-top: 1px solid var(--P-line);
+
+        &:last-child {
+            padding-bottom: 0;
+        }
+    }
+
+    .i-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+
+        > .i-what {
+            flex: 1;
+            min-width: 0;
+        }
+    }
+
+    .i-standing {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--P-mute);
+
+        &.is-warn {
+            color: var(--P-warn);
+        }
+    }
+
+    .i-detail {
+        margin-top: 6px;
+        font-size: 12px;
+        line-height: 17px;
+        color: var(--P-mute);
+
+        &.is-warn {
+            color: var(--P-warn);
+        }
+    }
+
+    .i-mark {
+        margin-top: 10px;
+    }
+
+    .i-link {
+        margin: 8px 0 0;
+        padding: 0;
+        font: inherit;
+        font-size: 12px;
+        color: var(--P-mute);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+        background: none;
+        border: none;
+        cursor: pointer;
+
+        &:hover {
+            color: var(--P-ink);
+        }
+    }
+
+    .i-mark + .i-link {
+        margin-left: 12px;
+    }
+
+    .i-split > .shell-button {
+        margin-top: 6px;
+    }
+
+    .i-others {
+        margin: 4px 0 0;
+        padding: 0;
+        list-style: none;
+
+        > li {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 28px;
+        }
+
+        .i-open {
+            display: flex;
+            flex: 1;
+            align-self: stretch;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            margin: 0;
+            padding: 0;
+            font: inherit;
+            text-align: left;
+            color: inherit;
+            background: none;
+            border: none;
+            cursor: pointer;
+
+            > .i-number {
+                color: var(--P-mute);
+                font-variant-numeric: tabular-nums;
+            }
+
+            > .i-title {
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            &:hover > .i-title {
+                text-decoration: underline;
+            }
+        }
+
+        .i-link {
+            margin: 0;
+            color: var(--P-warn);
+        }
+
+        .icon-button {
+            margin-right: -6px;
+        }
+    }
+
+    .i-issues,
+    .i-rules {
+        margin-top: 8px;
+        font-size: 12px;
+        line-height: 17px;
+
+        > summary {
+            color: var(--P-mute);
+            cursor: pointer;
+        }
+
+        > .issue-list {
+            width: auto;
+        }
+
+        > p {
+            margin: 6px 0;
+        }
+
+        > ul:not(.issue-list) {
+            max-height: 14em;
+            margin: 6px 0;
+            padding: 0;
+            overflow: auto;
+            list-style: none;
+        }
+
+        pre {
+            margin: 2px 0 8px;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            font-family: var(--P-monospace);
+        }
+    }
+
+    .i-issues > summary {
+        color: var(--P-warn);
+    }
+
+    > .i-download {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        color: var(--P-mute);
+
+        > button {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 24px;
+            margin: 0;
+            padding: 0;
+            font: inherit;
+            color: inherit;
+            background: none;
+            border: none;
+            cursor: pointer;
+
+            &:hover {
+                color: var(--P-ink);
+                background: none;
+            }
+        }
+    }
+
+    button:focus-visible {
+        outline: 2px solid var(--P-accink);
+        outline-offset: 2px;
+    }
+
+    @media (pointer: coarse) {
+        .i-others > li {
+            min-height: 44px;
+        }
+
+        > .i-download > button,
+        .i-link {
+            min-height: 36px;
+        }
+    }
+}
+
+/* The phone's sheet: one big button to mark the chapter, as there's no pointer to be precise with. */
+.uikit-modal.is-sheet .post-panel .i-mark {
+    width: 100%;
+}

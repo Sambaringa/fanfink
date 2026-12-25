@@ -11,17 +11,49 @@ import { translatePlural } from '../../i18n/messages';
 import './save-recovery.css';
 import { localizeVersionError } from '../../storage/versions/localize-error';
 import Checkbox from '../../uikit/checkbox';
+import { LineIcon } from './icons';
 
 const STATUS_LABELS: Record<SaveState['status'], [short: string, long: string]> = {
     unsaved: ['save.status.unsaved', 'save.description.unsaved'],
     pending: ['save.status.pending', 'save.description.pending'],
     saving: ['save.status.saving', 'save.description.saving'],
     saved: ['save.status.saved', 'save.description.saved'],
+    // unlike "Not saved yet", this one is a failure, so it must not read like it
     error: ['save.status.error', 'save.description.error'],
 };
 
+function saveFeedback(
+    state: SaveState,
+    memoryOnly: boolean,
+    t: (key: string) => string
+) {
+    const [labelKey, descriptionKey] =
+        state.status === 'saved' && memoryOnly
+            ? ['save.status.savedMemory', 'save.description.memoryOnly']
+            : STATUS_LABELS[state.status];
+    return {
+        label: t(labelKey),
+        description: t(descriptionKey),
+        problem: state.status === 'error' || !!state.recoveryError,
+    };
+}
+
+/** The same in passing, after the chapter's name on a phone ("Chapter 2 of 4, saved"). */
+export function SaveCaption({ state, memoryOnly }: { state: SaveState; memoryOnly: boolean }) {
+    const { t } = useI18n();
+    const { label, description, problem } = saveFeedback(state, memoryOnly, t);
+    return (
+        <span
+            className={'i-save-caption' + (problem ? ' has-problem' : '')}
+            role="status"
+            title={description}
+        >
+            {label.toLowerCase()}
+        </span>
+    );
+}
 /**
- * The toolbar's save indicator for the work on screen. Autosave runs on its own; this only
+ * The title bar's save indicator for the work on screen. Autosave runs on its own; this only
  * reports it, and opens the work's version history.
  */
 export function SaveStatus({
@@ -33,23 +65,32 @@ export function SaveStatus({
     memoryOnly: boolean;
     onOpenHistory: () => void;
 }) {
-    const { t } = useI18n();
-    let [label, description] = STATUS_LABELS[state.status];
-        label = t(label);
-        description = t(description);
-    if (state.status === 'saved' && memoryOnly) {
-        label = t('save.status.savedMemory');
-        description = t('save.description.memoryOnly');
-    }
-    const problem = state.status === 'error' || !!state.recoveryError;
+    const { t, locale } = useI18n();
+    const { label, description, problem } = saveFeedback(state, memoryOnly, t);
+    const at =
+        state.status === 'saved' &&
+        state.savedAt &&
+        new Date(state.savedAt).toLocaleTimeString(locale, {
+            hour: 'numeric',
+            minute: '2-digit',
+        });
     return (
         <button
             className={'save-status is-' + state.status + (problem ? ' has-problem' : '')}
+            // the status inside doesn't count towards the button's name
+            aria-label={t('save.statusAriaLabel', {
+                status: `${label}${at ? ` ${at}` : ''}`,
+            })}
             title={`${description} ${t('save.clickHistory')}`}
             onClick={onOpenHistory}
         >
             <span className="i-dot" aria-hidden="true" />
-            <span role="status">{label}</span>
+            {/* the time stays out of the announcement, or every autosave would be read out */}
+            <span>
+                <span role="status">{label}</span>
+                {at && ` ${at}`}
+            </span>
+            <LineIcon name="down" />
         </button>
     );
 }

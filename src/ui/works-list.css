@@ -1,0 +1,232 @@
+/* The sidebar's works, and the chapters under the one on screen. */
+.works-list,
+.chapter-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.works-empty {
+    margin: 8px 16px;
+    color: var(--P-mute);
+}
+
+.work-row {
+    > .i-row {
+        position: relative;
+        display: flex;
+        align-items: center;
+        height: 28px;
+        margin: 0 8px;
+        border-radius: var(--P-radius);
+
+        &:hover,
+        &:focus-within {
+            background: var(--P-hover);
+        }
+
+        > .i-open {
+            display: flex;
+            flex: 1;
+            align-items: center;
+            gap: 8px;
+            align-self: stretch;
+            min-width: 0;
+            margin: 0;
+            padding: 0 0 0 8px;
+            font: inherit;
+            font-weight: bold;
+            text-align: left;
+            color: inherit;
+            background: none;
+            border: none;
+            border-radius: inherit;
+            cursor: pointer;
+        }
+    }
+
+    &.is-current:not(:last-child) {
+        margin-bottom: 8px;
+    }
+
+    &:not(.is-current) .i-open > .line-icon {
+        color: var(--P-mute);
+    }
+
+    .i-title {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    &.is-deleting > .i-row {
+        gap: 8px;
+        height: 36px;
+        padding: 0 4px 0 8px;
+        overflow: hidden;
+        background: var(--P-hover);
+
+        > .i-title {
+            flex: 1;
+        }
+
+        > .i-progress {
+            position: absolute;
+            inset: auto 0 0;
+            height: 2px;
+            background: var(--P-danger);
+            transform-origin: 0 0;
+            animation: P-work-deleting linear both;
+        }
+    }
+}
+
+@keyframes P-work-deleting {
+    from {
+        transform: scaleX(0);
+    }
+}
+
+/* A row's own buttons stay out of the way until the row is pointed at or focused. */
+.work-row > .i-row,
+.chapter-row {
+    .action-menu-button {
+        min-width: 24px;
+        min-height: 24px;
+        margin: 0 2px;
+        padding: 0;
+        color: var(--P-mute);
+        border: none;
+        border-radius: var(--P-radius);
+        opacity: 0;
+    }
+
+    &:hover .action-menu-button,
+    .action-menu-button:focus-visible,
+    .action-menu-button[aria-expanded='true'] {
+        color: var(--P-ink);
+        opacity: 1;
+    }
+
+    @media (hover: none) {
+        .action-menu-button {
+            opacity: 1;
+        }
+    }
+}
+
+.chapter-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 28px;
+    margin: 0 8px;
+    border-radius: var(--P-radius);
+
+    &:hover {
+        background: var(--P-hover);
+    }
+
+    &.is-selected {
+        background: var(--P-sel);
+    }
+
+    > .i-open {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        align-self: stretch;
+        gap: 8px;
+        min-width: 0;
+        margin: 0;
+        padding: 0 4px 0 26px;
+        font: inherit;
+        text-align: left;
+        color: inherit;
+        background: none;
+        border: none;
+        border-radius: inherit;
+        cursor: pointer;
+
+        > .i-number {
+            flex: none;
+            color: var(--P-mute);
+            font-variant-numeric: tabular-nums;
+        }
+
+        > .i-title {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+    }
+
+    &.is-selected .i-number {
+        color: var(--P-accink);
+    }
+
+    /* The dot keeps the row's end; the menu takes its place while the row is pointed at. */
+    > .status-dot {
+        position: absolute;
+        right: 8px;
+        pointer-events: none;
+    }
+
+    &:hover > .status-dot,
+    &:focus-within:has(:focus-visible) > .status-dot {
+        opacity: 0;
+    }
+
+    @media (hover: none) {
+        > .status-dot,
+        &:hover > .status-dot {
+            position: static;
+            opacity: 1;
+        }
+    }
+
+    &.is-extra {
+        color: var(--P-mute);
+
+        > .i-open:hover {
+            color: var(--P-ink);
+        }
+    }
+}
+
+.work-row .i-open:focus-visible,
+.chapter-row > .i-open:focus-visible {
+    outline: 2px solid var(--P-accink);
+    outline-offset: -2px;
+}
+
+.chapter-notice {
+    margin: 4px 16px 8px 34px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--P-warn);
+
+    button {
+        padding: 0;
+        font: inherit;
+        color: inherit;
+        text-decoration: underline;
+        background: none;
+        border: none;
+        cursor: pointer;
+    }
+}
+
+@media (pointer: coarse) {
+    .work-row > .i-row,
+    .chapter-row {
+        height: 44px;
+
+        .action-menu-button {
+            min-width: 40px;
+            min-height: 40px;
+        }
+    }
+}

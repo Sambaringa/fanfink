@@ -3,17 +3,23 @@ import { DirPopover } from '../../../uikit/dir-popover';
 import { Button } from '../../../uikit/button';
 import { SiteTargetExportAction, SiteTargetExportOutput } from '../../../targets/types';
 import { useFocusWhenShown } from '../../focus-when-shown';
+import { LineIcon } from '../icons';
 import './copy-to-clipboard-button.css';
 import { useI18n } from '../../../i18n';
 
 export function CopyToClipboardButton({
     action,
     exportOutput,
+    className = 'shell-button',
+    iconOnly,
     disabled,
     onCopied,
 }: {
     action: SiteTargetExportAction;
     exportOutput: SiteTargetExportOutput;
+    className?: string;
+    /** Shows only the icon; the action's label becomes its accessible name. */
+    iconOnly?: boolean;
     disabled?: boolean;
     onCopied?: (outputId: string) => void;
 }) {
@@ -69,14 +75,21 @@ export function CopyToClipboardButton({
         <>
             <button
                 ref={button}
+                type="button"
                 disabled={disabled}
-                className={'button-appearance copy-to-clipboard' + (copied ? ' did-copy' : '')}
-                data-copied-label={t('copyToClipboard.copied')}
+                className={className + ' copy-to-clipboard' + (copied ? ' did-copy' : '')}
+                aria-label={iconOnly ? actionLabel : undefined}
+                title={iconOnly ? actionLabel : undefined}
                 onClick={tryCopy}
             >
-                {actionLabel}
+                <LineIcon name={copied ? 'check' : 'copy'} />
+                {!iconOnly && (copied ? t('copyToClipboard.copiedShort') : actionLabel)}
             </button>
+            <span className="uikit-visually-hidden" role="status">
+                {copied && t('copyToClipboard.copiedShort')}
+            </span>
             <DirPopover
+                portal
                 anchor={button.current}
                 open={warningsOpen}
                 onClose={() => setWarningsOpen(false)}
@@ -108,6 +121,7 @@ export function CopyToClipboardButton({
                 </div>
             </DirPopover>
             <DirPopover
+                portal
                 anchor={button.current}
                 open={manual !== null}
                 onClose={() => setManual(null)}

@@ -4,6 +4,7 @@ import {
     appendCheckpoint,
     applyTextDiff,
     checkpointSource,
+    checkpointSources,
     emptyRecovery,
     MAX_CHECKPOINTS,
     textDiff,
@@ -30,6 +31,9 @@ describe('incremental checkpoint history', () => {
         }
         for (let minute = 0; minute <= 10; minute++)
             expect(checkpointSource(state, state.entries[minute].id)).toBe(prefix + minute);
+        expect([...checkpointSources(state.entries)]).toEqual(
+            Array.from({ length: 11 }, (_, minute) => prefix + minute)
+        );
     });
 
     it('skips unchanged diffs but keeps the ten-minute full snapshot', () => {
@@ -63,6 +67,8 @@ describe('incremental checkpoint history', () => {
         expect(() => checkpointSource(state, 'missing')).toThrow('no longer available');
         state.entries[1].hash = 'broken';
         expect(() => checkpointSource(state, state.entries[1].id)).toThrow('damaged');
+        expect(() => [...checkpointSources(state.entries)]).toThrow('damaged');
+        expect(() => [...checkpointSources(state.entries.slice(1))]).toThrow('no full snapshot');
     });
 
     it('keeps ten-minute boundaries even when an earlier full snapshot was cheaper', () => {

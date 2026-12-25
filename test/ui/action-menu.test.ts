@@ -2,7 +2,7 @@ import { createElement } from 'react';
 import { createRoot, Root } from 'react-dom/client';
 import { act, Simulate } from 'react-dom/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ActionMenu } from '../../src/ui/components/action-menu';
+import { ActionMenu, ContextMenu } from '../../src/ui/components/action-menu';
 
 vi.mock('../../src/ui/dialogs', () => ({ showAlert: vi.fn() }));
 vi.mock('../../src/uikit/dir-popover', () => ({
@@ -62,5 +62,45 @@ describe('action menu keyboard use', () => {
         expect(focused()).toBe('Add styles');
         press('End');
         expect(focused()).toBe('Remove chapter');
+    });
+});
+
+describe('context menu', () => {
+    it('marks choices that are on, and draws lines only between actions', async () => {
+        const run = vi.fn();
+        const onClose = vi.fn();
+        act(() =>
+            root.render(
+                createElement(ContextMenu, {
+                    request: {
+                        at: [10, 20],
+                        label: 'Graph actions',
+                        actions: [
+                            '-',
+                            { label: 'Live update', checked: true, run },
+                            '-',
+                            false,
+                            '-',
+                            { label: 'Remove', shortcut: 'Del', run: vi.fn() },
+                            '-',
+                        ],
+                    },
+                    onClose,
+                })
+            )
+        );
+        const menu = container.querySelector<HTMLElement>('[role="menu"]')!;
+        expect(menu.querySelectorAll('hr')).toHaveLength(1);
+        const live = menu.querySelector<HTMLButtonElement>('[role="menuitemcheckbox"]')!;
+        expect(live.getAttribute('aria-checked')).toBe('true');
+        expect(document.activeElement).toBe(live);
+        await act(async () => live.click());
+        expect(onClose).toHaveBeenCalledOnce();
+        expect(run).toHaveBeenCalledOnce();
+    });
+
+    it('is closed without a request', () => {
+        act(() => root.render(createElement(ContextMenu, { request: null, onClose: vi.fn() })));
+        expect(container.querySelector('[role="menu"]')).toBeNull();
     });
 });

@@ -2,6 +2,7 @@ import { Handle, Position } from 'reactflow';
 import { useSiteTarget } from '../../../targets/context';
 import { MOD_BASE_WIDTH, MOD_HEADER_HEIGHT, MOD_OUTPUT_HEIGHT } from './consts';
 import { useI18n } from '../../../i18n';
+import { ExaminedMark } from './examined-mark';
 const HEIGHT_PROP = '--height' as any;
 
 /**
@@ -57,6 +58,7 @@ export function PartStylesNode({ data }: { data: PartStylesNode.NodeData }) {
         >
             <div className="i-header" style={{ [HEIGHT_PROP]: MOD_HEADER_HEIGHT }}>
                 <span className="i-label">{title}</span>
+                {data.examined && <ExaminedMark title={title} onStop={data.onStopExamining} />}
             </div>
             <div className="i-output is-docked" style={{ [HEIGHT_PROP]: MOD_OUTPUT_HEIGHT }}>
                 <span className="i-label">CSS</span>
@@ -71,6 +73,8 @@ export namespace PartStylesNode {
         partCount: number;
         selected: boolean;
         hasModule: boolean;
+        examined: boolean;
+        onStopExamining(): void;
         onCreate(title: string): void;
     }
 }

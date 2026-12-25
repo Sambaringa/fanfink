@@ -73,12 +73,21 @@ export function checkpointSource(state: RecoveryState, id: string): string {
     while (start >= 0 && state.entries[start].kind !== 'snapshot') start--;
     if (start < 0) throw new Error('This checkpoint has no full snapshot.');
     let source = '';
-    for (let i = start; i <= end; i++) {
-        const entry = state.entries[i];
+    for (const restored of checkpointSources(state.entries.slice(start, end + 1)))
+        source = restored;
+    return source;
+}
+
+/** Restore a whole history in one pass, checking every base and result. */
+export function* checkpointSources(entries: readonly Checkpoint[]): Generator<string> {
+    if (entries.length && entries[0].kind !== 'snapshot')
+        throw new Error('This checkpoint has no full snapshot.');
+    let source = '';
+    for (const entry of entries) {
         source = entry.kind === 'snapshot' ? entry.data : applyTextDiff(source, entry.data);
         if (fnv1a36(source) !== entry.hash) throw new Error('This checkpoint is damaged.');
+        yield source;
     }
-    return source;
 }
 
 /** Rebase the first retained diff before pruning, so every retained revision remains recoverable. */
@@ -121,21 +130,20 @@ export function appendCheckpoint(
         forceFull ||
         Math.floor(activeMs / SNAPSHOT_INTERVAL) > Math.floor(state.snapshotAt / SNAPSHOT_INTERVAL);
     if (!fullDue && source === before) return { ...state, activeMs };
-    const diff = textDiff(before, source);
-    const full = fullDue || JSON.stringify(diff).length >= source.length;
+    const diff = fullDue ? null : textDiff(before, source);
     const entry: Checkpoint = {
         id: crypto.randomUUID(),
         at,
         activeMs,
         hash: fnv1a36(source),
-        ...(full
+        ...(!diff || JSON.stringify(diff).length >= source.length
             ? { kind: 'snapshot' as const, data: source }
             : { kind: 'diff' as const, data: diff }),
     };
     return bounded({
         ...state,
         activeMs,
-        snapshotAt: full ? activeMs : state.snapshotAt,
+        snapshotAt: entry.kind === 'snapshot' ? activeMs : state.snapshotAt,
         entries: [...state.entries, entry],
     });
 }

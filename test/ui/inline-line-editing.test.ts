@@ -125,8 +125,6 @@ async function setup(initial = SOURCE, rich = false) {
                         partId: doc.parts[0].id,
                         renderOutput: null,
                         fallbackHtml: '',
-                        panelOpen: false,
-                        onTogglePanel: () => {},
                     })
                 )
             );

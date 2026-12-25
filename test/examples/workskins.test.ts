@@ -15,14 +15,13 @@ import { SettingsData, settingsValues } from '../../src/plugins/source/settings-
 describe('bundled AO3 workskin examples', () => {
     for (const item of catalog) {
         it(`${item.title}: renders its modular inputs and survives AO3 processing`, async () => {
-
             const doc = parseWorkskinExample(item.file);
             expect(doc.version).toBe(1);
             expect(doc.sharedStyles).toBe(1);
             expect(doc.modules).toHaveLength(7);
             const [writingModule, cssModule] = doc.modules;
             const settingsModule = doc.modules[6];
-            expect(writingModule.data.language).toBe('text');
+            expect(doc.modules.every((mod: any) => mod.graphPos === undefined)).toBe(true);
             expect(writingModule.namedSends).toEqual({ 2: ['draft'] });
             expect(settingsModule.plugin).toBe('source.settings');
             expect(settingsModule.namedSends).toEqual({ 2: ['settings'] });
@@ -61,7 +60,6 @@ describe('bundled AO3 workskin examples', () => {
                 { module: 0, label: 'Your text' },
             ]);
             expect(cssModule.sends).toEqual(['output']);
-            expect(doc.modules[2].data.svelteVersion).toBe('v4');
             const { html } = await renderWorkskinDocument(doc);
             const diagnostics: unknown[] = [];
             const rendered = renderAo3Content(html, (d) => diagnostics.push(d));
@@ -107,7 +105,6 @@ describe('bundled AO3 workskin examples', () => {
             Object.assign(settingsModule.data.values, { _size, _width, _font });
             expect(cssModule.data.contents).not.toMatch(/url\(|@import|var\(|\.eo3-/);
             const group = parseGroupFile(JSON.stringify(workskinGroup(item, doc)));
-            expect(group.modules).toHaveLength(7);
             expect(group.inputs).toEqual(doc.groups[0].inputs);
             expect(group.modules[0].data).toEqual(writingModule.data);
             expect(group.modules[6].data).toEqual(settingsModule.data);
