@@ -1,5 +1,5 @@
 {
-  "example.newspaper.title": "AO3 · Newspaper clipping",
+  "example.newspaper.title": "AO3 · Coupure de presse",
   "example.newspaper.group.title": "Coupure de journal · moteur de rendu réutilisable",
   "example.newspaper.module.write.title": "Écrivez ici · Paper: / Title: / By: · paragraphes simples",
   "example.newspaper.module.write.help.summary": "Modifiez les détails ci-dessus, puis rédigez votre texte ici. Effacez les champs facultatifs pour ne pas les inclure.",
@@ -17,16 +17,16 @@
   "example.newspaper.component.readFootnote": "Lire la note de bas de page",
   "example.newspaper.settings.paper.label": "Journal",
   "example.newspaper.settings.paper.default": "The Lorem Ipsum",
-  "example.newspaper.settings.edition.default": "Vol. 01 · No. 01",
-  "example.newspaper.settings.date.default": "01 January · Morning edition",
-  "example.newspaper.settings.section.default": "Local / Correspondence",
+  "example.newspaper.settings.edition.default": "Vol. 01 · N° 01",
+  "example.newspaper.settings.date.default": "01 janvier · Édition du matin",
+  "example.newspaper.settings.section.default": "Local / Correspondance",
   "example.newspaper.settings.title.label": "Gros titre",
   "example.newspaper.settings.title.default": "Lorem ipsum dolor sit amet, consectetur adipiscing elit",
   "example.newspaper.settings.deck.label": "Sous-titre",
   "example.newspaper.settings.deck.default": "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
   "example.newspaper.settings.by.label": "Signature",
-  "example.newspaper.settings.by.default": "Person A · Staff writer",
-  "example.newspaper.settings.footer.default": "Continued on page 02",
+  "example.newspaper.settings.by.default": "Personne A · Rédaction",
+  "example.newspaper.settings.footer.default": "Suite en page 02",
   "example.newspaper.settings.extras": "Informations supplémentaires",
   "example.newspaper.settings.appearance": "Apparence",
   "example.newspaper.settings.size.label": "Taille du texte",
@@ -50,5 +50,5 @@
   "example.newspaper.content.paragraph4": "Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.",
   "example.newspaper.group.details": "Détails",
   "example.newspaper.group.yourText": "Votre texte",
-    "example.newspaper.group.description": "Présente les détails de l’univers sous forme d’article de journal, avec le bandeau du journal, un titre, une signature et une mise en colonnes."
+  "example.newspaper.group.description": "Présente les détails de l’univers sous forme d’article de journal, avec le bandeau du journal, un titre, une signature et une mise en colonnes."
 }

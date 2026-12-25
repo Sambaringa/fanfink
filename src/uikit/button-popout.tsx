@@ -3,6 +3,17 @@ import { createPortal } from 'react-dom';
 import { AnimationValue, ElAnim, getNow, shouldReduceMotion, Spring } from './animation';
 import './button-popout.css';
 import { LayoutRootContext } from './layout-root-context';
+import { useI18n } from '../i18n';
+
+function PopoutCloseButton({ onClick }: { onClick: () => void }) {
+    const { t } = useI18n();
+    return (
+        <button className="popout-close" onClick={onClick}>
+            <span className="popout-close-icon" />
+            <span className="popout-close-text">{t('common.close')}</span>
+        </button>
+    );
+}
 
 export namespace ButtonPopout {
     export interface Props {
@@ -289,10 +300,7 @@ class InnerPopout extends PureComponent<
                     <div className="popout-pointer" ref={this.popoutPointer} />
                     <div className="popout-container" ref={this.popoutContainer}>
                         <div className="popout-contents">
-                            <button className="popout-close" onClick={this.props.onClose}>
-                                <span className="popout-close-icon" />
-                                <span className="popout-close-text">Close</span>
-                            </button>
+                            <PopoutCloseButton onClick={this.props.onClose} />
                             <div className="popout-text">
                                 <MessageRenderer message={this.props.message} />
                             </div>

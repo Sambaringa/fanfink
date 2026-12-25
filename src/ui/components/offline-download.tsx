@@ -5,40 +5,38 @@ import {
     offlineSupported,
     subscribeOffline,
 } from '../../offline/client';
+import { useI18n } from '../../i18n';
 import { Button } from '../../uikit/button';
 
 export function OfflineDownload() {
+    const { t } = useI18n();
     const { phase, ready, done, total } = useSyncExternalStore(subscribeOffline, getOfflineState);
     if (!offlineSupported()) return null;
 
     const status =
         phase === 'waiting'
-            ? 'Update ready. Finish writing, then close all fanf.ink tabs and reopen to use it.'
+            ? t('offline.status.waiting')
             : phase === 'preparing'
             ? ready
-                ? 'Ready offline. Preparing an update.'
-                : 'Preparing the offline editor.'
+                ? t('offline.status.updating')
+                : t('offline.status.preparing')
             : phase === 'error'
             ? ready
-                ? 'Ready offline. Could not download the update.'
-                : 'Could not download the offline editor. Try again when connected.'
+                ? t('offline.status.updateError')
+                : t('offline.status.error')
             : ready
-            ? 'Ready offline. You can reopen the editor without internet.'
-            : 'The editor downloads in the background. Drafts stay in this browser.';
+            ? t('offline.status.ready')
+            : t('offline.status.background');
     return (
         <li className="i-offline-download">
-            <strong>Offline editor</strong>
+            <strong>{t('offline.title')}</strong>
             <p role="status">{status}</p>
             {phase === 'preparing' && total ? (
-                <progress
-                    max={total}
-                    value={done ?? 0}
-                    aria-label="Offline editor files downloaded"
-                />
+                <progress max={total} value={done ?? 0} aria-label={t('offline.progressLabel')} />
             ) : null}
             {phase !== 'complete' && phase !== 'waiting' ? (
                 <Button run={downloadOfflineNow}>
-                    {phase === 'error' ? 'Retry download' : 'Download now'}
+                    {phase === 'error' ? t('offline.retry') : t('offline.downloadNow')}
                 </Button>
             ) : null}
         </li>

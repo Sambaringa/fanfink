@@ -157,7 +157,15 @@ export function createProfileTarget(
         outputs: [
             { id: 'html', label: 'HTML', typeId: 'text/html', scope: 'part' },
             ...(profile.delivery === 'shared-stylesheet'
-                ? [{ id: 'css', label: 'Stylesheet', typeId: 'text/css', scope: 'work' as const }]
+                ? [
+                      {
+                          id: 'css',
+                          label: 'Stylesheet',
+                          labelKey: 'profileTarget.stylesheet',
+                          typeId: 'text/css',
+                          scope: 'work' as const,
+                      },
+                  ]
                 : []),
         ],
         partLabel: profile.partLabel,

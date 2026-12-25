@@ -959,14 +959,17 @@ function ActiveStyleChips({
     const { t } = useI18n();
     const activeBlockPiece = findPieceByClass(state.styledBlockClass, customPieces);
     const activeSpanPiece = findPieceByClass(state.styledSpanClass, customPieces);
-    const inlineTemplateLabel = state.inlineTemplateLabel ?? t('editor.activeStyle.templateFallback');
+    const inlineTemplateLabel =
+        state.inlineTemplateLabel ?? t('editor.activeStyle.templateFallback');
 
     return (
         <>
             {state.styledBlockClass ? (
                 <span
                     className="i-active-chip"
-                    title={t('editor.activeStyle.insideBlock', { className: state.styledBlockClass })}
+                    title={t('editor.activeStyle.insideBlock', {
+                        className: state.styledBlockClass,
+                    })}
                 >
                     <span className="i-chip-label">
                         {activeBlockPiece?.label ?? `.${state.styledBlockClass}`}
@@ -997,7 +1000,9 @@ function ActiveStyleChips({
             {state.styledSpanClass ? (
                 <span
                     className="i-active-chip"
-                    title={t('editor.activeStyle.insideInline', { className: state.styledSpanClass })}
+                    title={t('editor.activeStyle.insideInline', {
+                        className: state.styledSpanClass,
+                    })}
                 >
                     <span className="i-chip-label">
                         {activeSpanPiece?.label ?? `.${state.styledSpanClass}`}
@@ -1024,7 +1029,9 @@ function ActiveStyleChips({
                     <button
                         type="button"
                         className="i-chip-btn"
-                        aria-label={t('editor.activeStyle.editTemplate', { name: inlineTemplateLabel })}
+                        aria-label={t('editor.activeStyle.editTemplate', {
+                            name: inlineTemplateLabel,
+                        })}
                         title={t('editor.activeStyle.editTemplate', { name: inlineTemplateLabel })}
                         onMouseDown={preventFocusSteal}
                         onClick={(e) => onEditTranslate(e.currentTarget)}
@@ -1034,8 +1041,12 @@ function ActiveStyleChips({
                     <button
                         type="button"
                         className="i-chip-btn"
-                        aria-label={t('editor.activeStyle.removeTemplate', { name: inlineTemplateLabel })}
-                        title={t('editor.activeStyle.removeTemplateKeepText', { name: inlineTemplateLabel })}
+                        aria-label={t('editor.activeStyle.removeTemplate', {
+                            name: inlineTemplateLabel,
+                        })}
+                        title={t('editor.activeStyle.removeTemplateKeepText', {
+                            name: inlineTemplateLabel,
+                        })}
                         onMouseDown={preventFocusSteal}
                         onClick={() => editor.chain().focus().removeInlineTemplate().run()}
                     >
@@ -1073,10 +1084,10 @@ function BlockStyleButton({
     onClick: (el: HTMLElement) => void;
 }) {
     const { t } = useI18n();
-        const labelKey =
-            BLOCK_STYLE_OPTIONS.find((opt) => opt.value === blockStyle)?.label ??
-            'editor.blockStyle.paragraph';
-        const label = t(labelKey);
+    const labelKey =
+        BLOCK_STYLE_OPTIONS.find((opt) => opt.value === blockStyle)?.label ??
+        'editor.blockStyle.paragraph';
+    const label = t(labelKey);
     return (
         <button
             type="button"
@@ -1508,7 +1519,11 @@ function EditorToolbar({
 
     if (layout === 'rows') {
         return (
-            <div className="i-toolbar is-rows" role="toolbar" aria-label={t('editor.textFormattingToolbar')}>
+            <div
+                className="i-toolbar is-rows"
+                role="toolbar"
+                aria-label={t('editor.textFormattingToolbar')}
+            >
                 <div className="i-toolbar-row">
                     {blockSelectBtn}
                     {stylesBtn}
@@ -1544,9 +1559,9 @@ function EditorToolbar({
             <button
                 type="button"
                 className="i-tool-btn i-more-toggle"
-                aria-label="More formatting"
+                aria-label={t('editor.moreFormatting')}
                 aria-expanded={showAll}
-                title="More formatting"
+                title={t('editor.moreFormatting')}
                 onMouseDown={preventFocusSteal}
                 onClick={() => setShowAll(!showAll)}
             >
@@ -1760,14 +1775,11 @@ function SelectionBubble({
                             type="button"
                             className={'i-tool-btn i-chevron-btn' + (expanded ? ' is-open' : '')}
                             aria-label={
-                                expanded
-                                    ? t('editor.collapseOptions')
-                                    : t('editor.expandOptions')
+                                expanded ? t('editor.collapseOptions') : t('editor.expandOptions')
                             }
                             aria-expanded={expanded}
-                            title={expanded
-                                ? t('editor.showFewerOptions')
-                                : t('editor.showAllOptions')
+                            title={
+                                expanded ? t('editor.showFewerOptions') : t('editor.showAllOptions')
                             }
                             onMouseDown={preventFocusSteal}
                             onClick={() => setExpanded((v) => !v)}
@@ -2209,7 +2221,9 @@ function RubyPopover({
                         {t('editor.styles.fields.actions.cancel')}
                     </button>
                     <button type="submit" className="is-primary">
-                        {editing ? t('editor.styles.fields.actions.update') : t('editor.styles.fields.actions.insert')}
+                        {editing
+                            ? t('editor.styles.fields.actions.update')
+                            : t('editor.styles.fields.actions.insert')}
                     </button>
                 </div>
             </form>
@@ -2283,8 +2297,7 @@ function StyleFieldsPopover({
 
     const pieceLabelKey = `editor.styles.pieces.${piece.id}.label`;
     const translatedPieceLabel = t(pieceLabelKey);
-    const pieceLabel =
-        translatedPieceLabel === pieceLabelKey ? piece.label : translatedPieceLabel;
+    const pieceLabel = translatedPieceLabel === pieceLabelKey ? piece.label : translatedPieceLabel;
 
     const getFieldText = (
         field: NonNullable<CssPiece['fields']>[number],
@@ -2302,9 +2315,7 @@ function StyleFieldsPopover({
     const getFieldPlaceholder = (field: NonNullable<CssPiece['fields']>[number]) =>
         getFieldText(field, 'placeholder') ?? field.placeholder;
 
-    const textLabel = textField
-        ? getFieldLabel(textField)
-        : t('editor.styles.fields.text');
+    const textLabel = textField ? getFieldLabel(textField) : t('editor.styles.fields.text');
 
     const textRequired = inline || !!textField?.required;
 
@@ -2595,60 +2606,60 @@ function StylesPopover({
 
     const { t } = useI18n();
 
-const pieceTranslations: Record<string, { label: string; description: string }> = {
-    redacted: {
-        label: 'editor.styles.pieces.redacted.label',
-        description: 'editor.styles.pieces.redacted.description',
-    },
-    translate: {
-        label: 'editor.styles.pieces.translate.label',
-        description: 'editor.styles.pieces.translate.description',
-    },
-    smallcaps: {
-        label: 'editor.styles.pieces.smallcaps.label',
-        description: 'editor.styles.pieces.smallcaps.description',
-    },
-    whisper: {
-        label: 'editor.styles.pieces.whisper.label',
-        description: 'editor.styles.pieces.whisper.description',
-    },
-    highlight: {
-        label: 'editor.styles.pieces.highlight.label',
-        description: 'editor.styles.pieces.highlight.description',
-    },
-    pill: {
-        label: 'editor.styles.pieces.pill.label',
-        description: 'editor.styles.pieces.pill.description',
-    },
-    callout: {
-        label: 'editor.styles.pieces.callout.label',
-        description: 'editor.styles.pieces.callout.description',
-    },
-    letter: {
-        label: 'editor.styles.pieces.letter.label',
-        description: 'editor.styles.pieces.letter.description',
-    },
-    terminal: {
-        label: 'editor.styles.pieces.terminal.label',
-        description: 'editor.styles.pieces.terminal.description',
-    },
-    epigraph: {
-        label: 'editor.styles.pieces.epigraph.label',
-        description: 'editor.styles.pieces.epigraph.description',
-    },
-    journal: {
-        label: 'editor.styles.pieces.journal.label',
-        description: 'editor.styles.pieces.journal.description',
-    },
-    chat: {
-        label: 'editor.styles.pieces.chat.label',
-        description: 'editor.styles.pieces.chat.description',
-    },
-    spoiler: {
-        label: 'editor.styles.pieces.spoiler.label',
-        description: 'editor.styles.pieces.spoiler.description',
-    },
-};
+    const pieceTranslations: Record<string, { label: string; description: string }> = {
+        redacted: {
+            label: 'editor.styles.pieces.redacted.label',
+            description: 'editor.styles.pieces.redacted.description',
+        },
+        translate: {
+            label: 'editor.styles.pieces.translate.label',
+            description: 'editor.styles.pieces.translate.description',
+        },
+        smallcaps: {
+            label: 'editor.styles.pieces.smallcaps.label',
+            description: 'editor.styles.pieces.smallcaps.description',
+        },
+        whisper: {
+            label: 'editor.styles.pieces.whisper.label',
+            description: 'editor.styles.pieces.whisper.description',
+        },
+        highlight: {
+            label: 'editor.styles.pieces.highlight.label',
+            description: 'editor.styles.pieces.highlight.description',
+        },
+        pill: {
+            label: 'editor.styles.pieces.pill.label',
+            description: 'editor.styles.pieces.pill.description',
+        },
+        callout: {
+            label: 'editor.styles.pieces.callout.label',
+            description: 'editor.styles.pieces.callout.description',
+        },
+        letter: {
+            label: 'editor.styles.pieces.letter.label',
+            description: 'editor.styles.pieces.letter.description',
+        },
+        terminal: {
+            label: 'editor.styles.pieces.terminal.label',
+            description: 'editor.styles.pieces.terminal.description',
+        },
+        epigraph: {
+            label: 'editor.styles.pieces.epigraph.label',
+            description: 'editor.styles.pieces.epigraph.description',
+        },
+        journal: {
+            label: 'editor.styles.pieces.journal.label',
+            description: 'editor.styles.pieces.journal.description',
+        },
+        chat: {
+            label: 'editor.styles.pieces.chat.label',
+            description: 'editor.styles.pieces.chat.description',
+        },
+        spoiler: {
+            label: 'editor.styles.pieces.spoiler.label',
+            description: 'editor.styles.pieces.spoiler.description',
+        },
+    };
 
     const [customClass, setCustomClass] = useState('');
     const [filter, setFilter] = useState('');
@@ -2827,7 +2838,9 @@ const pieceTranslations: Record<string, { label: string; description: string }> 
                             <h4>
                                 {t('editor.styles.templates')}
                                 {hasSelection ? (
-                                    <span className="i-hint">{t('editor.styles.usesSelection')}</span>
+                                    <span className="i-hint">
+                                        {t('editor.styles.usesSelection')}
+                                    </span>
                                 ) : null}
                             </h4>
                             <div className="i-piece-grid">

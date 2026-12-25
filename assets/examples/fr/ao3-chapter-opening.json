@@ -1,9 +1,8 @@
 {
-  "example.chapterOpening.title": "AO3 · Chapter opening & scene breaks",
+  "example.chapterOpening.title": "AO3 · Ouverture de chapitre et coupures de scène",
   "example.chapterOpening.group.title": "Ouverture de chapitre et séparations de scènes · moteur de rendu réutilisable",
   "example.chapterOpening.group.details": "Détails",
   "example.chapterOpening.group.yourText": "Votre texte",
-
   "example.chapterOpening.editor.title": "Écrivez ici · Title: / Epigraph: · --- séparation de scène",
   "example.chapterOpening.workskin.title": "Work Skin · couleurs et espacements",
   "example.chapterOpening.compose.title": "Composition · réutiliser le composant ici",
@@ -11,22 +10,18 @@
   "example.chapterOpening.ficText.title": "FicText · mise en forme et paragraphes partagés",
   "example.chapterOpening.helpers.title": "Outils de rédaction · analyseur partagé",
   "example.chapterOpening.settings.title": "Détails · ouverture de chapitre et séparations de scènes",
-
   "example.chapterOpening.help.summary": "Modifiez les détails ci-dessus, puis rédigez votre texte ici. Effacez les champs facultatifs pour ne pas les inclure.",
   "example.chapterOpening.help.example.paragraphs": "Laissez une ligne vide entre les paragraphes.",
   "example.chapterOpening.help.example.formatting": "Mise en forme en ligne ; le HTML est traité comme du texte.",
   "example.chapterOpening.help.example.sceneBreak": "Pour séparer deux scènes, laissez des lignes vides de part et d'autre des trois tirets.",
   "example.chapterOpening.help.example.headers": "Les en-têtes ont priorité sur les détails. Utilisez-les au début de chaque élément suivant.",
-
   "example.chapterOpening.settings.chapter.label": "Titre du chapitre",
   "example.chapterOpening.settings.attribution.label": "Crédit de l'épigraphe",
   "example.chapterOpening.settings.textSize.label": "Taille du texte",
   "example.chapterOpening.settings.width.label": "Largeur",
   "example.chapterOpening.settings.typeface.label": "Police de caractères",
-
   "example.chapterOpening.settings.extras": "Informations supplémentaires",
   "example.chapterOpening.settings.appearance": "Apparence",
-
   "example.chapterOpening.settings.appearance.original": "Taille d'origine",
   "example.chapterOpening.settings.appearance.larger": "Plus grand",
   "example.chapterOpening.settings.appearance.largest": "Le plus grand",
@@ -35,7 +30,6 @@
   "example.chapterOpening.settings.appearance.serif": "Avec empattements",
   "example.chapterOpening.settings.appearance.sansSerif": "Sans empattements",
   "example.chapterOpening.settings.appearance.monospace": "À chasse fixe",
-
   "example.chapterOpening.settings.chapter.default": "Chapitre 01",
   "example.chapterOpening.settings.one.title": "Lorem ipsum",
   "example.chapterOpening.settings.subtitle.default": "1er janvier",
@@ -45,5 +39,5 @@
   "example.chapterOpening.settings.title.label": "Titre",
   "example.chapterOpening.settings.subtitle.label": "Sous-titre",
   "example.chapterOpening.settings.epigraph.label": "Épigraphe",
-    "example.chapterOpening.group.description": "Met en forme le début d’un chapitre : titre, épigraphe, lettrine et séparateur de scène."
+  "example.chapterOpening.group.description": "Met en forme le début d’un chapitre : titre, épigraphe, lettrine et séparateur de scène."
 }

@@ -1,5 +1,5 @@
 {
-  "example.emailCorrespondence.title": "AO3 · Email correspondence",
+  "example.emailCorrespondence.title": "AO3 · Échange d’e-mails",
   "example.emailCorrespondence.group.title": "Correspondance par e-mail · moteur de rendu réutilisable",
   "example.emailCorrespondence.group.details": "Détails",
   "example.emailCorrespondence.group.yourText": "Votre texte",
@@ -34,11 +34,11 @@
   "example.emailCorrespondence.settings.section.extras": "Informations supplémentaires",
   "example.emailCorrespondence.settings.section.appearance": "Apparence",
   "example.emailCorrespondence.settings.folder.hint": "Par exemple, Inbox ou Sent.",
-  "example.emailCorrespondence.settings.from.default": "Person A <a@example.com>",
-  "example.emailCorrespondence.settings.to.default": "Person B <b@example.com>",
-  "example.emailCorrespondence.settings.date.default": "01 January · 09:41",
+  "example.emailCorrespondence.settings.from.default": "Personne A <a@example.com>",
+  "example.emailCorrespondence.settings.to.default": "Personne B <b@example.com>",
+  "example.emailCorrespondence.settings.date.default": "01 janvier · 09:41",
   "example.emailCorrespondence.settings.subject.default": "Re: Lorem ipsum",
-  "example.emailCorrespondence.settings.signature.default": "Person A",
+  "example.emailCorrespondence.settings.signature.default": "Personne A",
   "example.emailCorrespondence.settings.attachment.default": "lorem-ipsum.txt · 1 KB",
   "example.emailCorrespondence.editor.default": "Lorem ipsum dolor sit amet,\n\nSed do eiusmod tempor incididunt ut labore et dolore magna aliqua.\n\nUt enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.\n\n> On 01 January at 09:00, Person B wrote:\n> Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.\n\n--- message ---\n---\nFrom: Person B <b@example.com>\nTo: Person A <a@example.com>\nDate: 01 January · 09:00\nSubject: Lorem ipsum\n---\n\nLorem ipsum dolor sit amet, consectetur adipiscing elit.",
   "example.emailCorrespondence.settings.option.original": "Taille d'origine",
@@ -49,5 +49,5 @@
   "example.emailCorrespondence.settings.option.serif": "Avec empattements",
   "example.emailCorrespondence.settings.option.sansSerif": "Sans empattements",
   "example.emailCorrespondence.settings.option.monospace": "À chasse fixe",
-    "example.emailCorrespondence.group.description": "Met en forme une correspondance par e-mail : en-têtes, signatures, citations et indication des pièces jointes."
+  "example.emailCorrespondence.group.description": "Met en forme une correspondance par e-mail : en-têtes, signatures, citations et indication des pièces jointes."
 }

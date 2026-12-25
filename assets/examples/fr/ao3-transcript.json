@@ -1,7 +1,6 @@
 {
   "example.transcript.title": "AO3 · Transcription d'enregistrement",
   "example.transcript.group.title": "Transcription d'enregistrement · moteur de rendu réutilisable",
-
   "example.transcript.module.write.title": "Écrivez ici · [00:18] NOM : texte · ! indication",
   "example.transcript.module.workskin.title": "Work Skin · couleurs et espacements",
   "example.transcript.module.compose.title": "Composition · réutiliser le composant ici",
@@ -9,38 +8,33 @@
   "example.transcript.module.ficText.title": "FicText · mise en forme et paragraphes partagés",
   "example.transcript.module.writing.title": "Outils de rédaction · analyseur partagé",
   "example.transcript.module.settings.title": "Détails · transcription d'enregistrement",
-
   "example.transcript.help.summary": "Modifiez les détails ci-dessus, puis rédigez votre texte ici. Effacez les champs facultatifs pour ne pas les inclure.",
   "example.transcript.help.example.speaker": "Une intervention d'un interlocuteur. Les horodatages sont facultatifs et peuvent être placés après le nom.",
   "example.transcript.help.example.continuation": "Poursuivez l'intervention de l'interlocuteur précédent.",
   "example.transcript.help.example.direction": "Une indication scénique sur une ligne distincte.",
   "example.transcript.help.example.formatting": "Mise en forme en ligne ; le HTML est traité comme du texte.",
   "example.transcript.help.example.headers": "Les en-têtes ont priorité sur les détails. Utilisez-les au début de chaque élément suivant.",
-
-  "example.transcript.content.start": "[Recording begins]",
-  "example.transcript.content.nameA": "Person A",
-  "example.transcript.content.nameB": "Person B",
-  "example.transcript.content.line1": "Thank you for coming. I wanted to talk about the plans for tomorrow.",
-  "example.transcript.content.line2": "Of course. I have the notes with me, so we can go through everything.",
+  "example.transcript.content.start": "[Début de l’enregistrement]",
+  "example.transcript.content.nameA": "Personne A",
+  "example.transcript.content.nameB": "Personne B",
+  "example.transcript.content.line1": "Merci d’être venu. Je voulais parler des plans pour demain.",
+  "example.transcript.content.line2": "Bien sûr. J’ai mes notes avec moi, nous pouvons tout passer en revue.",
   "example.transcript.content.pause": "[Pause · 00:34–00:42]",
-  "example.transcript.content.line3": "Then let's begin with the first item on the list.",
-  "example.transcript.content.end": "[Recording ends · 01:12]",
-
+  "example.transcript.content.line3": "Commençons alors par le premier point de la liste.",
+  "example.transcript.content.end": "[Fin de l’enregistrement · 01:12]",
   "example.transcript.component.defaultRecording": "Transcription",
   "example.transcript.component.speakers": "Interlocuteurs",
   "example.transcript.component.reactions": "Réactions :",
   "example.transcript.component.readFootnote": "Lire la note de bas de page",
-
   "example.transcript.settings.recording.label": "Nom de l'enregistrement",
-  "example.transcript.settings.recording.default": "Recording 001 / Transcript",
+  "example.transcript.settings.recording.default": "Enregistrement 001 / Transcription",
   "example.transcript.settings.extras": "Informations supplémentaires",
-  "example.transcript.settings.title.default": "Meeting notes",
-  "example.transcript.settings.date.default": "01 January · 00:00–01:12",
+  "example.transcript.settings.title.default": "Notes de réunion",
+  "example.transcript.settings.date.default": "01 janvier · 00:00–01:12",
   "example.transcript.settings.appearance": "Apparence",
   "example.transcript.settings.size.label": "Taille du texte",
   "example.transcript.settings.width.label": "Largeur",
   "example.transcript.settings.font.label": "Police de caractères",
-
   "example.transcript.settings.option.title": "Titre",
   "example.transcript.settings.option.date": "Date",
   "example.transcript.settings.option.original": "Taille d'origine",
@@ -51,5 +45,5 @@
   "example.transcript.settings.option.serif": "Avec empattements",
   "example.transcript.settings.option.sansSerif": "Sans empattements",
   "example.transcript.settings.option.monospace": "À chasse fixe",
-    "example.transcript.group.description": "Transforme une interview, un message vocal ou un enregistrement retrouvé en transcription facile à lire, avec des horodatages et des indications scéniques."
+  "example.transcript.group.description": "Transforme une interview, un message vocal ou un enregistrement retrouvé en transcription facile à lire, avec des horodatages et des indications scéniques."
 }

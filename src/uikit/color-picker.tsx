@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { HexColorPicker } from 'react-colorful';
+import { useI18n } from '../i18n';
 import { DirPopover } from './dir-popover';
 import './color-picker.css';
 
@@ -39,6 +40,7 @@ export function ColorPickerPanel({
     hexInputRef?: React.Ref<HTMLInputElement>;
     className?: string;
 }) {
+    const { t } = useI18n();
     const [draft, setDraft] = useState<string | null>(null);
     const color = normalizeHex(value) ?? '#000000';
     const Dropper = eyeDropper();
@@ -63,7 +65,7 @@ export function ColorPickerPanel({
             <div className="i-row">
                 <span className="i-preview" style={{ backgroundColor: color }} />
                 <label className="i-hex-field">
-                    <span className="i-label">Hex</span>
+                    <span className="i-label">{t('colorPicker.hex')}</span>
                     <input
                         ref={hexInputRef}
                         data-hex-input="true"
@@ -82,8 +84,8 @@ export function ColorPickerPanel({
                     <button
                         type="button"
                         className="i-dropper"
-                        title="Pick a color from the screen"
-                        aria-label="Pick a color from the screen"
+                        title={t('colorPicker.pickFromScreen')}
+                        aria-label={t('colorPicker.pickFromScreen')}
                         onClick={async () => {
                             try {
                                 const { sRGBHex } = await new Dropper().open();
@@ -101,7 +103,11 @@ export function ColorPickerPanel({
                 ) : null}
             </div>
             {presets?.length ? (
-                <div className="i-presets" role="group" aria-label="Suggested colors">
+                <div
+                    className="i-presets"
+                    role="group"
+                    aria-label={t('colorPicker.suggestedColors')}
+                >
                     {presets.map((preset) => {
                         const hex = normalizeHex(preset);
                         if (!hex) return null;

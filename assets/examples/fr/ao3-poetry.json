@@ -1,5 +1,5 @@
 {
-  "example.poetry.title": "AO3 · Poetry and lyrics",
+  "example.poetry.title": "AO3 · Poésie et paroles",
   "example.poetry.group.title": "Poésie et paroles · moteur de rendu réutilisable",
   "example.poetry.module.write.title": "Écrivez ici · retours à la ligne · strophes séparées par une ligne vide · indentation",
   "example.poetry.module.write.help.summary": "Modifiez les détails ci-dessus, puis rédigez votre texte ici. Effacez les champs facultatifs pour ne pas les inclure.",
@@ -36,5 +36,5 @@
   "example.poetry.settings.title.label": "Titre",
   "example.poetry.group.details": "Détails",
   "example.poetry.group.yourText": "Votre texte",
-    "example.poetry.group.description": "Permet de régler le rythme des strophes et les retraits, tout en conservant les sauts de ligne dans le texte."
+  "example.poetry.group.description": "Permet de régler le rythme des strophes et les retraits, tout en conservant les sauts de ligne dans le texte."
 }

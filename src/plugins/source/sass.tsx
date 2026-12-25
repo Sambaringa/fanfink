@@ -101,7 +101,7 @@ class SassEditor extends PureComponent<
                         }}
                     >
                         <option value="scss">SCSS</option>
-                        <option value="indented">Indented</option>
+                        <option value="indented">{t('sass.syntax.indented')}</option>
                     </Select>
                 </span>
             </div>
@@ -121,9 +121,7 @@ class SassEditor extends PureComponent<
                         <summary>{t('sass.availableImports')}</summary>
                         {imports?.size ? (
                             <>
-                                <p>
-                                    {t('sass.availableImports.description')}
-                                </p>
+                                <p>{t('sass.availableImports.description')}</p>
                                 <ul>
                                     {[...imports].map(([item, type], i) => (
                                         <li key={i}>
@@ -150,9 +148,7 @@ class SassEditor extends PureComponent<
     }
 }
 
-function SassEditorWithI18n(
-    props: ModulePluginProps<SassPluginData> & { isModule?: boolean }
-) {
+function SassEditorWithI18n(props: ModulePluginProps<SassPluginData> & { isModule?: boolean }) {
     const { t } = useI18n();
     return <SassEditor {...props} t={t} />;
 }

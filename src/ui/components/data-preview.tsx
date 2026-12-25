@@ -1,5 +1,6 @@
 import { createRef, PureComponent } from 'react';
 import { Data, PlainTextData, HtmlData } from '../../document';
+import { useI18n } from '../../i18n';
 import './data-preview.css';
 
 /** `source` shows HTML as its source, with the CSS that belongs to it, instead of rendered. */
@@ -50,5 +51,6 @@ function TextPreview({ text }: { text: string }) {
 }
 
 function UnknownPreview({ type }: { type: string }) {
-    return <div className="data-preview-unknown">no preview for {type}</div>;
+    const { t } = useI18n();
+    return <div className="data-preview-unknown">{t('dataPreview.noPreview', { type })}</div>;
 }

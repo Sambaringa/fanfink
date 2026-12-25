@@ -1,5 +1,5 @@
-import { PureComponent } from 'react';
 import { ModulePlugin, ModulePluginProps, PlainTextData } from '../../document';
+import { useI18n } from '../../i18n';
 import { FileButton } from '../../uikit/file-button';
 import '../../uikit/controls.css';
 import './file-data.less';
@@ -8,45 +8,43 @@ export type FileDataUrlPluginData = {
     url: string;
 };
 
-class FileDataUrlEditor extends PureComponent<ModulePluginProps<FileDataUrlPluginData>> {
-    onFile = (file: File) => {
+function FileDataUrlEditor({ data, onChange }: ModulePluginProps<FileDataUrlPluginData>) {
+    const { t } = useI18n();
+    const onFile = (file: File) => {
         const fileReader = new FileReader();
         fileReader.onload = () => {
-            this.props.onChange({ url: fileReader.result as string });
+            onChange({ url: fileReader.result as string });
         };
         fileReader.readAsDataURL(file);
     };
 
-    render() {
-        const { data } = this.props;
-        const typeMatch = data.url.match(/^data:(.+?);/);
-        const type = typeMatch ? typeMatch[1] : '';
-        let preview = null;
+    const typeMatch = data.url.match(/^data:(.+?);/);
+    const type = typeMatch ? typeMatch[1] : '';
+    let preview = null;
 
-        if (type.startsWith('text/')) {
-            const contents = atob(data.url.split(',')[1]);
-            if (contents) {
-                preview = <textarea className="uikit-text-area" readOnly value={contents} />;
-            } else {
-                preview = <span />;
-            }
-        } else if (type.startsWith('image/')) {
-            preview = <img alt="image preview" src={data.url} />;
+    if (type.startsWith('text/')) {
+        const contents = atob(data.url.split(',')[1]);
+        if (contents) {
+            preview = <textarea className="uikit-text-area" readOnly value={contents} />;
+        } else {
+            preview = <span />;
         }
-
-        if (!preview) {
-            preview = `(no preview for ${type})`;
-        }
-
-        return (
-            <div className="plugin-file-data-editor">
-                <FileButton onFiles={([file]) => this.onFile(file)}>
-                    {data.url ? 'Choose another file…' : 'Choose file…'}
-                </FileButton>
-                <div className="file-preview">{preview}</div>
-            </div>
-        );
+    } else if (type.startsWith('image/')) {
+        preview = <img alt={t('fileDataUrl.imagePreview')} src={data.url} />;
     }
+
+    if (!preview) {
+        preview = t('fileDataUrl.noPreview', { type });
+    }
+
+    return (
+        <div className="plugin-file-data-editor">
+            <FileButton onFiles={([file]) => onFile(file)}>
+                {data.url ? t('fileDataUrl.chooseAnother') : t('fileDataUrl.chooseFile')}
+            </FileButton>
+            <div className="file-preview">{preview}</div>
+        </div>
+    );
 }
 
 export default {

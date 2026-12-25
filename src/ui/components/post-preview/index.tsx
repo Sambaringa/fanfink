@@ -870,13 +870,13 @@ function RenderConfigPopover({
 
     return (
         <div className="i-config-contents">
-            <div className="i-config-title">Post Preview Settings</div>
+            <div className="i-config-title">{t('preview.settings.title')}</div>
             {!hasLiveRenderer && plugin.loadLiveRenderer && (
                 <div className="i-renderer-unavailable">
                     <div className="i-icon">
                         <PreviewRenderIcon />
                     </div>
-                    <div>{plugin.title} renderer unavailable</div>
+                    <div>{t('preview.settings.rendererUnavailable', { site: plugin.title })}</div>
                 </div>
             )}
             {Object.entries(configItems).map(([k, v]) => {
@@ -898,9 +898,13 @@ function RenderConfigPopover({
                                     }
                                 }}
                             />{' '}
-                            <label htmlFor={checkboxId}>{v.labelKey ? t(v.labelKey) : v.label}</label>
+                            <label htmlFor={checkboxId}>
+                                {v.labelKey ? t(v.labelKey) : v.label}
+                            </label>
                         </div>
-                        <div className="item-description">{v.descriptionKey ? t(v.descriptionKey) : v.description}</div>
+                        <div className="item-description">
+                            {v.descriptionKey ? t(v.descriptionKey) : v.description}
+                        </div>
                     </div>
                 );
             })}

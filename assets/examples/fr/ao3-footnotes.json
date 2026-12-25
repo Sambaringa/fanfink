@@ -1,5 +1,5 @@
 {
-  "example.linkedFootnotes.title": "AO3 · Linked footnotes",
+  "example.linkedFootnotes.title": "AO3 · Notes de bas de page liées",
   "example.linkedFootnotes.group.title": "Notes de bas de page liées · moteur de rendu réutilisable",
   "example.linkedFootnotes.group.details": "Détails",
   "example.linkedFootnotes.group.yourText": "Votre texte",
@@ -43,5 +43,5 @@
   "example.linkedFootnotes.settings.option.serif": "Avec empattements",
   "example.linkedFootnotes.settings.option.sansSerif": "Sans empattements",
   "example.linkedFootnotes.settings.option.monospace": "À chasse fixe",
-    "example.linkedFootnotes.group.description": "Permet de passer d’un appel de note à la note correspondante, puis de revenir précisément au point d’origine, sans script ni fenêtre surgissante."
+  "example.linkedFootnotes.group.description": "Permet de passer d’un appel de note à la note correspondante, puis de revenir précisément au point d’origine, sans script ni fenêtre surgissante."
 }
