@@ -2,7 +2,7 @@
 import { createElement } from 'react';
 import { act } from 'react-dom/test-utils';
 import { createRoot } from 'react-dom/client';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { HELP_TOPICS, linkHelpHtml, openHelp, renderHelpMarkdown } from '../../src/ui/help-content';
 import { HelpHost } from '../../src/ui/help';
 
@@ -10,12 +10,14 @@ import { HelpHost } from '../../src/ui/help';
 
 const REPO = 'https://github.com/example/eo3';
 
-async function settle() {
-    for (let i = 0; i < 20; i++) {
+/** Guides load on demand, so wait for the open one's heading instead of a fixed time. */
+async function guideShown(dialog: HTMLElement, heading: string) {
+    await vi.waitFor(async () => {
         await act(async () => {
             await new Promise((resolve) => setTimeout(resolve, 0));
         });
-    }
+        expect(dialog.querySelector('.help-markdown h1')?.textContent).toBe(heading);
+    }, 5000);
 }
 
 describe('Help guides', () => {
@@ -82,12 +84,9 @@ describe('Help guides', () => {
         expect(dialog.open).toBe(false);
 
         act(() => openHelp('inline-editing'));
-        await settle();
+        await guideShown(dialog, 'Edit blocks in the chapter');
         expect(dialog.open).toBe(true);
         expect(dialog.querySelector('[aria-current="page"]')?.textContent).toContain(
-            'Edit blocks in the chapter'
-        );
-        expect(dialog.querySelector('.help-markdown h1')?.textContent).toBe(
             'Edit blocks in the chapter'
         );
 
@@ -95,8 +94,7 @@ describe('Help guides', () => {
         const link = dialog.querySelector<HTMLAnchorElement>('a[data-help-topic="group-settings"]');
         expect(link).not.toBeNull();
         act(() => link!.click());
-        await settle();
-        expect(dialog.querySelector('.help-markdown h1')?.textContent).toBe('Block settings');
+        await guideShown(dialog, 'Block settings');
 
         act(() => (dialog.querySelector('button[aria-label="Close help"]') as HTMLElement).click());
         expect(dialog.open).toBe(false);
