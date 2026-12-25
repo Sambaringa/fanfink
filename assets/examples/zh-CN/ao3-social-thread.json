@@ -45,7 +45,7 @@
   "example.socialFeed.content.post1": "市立图书馆将从下周一开始延长开放时间。新的开放时间表将在图书馆官网公布。",
   "example.socialFeed.content.post2": "小小提醒：社区花园本周六向访客开放。想要帮忙种植的话，记得带上手套。",
   "example.socialFeed.content.post3": "有人知道新展览周日开放吗？我想这个周末去看看。",
-  "example.socialFeed.content.quote": "**引用动态 · @person_a** — 市立图书馆将从下周一开始延长开放时间。",
+  "example.socialFeed.content.quote": "**引用动态 · @person_a**\n> 市立图书馆将从下周一开始延长开放时间。",
   "example.socialFeed.content.name1": "人物甲",
   "example.socialFeed.content.name2": "人物乙",
   "example.socialFeed.content.name3": "人物丙",
@@ -61,5 +61,5 @@
   "example.socialFeed.content.metrics3": "12 条回复 · 24 次转发 · 128 个赞",
   "example.socialFeed.group.details": "详细信息",
   "example.socialFeed.group.yourText": "你的文本",
-    "example.socialFeed.group.description": "以动态帖子、嵌套回复和引用的形式展示公开互动，不绑定特定平台。"
+  "example.socialFeed.group.description": "以动态帖子、嵌套回复和引用的形式展示公开互动，不绑定特定平台。"
 }

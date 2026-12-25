@@ -1,7 +1,7 @@
 {
   "example.conditionalCssSvg.title": "SVG 内的条件 CSS",
   "example.conditionalCssSvg.content.heading": "在 SVG 背景中触发条件 CSS",
-  "example.conditionalCssSvg.content.paragraph1": "这里的 <details> 元素尺寸为 200×200 像素，但展开后尺寸会变为 200×201 像素（这是因为存在 .inner-spacer 元素）。",
+  "example.conditionalCssSvg.content.paragraph1": "这里的 &lt;details&gt; 元素尺寸为 200×200 像素，但展开后尺寸会变为 200×201 像素（这是因为存在 .inner-spacer 元素）。",
   "example.conditionalCssSvg.content.paragraph2": "通过使用不带 viewBox 的 SVG 背景，并将 background-size 设置为 100%，浏览器实际上会将容器的尺寸传递给 SVG 图像。因此，在 SVG 内部（模块 #6 LessCSS），我们可以检测容器尺寸是否超过 200 像素，并据此应用一个简单的动画（也可以是更复杂的动画……）",
   "example.conditionalCssSvg.content.clickMe": "点我……",
   "example.conditionalCssSvg.content.clickToReturn": "点我返回"

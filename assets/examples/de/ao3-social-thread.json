@@ -1,4 +1,3 @@
-
 {
   "example.socialFeed.title": "AO3 · Social-Media-Feed",
   "example.socialFeed.group.title": "Social-Media-Feed · wiederverwendbarer Renderer",
@@ -46,7 +45,7 @@
   "example.socialFeed.content.post1": "Die Stadtbibliothek verlängert ab nächsten Montag ihre Öffnungszeiten. Der neue Zeitplan wird auf der Website der Bibliothek veröffentlicht.",
   "example.socialFeed.content.post2": "Eine kleine Erinnerung: Der Gemeinschaftsgarten ist diesen Samstag für Besucher geöffnet. Bringt Handschuhe mit, wenn ihr beim Pflanzen helfen möchtet.",
   "example.socialFeed.content.post3": "Weiß jemand, ob die neue Ausstellung auch sonntags geöffnet ist? Ich würde sie dieses Wochenende gerne besuchen.",
-  "example.socialFeed.content.quote": "**Zitierter Beitrag · @person_a** — Die Stadtbibliothek verlängert ab nächsten Montag ihre Öffnungszeiten.",
+  "example.socialFeed.content.quote": "**Zitierter Beitrag · @person_a**\n> Die Stadtbibliothek verlängert ab nächsten Montag ihre Öffnungszeiten.",
   "example.socialFeed.content.name1": "Person A",
   "example.socialFeed.content.name2": "Person B",
   "example.socialFeed.content.name3": "Person C",
@@ -62,5 +61,5 @@
   "example.socialFeed.content.metrics3": "12 Antworten · 24 Reposts · 128 Likes",
   "example.socialFeed.group.details": "Details",
   "example.socialFeed.group.yourText": "Dein Text",
-    "example.socialFeed.group.description": "Zeigt öffentliche Reaktionen als Feed aus Beiträgen, verschachtelten Antworten und Zitaten, ohne an eine bestimmte Plattform gebunden zu sein."
+  "example.socialFeed.group.description": "Zeigt öffentliche Reaktionen als Feed aus Beiträgen, verschachtelten Antworten und Zitaten, ohne an eine bestimmte Plattform gebunden zu sein."
 }

@@ -13,11 +13,11 @@
   "example.poetry.module.writing.title": "Writing helpers · shared parser",
   "example.poetry.module.settings.title": "Details · poetry and lyrics",
   "example.poetry.component.readFootnote": "Read footnote",
-  "example.poetry.content.poem": "Lorem ipsum dolor sit amet,\nconsectetur adipiscing elit,\nsed do eiusmod tempor incididunt\nut labore et dolore magna aliqua.\nUt enim ad minim veniam,\nquis nostrud exercitation ullamco laboris\nnisi ut aliquip ex ea commodo consequat.",
+  "example.poetry.content.poem": "Lorem ipsum dolor sit amet,\n  consectetur adipiscing elit,\nsed do eiusmod tempor incididunt\n  ut labore et dolore magna aliqua.\n\nUt enim ad minim veniam,\n  quis nostrud exercitation ullamco laboris\nnisi ut aliquip ex ea commodo consequat.",
   "example.poetry.settings.label.default": "Verse / Fragment",
   "example.poetry.settings.title.default": "Lorem ipsum",
   "example.poetry.settings.by.label": "Author",
-  "example.poetry.settings.by.default": "Lorem ipsum",
+  "example.poetry.settings.by.default": "Person A",
   "example.poetry.settings.note.label": "End note",
   "example.poetry.settings.extras": "Extras",
   "example.poetry.settings.appearance": "Appearance",
@@ -36,5 +36,5 @@
   "example.poetry.settings.title.label": "Title",
   "example.poetry.group.details": "Details",
   "example.poetry.group.yourText": "Your text",
-    "example.poetry.group.description": "Helps shape stanza rhythm and indentation while preserving line breaks in the text."
+  "example.poetry.group.description": "Helps shape stanza rhythm and indentation while preserving line breaks in the text."
 }

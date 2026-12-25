@@ -1,7 +1,7 @@
 {
   "example.conditionalCssSvg.title": "Conditional CSS inside SVG",
-  "example.conditionalCssSvg.content.heading": "Triggering conditional CSS inside SVG backgrounds",
-  "example.conditionalCssSvg.content.paragraph1": "The <details> element here has a size of 200×200 pixels, but when opened, it has a size of 200×201 pixels (because of the .inner-spacer element).",
+  "example.conditionalCssSvg.content.heading": "triggering conditional CSS inside SVG backgrounds",
+  "example.conditionalCssSvg.content.paragraph1": "The &lt;details&gt; element here has a size of 200×200 pixels, but when opened, it has a size of 200×201 pixels (because of the .inner-spacer element).",
   "example.conditionalCssSvg.content.paragraph2": "By using an SVG background that does not have a viewBox and a background-size of 100%, the browser will actually pass the size of the container to the SVG image. So, inside the SVG (module #6 LessCSS), we can check for the case where the container is larger than 200 pixels, and apply a simple animation (or a more complex animation…)",
   "example.conditionalCssSvg.content.clickMe": "click me…",
   "example.conditionalCssSvg.content.clickToReturn": "click me to go back"

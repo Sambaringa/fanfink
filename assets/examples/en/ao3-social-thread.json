@@ -45,7 +45,7 @@
   "example.socialFeed.content.post1": "The city library will extend its opening hours starting next Monday. The new schedule will be available on the library's website.",
   "example.socialFeed.content.post2": "A small reminder: the community garden is open to visitors this Saturday. Bring gloves if you'd like to help with planting.",
   "example.socialFeed.content.post3": "Does anyone know whether the new exhibition is open on Sundays? I'd like to visit this weekend.",
-  "example.socialFeed.content.quote": "**Quoted post · @person_a** — The city library will extend its opening hours starting next Monday.",
+  "example.socialFeed.content.quote": "**Quoted post · @person_a**\n> The city library will extend its opening hours starting next Monday.",
   "example.socialFeed.content.name1": "Person A",
   "example.socialFeed.content.name2": "Person B",
   "example.socialFeed.content.name3": "Person C",
@@ -61,5 +61,5 @@
   "example.socialFeed.content.metrics3": "12 replies · 24 reposts · 128 likes",
   "example.socialFeed.group.details": "Details",
   "example.socialFeed.group.yourText": "Your text",
-    "example.socialFeed.group.description": "Shows public reactions as a feed of posts, nested replies, and quotes, without tying it to a particular platform."
+  "example.socialFeed.group.description": "Shows public reactions as a feed of posts, nested replies, and quotes, without tying it to a particular platform."
 }

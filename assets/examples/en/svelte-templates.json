@@ -1,5 +1,5 @@
 {
-  "example.svelteTemplating.title": "Svelte templating",
+  "example.svelteTemplating.title": "Svelte Templating",
   "example.svelteTemplating.content.hello": "Hello",
   "example.svelteTemplating.content.world": "world!"
 }

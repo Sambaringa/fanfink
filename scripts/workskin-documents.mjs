@@ -705,7 +705,7 @@ if (item.id === 'text-messages') {
         doc.modules[3].data.contents = doc.modules[3].data.contents
             .replaceAll("'Transcript'", `'${tr('component.defaultRecording')}'`)
             .replaceAll('Speakers:', `${tr('component.speakers')}:`)
-            .replaceAll('Reactions:', `${tr('component.reactions')}:`);
+            .replaceAll('Reactions:', tr('component.reactions'));
 
         // Localized footnote tooltip.
         doc.modules[4].data.contents = doc.modules[4].data.contents.replace(
@@ -1794,7 +1794,7 @@ if (item.id === 'text-messages') {
     const sampleReplacements = [
         [
             '! 09:41 · Person C joined the conversation.',
-            tr('sample.event'),
+            `! ${tr('sample.event')}`,
         ],
         [
             'Person A [09:42]: Lorem ipsum dolor sit amet, consectetur adipiscing elit.',

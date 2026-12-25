@@ -4,7 +4,7 @@ title = '{{t:example.conditionalCssSvg.title}}'
 [[modules]]
 plugin = 'source.text'
 data.contents = '''
-{{t:example.conditionalCssSvg.content.heading}}
+### {{t:example.conditionalCssSvg.content.heading}}
 
 {{t:example.conditionalCssSvg.content.paragraph1}}
 

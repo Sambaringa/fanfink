@@ -1,7 +1,7 @@
 {
   "example.slideshow.title": "Slideshow",
-  "example.slideshow.content.slide1": "Slide one",
-  "example.slideshow.content.slide2": "Slide two",
-  "example.slideshow.content.slide3": "Slide three",
-  "example.slideshow.content.slide4": "Slide four"
+  "example.slideshow.content.slide1": "slide one",
+  "example.slideshow.content.slide2": "slide two",
+  "example.slideshow.content.slide3": "slide three",
+  "example.slideshow.content.slide4": "slide four"
 }

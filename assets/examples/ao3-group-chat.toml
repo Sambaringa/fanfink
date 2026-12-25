@@ -10,7 +10,7 @@ title = "{{t:example.groupChat.editor.title}}"
 data.language = "text"
 data.help = { "summary" = "{{t:example.groupChat.help.summary}}", "examples" = [{ "syntax" = "Alex [09:41]: Hello", "description" = "{{t:example.groupChat.help.example.message}}" }, { "syntax" = "A second line", "description" = "{{t:example.groupChat.help.example.continuation}}" }, { "syntax" = "! Someone joined", "description" = "{{t:example.groupChat.help.example.event}}" }, { "syntax" = "> Quoted message\n+ Like (2)", "description" = "{{t:example.groupChat.help.example.quoteReaction}}" }, { "syntax" = "*italic* · **bold** · ~~struck out~~ · `code`", "description" = "{{t:example.groupChat.help.example.formatting}}" }, { "syntax" = "---\nKey: value\n---", "description" = "{{t:example.groupChat.help.example.headers}}" }] }
 data.contents = '''
-{{t:example.groupChat.sample.event}}
+! {{t:example.groupChat.sample.event}}
 Person A [09:42]: {{t:example.groupChat.sample.message1}}
 Person B [09:43]: {{t:example.groupChat.sample.message2}}
 > {{t:example.groupChat.sample.quote}}

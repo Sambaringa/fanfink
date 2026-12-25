@@ -240,9 +240,11 @@ test.describe('phone', () => {
         await more.tap();
         const opening = page.waitForEvent('filechooser');
         await moreDialog.getByRole('button', { name: 'Import a file' }).tap();
-        const example = await readFile(
-            new URL('../../assets/examples/default.toml', import.meta.url)
-        );
+        // A saved file has real text in it, so fill in the template's {{t:key}} markers.
+        const examples = new URL('../../assets/examples/', import.meta.url);
+        const text = JSON.parse(await readFile(new URL('en/default.json', examples), 'utf8'));
+        const template = await readFile(new URL('default.toml', examples), 'utf8');
+        const example = Buffer.from(template.replace(/\{\{t:([^}]+)\}\}/g, (_, key) => text[key]));
         await (
             await opening
         ).setFiles({ name: 'test-example.toml', mimeType: 'application/toml', buffer: example });

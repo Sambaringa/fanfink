@@ -45,7 +45,7 @@
   "example.socialFeed.content.post1": "La biblioteca municipal ampliará su horario de apertura a partir del próximo lunes. El nuevo horario estará disponible en el sitio web de la biblioteca.",
   "example.socialFeed.content.post2": "Un pequeño recordatorio: el huerto comunitario estará abierto al público este sábado. Trae guantes si te apetece ayudar con la plantación.",
   "example.socialFeed.content.post3": "¿Alguien sabe si la nueva exposición abre los domingos? Me gustaría visitarla este fin de semana.",
-  "example.socialFeed.content.quote": "**Publicación citada · @person_a** — La biblioteca municipal ampliará su horario de apertura a partir del próximo lunes.",
+  "example.socialFeed.content.quote": "**Publicación citada · @person_a**\n> La biblioteca municipal ampliará su horario de apertura a partir del próximo lunes.",
   "example.socialFeed.content.name1": "Persona A",
   "example.socialFeed.content.name2": "Persona B",
   "example.socialFeed.content.name3": "Persona C",
@@ -61,5 +61,5 @@
   "example.socialFeed.content.metrics3": "12 respuestas · 24 republicaciones · 128 Me gusta",
   "example.socialFeed.group.details": "Detalles",
   "example.socialFeed.group.yourText": "Tu texto",
-    "example.socialFeed.group.description": "Muestra las reacciones públicas como un hilo de publicaciones, respuestas anidadas y citas, sin depender de una plataforma concreta."
+  "example.socialFeed.group.description": "Muestra las reacciones públicas como un hilo de publicaciones, respuestas anidadas y citas, sin depender de una plataforma concreta."
 }

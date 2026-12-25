@@ -1,6 +1,6 @@
 {
-  "example.svelteChatLog.title": "Svelte chat log",
-  "example.svelteChatLog.content.message1": "Egg!",
-  "example.svelteChatLog.content.continuation": "Bug!",
-  "example.svelteChatLog.content.message2": "Egg bug!"
+  "example.svelteChatLog.title": "Svelte Chat Log",
+  "example.svelteChatLog.content.message1": "egg!",
+  "example.svelteChatLog.content.continuation": "bug!",
+  "example.svelteChatLog.content.message2": "egg bug!"
 }

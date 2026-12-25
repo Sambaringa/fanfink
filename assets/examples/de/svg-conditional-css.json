@@ -1,8 +1,7 @@
-
 {
   "example.conditionalCssSvg.title": "Bedingtes CSS innerhalb von SVG",
   "example.conditionalCssSvg.content.heading": "Bedingtes CSS in SVG-Hintergründen auslösen",
-  "example.conditionalCssSvg.content.paragraph1": "Das <details>-Element hier hat eine Größe von 200×200 Pixeln. Im geöffneten Zustand ist es jedoch 200×201 Pixel groß (aufgrund des .inner-spacer-Elements).",
+  "example.conditionalCssSvg.content.paragraph1": "Das &lt;details&gt;-Element hier hat eine Größe von 200×200 Pixeln. Im geöffneten Zustand ist es jedoch 200×201 Pixel groß (aufgrund des .inner-spacer-Elements).",
   "example.conditionalCssSvg.content.paragraph2": "Wenn wir einen SVG-Hintergrund ohne viewBox und mit einer background-size von 100 % verwenden, übergibt der Browser tatsächlich die Größe des Containers an das SVG-Bild. Innerhalb des SVG (Modul #6 LessCSS) können wir also prüfen, ob der Container größer als 200 Pixel ist, und eine einfache Animation auslösen (oder eine komplexere Animation …).",
   "example.conditionalCssSvg.content.clickMe": "Klick mich …",
   "example.conditionalCssSvg.content.clickToReturn": "Klick mich, um zurückzukehren"

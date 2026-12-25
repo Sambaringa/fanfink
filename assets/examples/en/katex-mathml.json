@@ -1,5 +1,5 @@
 {
   "example.katexMathml.title": "KaTeX MathML",
-  "example.katexMathml.content.intro": "Here's some math:",
-  "example.katexMathml.content.inlineIntro": "And here's some inline math:"
+  "example.katexMathml.content.intro": "here’s some math:",
+  "example.katexMathml.content.inlineIntro": "and some inline math also:"
 }

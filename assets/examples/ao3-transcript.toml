@@ -139,7 +139,7 @@ data.contents = '''
             {#if item.type === 'message'}
                 <div class="fic-transcript-turn"><p class="fic-transcript-cue">{#if item.time}{item.time} · {/if}{item.name}</p><FicText text={item.text.trim()} mode="blocks" />
                     {#if item.quote}<blockquote><FicText text={item.quote} mode="blocks" /></blockquote>{/if}
-                    {#each item.reactions as reaction}<p>{{t:example.transcript.component.reactions}}: {reaction}</p>{/each}
+                    {#each item.reactions as reaction}<p>{{t:example.transcript.component.reactions}} {reaction}</p>{/each}
                 </div>
             {:else}<p class="fic-transcript-direction"><FicText text={item.text} /></p>{/if}
         {/each}

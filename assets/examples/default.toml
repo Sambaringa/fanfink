@@ -10,7 +10,7 @@ data.contents = '''
 
 <h3>{{t:example.welcome.styles.heading}}</h3>
 
-<p>{{t:example.welcome.styles.before}} <span class="fx-translate">«L’aventure commence ici.»<span class="fx-translate-tip"><span class="fx-translate-paren"> (</span>{{t:example.welcome.styles.translation}}<span class="fx-translate-paren">)</span></span></span> {{t:example.welcome.styles.after}} <span class="fx-redacted">{{t:example.welcome.styles.redacted}}</span>, <span class="fx-highlight">{{t:example.welcome.styles.highlight}}</span>, {{t:example.welcome.styles.and}} <span class="fx-smallcaps">{{t:example.welcome.styles.smallcaps}}</span> —  {{t:example.welcome.styles.css}}</p>
+<p>{{t:example.welcome.styles.before}} <span class="fx-translate">«L’aventure commence ici.»<span class="fx-translate-tip"><span class="fx-translate-paren"> (</span>{{t:example.welcome.styles.translation}}<span class="fx-translate-paren">)</span></span></span> {{t:example.welcome.styles.after}} <span class="fx-redacted">{{t:example.welcome.styles.redacted}}</span>, <span class="fx-highlight">{{t:example.welcome.styles.highlight}}</span>, {{t:example.welcome.styles.and}} <span class="fx-smallcaps">{{t:example.welcome.styles.smallcaps}}</span> {{t:example.welcome.styles.css}}</p>
 
 <div class="fx-letter">
   <p><em>{{t:example.welcome.letter.salutation}}</em></p>
@@ -28,7 +28,7 @@ data.contents = '''
 </ul>
 
 <div class="fx-callout">
-  <p><strong>{{t:example.welcome.ready.title}}</strong> {{t:example.welcome.ready.before}} <strong>{{t:example.welcome.ready.copyCss}}</strong> {{t:example.welcome.ready.and}} <strong>{{t:example.welcome.ready.copyHtml}}</strong> {{t:example.welcome.ready.after}} <code>#workskin</code> {{t:example.welcome.ready.end}}</p>
+  <p><strong>{{t:example.welcome.ready.title}}</strong> {{t:example.welcome.ready.before}} <strong>{{t:example.welcome.ready.copyCss}}</strong> {{t:example.welcome.ready.and}} <strong>{{t:example.welcome.ready.copyHtml}}</strong>{{t:example.welcome.ready.after}} <code>#workskin</code> {{t:example.welcome.ready.end}}</p>
 </div>
 
 <details class="fx-spoiler">

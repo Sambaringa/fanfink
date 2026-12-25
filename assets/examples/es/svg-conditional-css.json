@@ -1,7 +1,7 @@
 {
   "example.conditionalCssSvg.title": "CSS condicional dentro de SVG",
   "example.conditionalCssSvg.content.heading": "Activación de CSS condicional dentro de fondos SVG",
-  "example.conditionalCssSvg.content.paragraph1": "El elemento <details> tiene aquí un tamaño de 200×200 píxeles, pero al abrirlo pasa a medir 200×201 píxeles (debido al elemento .inner-spacer).",
+  "example.conditionalCssSvg.content.paragraph1": "El elemento &lt;details&gt; tiene aquí un tamaño de 200×200 píxeles, pero al abrirlo pasa a medir 200×201 píxeles (debido al elemento .inner-spacer).",
   "example.conditionalCssSvg.content.paragraph2": "Al utilizar un fondo SVG sin viewBox y con un background-size del 100 %, el navegador transmite el tamaño del contenedor a la imagen SVG. Así, dentro del SVG (módulo #6 LessCSS), podemos detectar cuándo el contenedor supera los 200 píxeles y aplicar una animación sencilla (o una más compleja…).",
   "example.conditionalCssSvg.content.clickMe": "haz clic aquí…",
   "example.conditionalCssSvg.content.clickToReturn": "haz clic aquí para volver"

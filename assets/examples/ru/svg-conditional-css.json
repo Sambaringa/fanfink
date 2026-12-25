@@ -1,7 +1,7 @@
 {
   "example.conditionalCssSvg.title": "Условные CSS-правила внутри SVG",
   "example.conditionalCssSvg.content.heading": "Как запускать условные CSS-правила внутри SVG-фонов",
-  "example.conditionalCssSvg.content.paragraph1": "Элемент <details> в этом примере имеет размер 200×200 пикселей, но при раскрытии его высота увеличивается до 201 пикселя (из-за элемента .inner-spacer).",
+  "example.conditionalCssSvg.content.paragraph1": "Элемент &lt;details&gt; в этом примере имеет размер 200×200 пикселей, но при раскрытии его высота увеличивается до 201 пикселя (из-за элемента .inner-spacer).",
   "example.conditionalCssSvg.content.paragraph2": "Если использовать SVG в качестве фона без атрибута viewBox и задать background-size: 100%, браузер фактически передаст размер контейнера самому SVG-изображению. Поэтому внутри SVG (модуль № 6, LessCSS) можно проверить, превышает ли размер контейнера 200 пикселей, и запустить простую анимацию (или более сложную…).",
   "example.conditionalCssSvg.content.clickMe": "нажмите здесь…",
   "example.conditionalCssSvg.content.clickToReturn": "нажмите, чтобы вернуться"
